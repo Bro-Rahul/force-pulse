@@ -13,6 +13,8 @@ export const ICONS = {
   menu: "menu",
   close: "close",
   login: "login",
+  shieldLock: "shield_lock",
+  error: "error",
 
   // Sports
   cricket: "sports_cricket",

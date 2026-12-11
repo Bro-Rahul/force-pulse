@@ -49,9 +49,16 @@ export function SiteHeader({ activeHref = ROUTES.home }: SiteHeaderProps) {
         </nav>
 
         <div className="flex items-center gap-gutter-sm shrink-0">
-          <button type="button" className="btn btn-tertiary hidden md:inline-flex">
+          <Link
+            href={ROUTES.auth}
+            aria-current={activeHref === ROUTES.auth ? "page" : undefined}
+            className={cn(
+              "btn btn-tertiary hidden md:inline-flex",
+              activeHref === ROUTES.auth && "bg-surface-variant",
+            )}
+          >
             Sign in
-          </button>
+          </Link>
           <button type="button" className="btn btn-primary hidden sm:inline-flex">
             Organise tournament
           </button>

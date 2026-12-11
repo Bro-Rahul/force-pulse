@@ -12,5 +12,6 @@
 
 export const ROUTES = {
   home: "/",
-
+  /** Google sign-in page. Takes `?callbackUrl=/path` and `?error=<code>`. */
+  auth: "/auth",
 } as const;

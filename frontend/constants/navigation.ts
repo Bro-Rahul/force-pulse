@@ -29,9 +29,9 @@ export const FOOTER_COLUMNS: readonly { title: string; span: string; links: read
     span: "md:col-span-4",
     links: [
       { href: "#", label: "How it works" },
-      // No organise or sign-in pages yet. Point these at their routes once they exist.
+      // No organise page yet. Point this at its route once it exists.
       { href: ROUTES.home, label: "Organise a tournament" },
-      { href: ROUTES.home, label: "Sign in" },
+      { href: ROUTES.auth, label: "Sign in" },
     ],
   },
 ];
