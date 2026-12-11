@@ -1,0 +1,438 @@
+@import "tailwindcss";
+/* shadcn/ui: enter/exit animations and data-open/data-checked/… variants its components use. */
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Force Pulse design tokens — source of truth for the whole app.
+ * Read DESIGN.md before adding or changing anything here.
+ *
+ * Colors are Material 3 roles from the Stitch project
+ * "Sports Tournament Management Platform". Light values live in @theme,
+ * dark overrides live under `.dark`. Utilities (bg-primary, text-on-surface, …)
+ * read the CSS variables, so components never need `dark:` color variants.
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* ---------- Color: brand roles (light) ---------- */
+  --color-primary: #00341d;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #0a4d2e;
+  --color-on-primary-container: #ffffff;
+  --color-inverse-primary: #96d4ab;
+
+  --color-secondary: #7d5700;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #fdbf4a;
+  --color-on-secondary-container: #422c00;
+
+  --color-tertiary: #501a1e;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #6c3033;
+  --color-on-tertiary-container: #ffffff;
+
+  /* ---------- Color: status ---------- */
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+  --color-success: #1b6e3a;
+  --color-on-success: #ffffff;
+  --color-warning: #9d6f00;
+  --color-on-warning: #070707;
+  --color-gold-accent: #d49b27;
+
+  /* ---------- Color: surfaces & neutrals ---------- */
+  --color-background: #f8faf5;
+  --color-on-background: #191c1a;
+  --color-surface: #f8faf5;
+  --color-surface-dim: #d8dbd6;
+  --color-surface-bright: #f8faf5;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f2f4ef;
+  --color-surface-container: #ecefe9;
+  --color-surface-container-high: #e7e9e4;
+  --color-surface-container-highest: #e1e3de;
+  --color-on-surface: #191c1a;
+  --color-surface-variant: #dce5db;
+  --color-on-surface-variant: #404942;
+  --color-outline: #707971;
+  --color-outline-variant: #c0c9c0;
+  --color-inverse-surface: #2e312e;
+  --color-inverse-on-surface: #eff1ec;
+  --color-scrim: #000000;
+
+  /* ---------- Spacing (p-gutter-md, gap-gutter-sm, py-section, …) ---------- */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 64px;
+  --spacing-page-margin: 32px;
+  --container-page: 1280px;
+
+  /* ---------- Radius ---------- */
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  /* ---------- Typography scale (text-display-lg, text-body-md, …) ---------- */
+  --text-display-lg: 52px;
+  --text-display-lg--line-height: 58px;
+  --text-display-lg--letter-spacing: -0.5px;
+  --text-display-lg--font-weight: 400;
+  --text-display-lg-mobile: 32px;
+  --text-display-lg-mobile--line-height: 38px;
+  --text-display-lg-mobile--letter-spacing: -0.25px;
+  --text-display-lg-mobile--font-weight: 400;
+  --text-headline-lg: 36px;
+  --text-headline-lg--line-height: 42px;
+  --text-headline-lg--letter-spacing: -0.25px;
+  --text-headline-lg--font-weight: 400;
+  --text-headline-lg-mobile: 26px;
+  --text-headline-lg-mobile--line-height: 32px;
+  --text-headline-lg-mobile--font-weight: 400;
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 30px;
+  --text-headline-md--font-weight: 400;
+  --text-title-lg: 20px;
+  --text-title-lg--line-height: 28px;
+  --text-title-lg--font-weight: 600;
+  --text-title-md: 16px;
+  --text-title-md--line-height: 24px;
+  --text-title-md--font-weight: 600;
+  --text-body-lg: 17px;
+  --text-body-lg--line-height: 26px;
+  --text-body-lg--font-weight: 400;
+  --text-body-md: 15px;
+  --text-body-md--line-height: 22px;
+  --text-body-md--font-weight: 400;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--letter-spacing: 0.1px;
+  --text-label-lg--font-weight: 600;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--letter-spacing: 0.3px;
+  --text-label-sm--font-weight: 600;
+  --text-mono-md: 14px;
+  --text-mono-md--line-height: 20px;
+  --text-mono-md--font-weight: 600;
+
+  /* ---------- Motion (ease-state-change, ease-surface-enter) ---------- */
+  --ease-state-change: ease-out;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --duration-state-change: 150ms;
+  --duration-surface-enter: 240ms;
+}
+
+/* Fonts come from next/font variables set on <html> in app/layout.tsx. */
+@theme inline {
+  --font-display: var(--font-alatsi), sans-serif;
+  --font-headline: var(--font-alatsi), sans-serif;
+  --font-title: var(--font-instrument-sans), sans-serif;
+  --font-body: var(--font-instrument-sans), sans-serif;
+  --font-label: var(--font-instrument-sans), sans-serif;
+  --font-sans: var(--font-instrument-sans), sans-serif;
+  --font-mono: var(--font-source-code-pro), monospace;
+  --font-heading: var(--font-alatsi), sans-serif;
+}
+
+/*
+ * shadcn/ui role names, aliased to the Force Pulse tokens above, so components from
+ * `npx shadcn add` come out on-brand (bg-card, text-muted-foreground, border-input, …).
+ * primary, secondary and background already exist with the same meaning.
+ * They're only references, so the .dark overrides carry through. Don't put raw colors here.
+ */
+@theme inline {
+  --color-foreground: var(--color-on-surface);
+  --color-card: var(--color-surface-container-lowest);
+  --color-card-foreground: var(--color-on-surface);
+  --color-popover: var(--color-surface-container-lowest);
+  --color-popover-foreground: var(--color-on-surface);
+  --color-primary-foreground: var(--color-on-primary);
+  --color-secondary-foreground: var(--color-on-secondary);
+  --color-muted: var(--color-surface-container);
+  --color-muted-foreground: var(--color-on-surface-variant);
+  --color-accent: var(--color-surface-container-low);
+  --color-accent-foreground: var(--color-on-surface);
+  --color-destructive: var(--color-error);
+  --color-destructive-foreground: var(--color-on-error);
+  --color-border: var(--color-outline-variant);
+  --color-input: var(--color-outline-variant);
+  --color-ring: var(--color-primary);
+  --color-chart-1: var(--color-primary-container);
+  --color-chart-2: var(--color-secondary-container);
+  --color-chart-3: var(--color-tertiary-container);
+  --color-chart-4: var(--color-success);
+  --color-chart-5: var(--color-outline);
+  --color-sidebar: var(--color-surface-container-low);
+  --color-sidebar-foreground: var(--color-on-surface);
+  --color-sidebar-primary: var(--color-primary);
+  --color-sidebar-primary-foreground: var(--color-on-primary);
+  --color-sidebar-accent: var(--color-surface-container);
+  --color-sidebar-accent-foreground: var(--color-on-surface);
+  --color-sidebar-border: var(--color-outline-variant);
+  --color-sidebar-ring: var(--color-primary);
+}
+
+/* ---------- Dark theme: same role names, dark values ---------- */
+.dark {
+  color-scheme: dark;
+
+  --color-primary: #96d4ab;
+  --color-on-primary: #00391f;
+  --color-primary-container: #0a4d2e;
+  --color-on-primary-container: #ffffff;
+  --color-inverse-primary: #2d6a48;
+
+  --color-secondary: #fabc47;
+  --color-on-secondary: #422c00;
+  --color-secondary-container: #bd870d;
+  --color-on-secondary-container: #2f1f00;
+
+  --color-tertiary: #ffb3b4;
+  --color-on-tertiary: #551e22;
+  --color-tertiary-container: #6c3033;
+  --color-on-tertiary-container: #ffffff;
+
+  --color-error: #ffb4ab;
+  --color-on-error: #690005;
+  --color-error-container: #93000a;
+  --color-on-error-container: #ffdad6;
+
+  --color-background: #111411;
+  --color-on-background: #e1e3de;
+  --color-surface: #111411;
+  --color-surface-dim: #111411;
+  --color-surface-bright: #373a37;
+  --color-surface-container-lowest: #0c0f0c;
+  --color-surface-container-low: #191c1a;
+  --color-surface-container: #1d201d;
+  --color-surface-container-high: #272b28;
+  --color-surface-container-highest: #323632;
+  --color-on-surface: #e1e3de;
+  --color-surface-variant: #404942;
+  --color-on-surface-variant: #c0c9c0;
+  --color-outline: #8a938b;
+  --color-outline-variant: #404942;
+  --color-inverse-surface: #e1e3de;
+  --color-inverse-on-surface: #2e312e;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  /* shadcn components expect bordered elements to default to the divider color. */
+  * {
+    border-color: var(--color-outline-variant);
+  }
+
+  /* In-page anchors (#tournaments…) scroll smoothly and clear the 80px sticky header. */
+  html {
+    scroll-padding-top: 5rem;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+    font-family: var(--font-body);
+  }
+
+  /* Material Symbols icon box (see components/common/ui/icon.tsx). */
+  .material-symbols-outlined {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    line-height: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    direction: ltr;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+}
+
+/* ======================================================================
+ * Reusable utilities. They work with variants: hover:, md:, dark:, …
+ * Prefer these over re-typing the long class lists from Stitch exports.
+ * ====================================================================== */
+
+@utility duration-state-change {
+  transition-duration: var(--duration-state-change);
+}
+@utility duration-surface-enter {
+  transition-duration: var(--duration-surface-enter);
+}
+
+/* Shared focus ring for anything interactive. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Centered 1280px page column with responsive side margins. */
+@utility container-page {
+  width: 100%;
+  max-width: var(--container-page);
+  margin-inline: auto;
+  padding-inline: var(--spacing-gutter-lg);
+  @media (width >= 64rem) {
+    padding-inline: var(--spacing-page-margin);
+  }
+}
+
+/* Vertical rhythm between page sections. */
+@utility section {
+  padding-block: var(--spacing-section);
+}
+
+/* ---------- Buttons ---------- */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-gutter-sm);
+  padding: 10px var(--spacing-gutter-lg);
+  border-radius: var(--radius);
+  font-family: var(--font-label);
+  font-size: var(--text-label-lg);
+  line-height: var(--text-label-lg--line-height);
+  letter-spacing: var(--text-label-lg--letter-spacing);
+  font-weight: var(--text-label-lg--font-weight);
+  white-space: nowrap;
+  cursor: pointer;
+  transition-property: color, background-color, border-color;
+  transition-duration: var(--duration-state-change);
+  transition-timing-function: var(--ease-state-change);
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    opacity: 0.38;
+    pointer-events: none;
+  }
+}
+@utility btn-primary {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  &:hover {
+    background-color: var(--color-primary-container);
+    color: var(--color-on-primary-container);
+  }
+}
+@utility btn-secondary {
+  background-color: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+  &:hover {
+    background-color: color-mix(in srgb, var(--color-secondary-container) 88%, var(--color-on-secondary-container));
+  }
+}
+@utility btn-outline {
+  border: 1px solid var(--color-outline-variant);
+  background-color: var(--color-surface-container-lowest);
+  color: var(--color-primary);
+  &:hover {
+    background-color: var(--color-surface-container-low);
+  }
+}
+@utility btn-tertiary {
+  padding-inline: var(--spacing-gutter-md);
+  background-color: transparent;
+  color: var(--color-primary);
+  &:hover {
+    background-color: var(--color-surface-container-low);
+  }
+}
+
+/* ---------- Chips (filters, tags) ---------- */
+@utility chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-gutter-xs);
+  padding: 6px var(--spacing-gutter-md);
+  border-radius: 9999px;
+  border: 1px solid var(--color-outline-variant);
+  background-color: var(--color-surface-container-lowest);
+  color: var(--color-on-surface);
+  font-family: var(--font-label);
+  font-size: var(--text-label-lg);
+  line-height: var(--text-label-lg--line-height);
+  font-weight: var(--text-label-lg--font-weight);
+  cursor: pointer;
+  transition-property: color, background-color, border-color;
+  transition-duration: var(--duration-state-change);
+  transition-timing-function: var(--ease-state-change);
+  &:hover {
+    background-color: var(--color-surface-container-low);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  /* Selected state: set aria-pressed="true" or aria-selected="true". */
+  &[aria-pressed="true"],
+  &[aria-selected="true"] {
+    border-color: var(--color-primary);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+}
+
+/* ---------- Badges (status pills: "Registration open", "LIVE") ---------- */
+@utility badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-gutter-xs);
+  padding: 2px 10px;
+  border-radius: 9999px;
+  background-color: var(--color-surface-container);
+  color: var(--color-on-surface-variant);
+  font-family: var(--font-label);
+  font-size: var(--text-label-sm);
+  line-height: var(--text-label-sm--line-height);
+  letter-spacing: var(--text-label-sm--letter-spacing);
+  font-weight: var(--text-label-sm--font-weight);
+}
+
+/* ---------- Cards ---------- */
+@utility card {
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-container-lowest);
+  padding: var(--spacing-gutter-lg);
+}
+@utility card-interactive {
+  transition-property: border-color, box-shadow;
+  transition-duration: var(--duration-state-change);
+  transition-timing-function: var(--ease-state-change);
+  &:hover {
+    border-color: var(--color-primary);
+  }
+}
+
+/* Small uppercase label above section titles. */
+@utility eyebrow {
+  font-family: var(--font-label);
+  font-size: var(--text-label-sm);
+  line-height: var(--text-label-sm--line-height);
+  font-weight: var(--text-label-sm--font-weight);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-primary);
+}
