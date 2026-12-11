@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Alatsi, Instrument_Sans, Source_Code_Pro } from "next/font/google";
+import { AuthSessionProvider } from "@/components/common/utility/auth-session-provider";
 import { SITE } from "@/constants/site";
 import "./globals.css";
 
@@ -42,7 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full flex flex-col bg-surface text-on-surface font-body text-body-md">
-        {children}
+        <AuthSessionProvider>{children}</AuthSessionProvider>
       </body>
     </html>
   );

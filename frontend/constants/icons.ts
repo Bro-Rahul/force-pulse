@@ -25,6 +25,7 @@ export const ICONS = {
 
   // Platform services
   brackets: "account_tree",
+  logout: "logout",
   registration: "how_to_reg",
   scoreboard: "scoreboard",
   download: "download",

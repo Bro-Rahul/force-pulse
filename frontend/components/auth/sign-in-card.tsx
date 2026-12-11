@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { auth, signIn } from "@/auth";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/options";
 import { Icon } from "@/components/common/ui/icon";
 import { LogoMark } from "@/components/common/ui/logo";
 import { AUTH_COPY, AUTH_ERROR_FALLBACK, AUTH_ERROR_MESSAGES } from "@/constants/auth";
@@ -24,13 +25,8 @@ export async function SignInCard({ searchParams }: SignInCardProps) {
   const errorCode = first(params.error);
   const errorMessage = errorCode ? (AUTH_ERROR_MESSAGES[errorCode] ?? AUTH_ERROR_FALLBACK) : null;
 
-  const session = await auth();
+  const session = await getServerSession(authOptions);
   if (session?.accessToken) redirect(redirectTo);
-
-  async function signInWithGoogle() {
-    "use server";
-    await signIn("google", { redirectTo });
-  }
 
   return (
     <SignInCardShell>
@@ -53,9 +49,7 @@ export async function SignInCard({ searchParams }: SignInCardProps) {
       )}
 
       <div className="flex flex-col gap-gutter-md">
-        <form action={signInWithGoogle}>
-          <GoogleSignInButton />
-        </form>
+        <GoogleSignInButton callbackUrl={redirectTo} />
 
         <div className="p-gutter-md rounded bg-surface-container-low border border-outline-variant flex items-start gap-gutter-sm">
           <Icon name={ICONS.shieldLock} size={18} className="text-primary mt-0.5 shrink-0" />

@@ -20,7 +20,7 @@ export class ApiError extends Error {
     this.name = "ApiError";
     this.status = status;
     this.code = body?.code;
-    this.fieldErrors = body?.errors;
+    this.fieldErrors = body?.errors ?? undefined;
     this.body = body;
   }
 }

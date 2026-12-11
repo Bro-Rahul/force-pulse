@@ -11,9 +11,15 @@ export const AUTH_COPY = {
   legal: "By continuing, you agree to Force Pulse's Terms of Service and Privacy Policy.",
 } as const;
 
+/** Header sign-in / sign-out labels. */
+export const HEADER_AUTH_COPY = {
+  signIn: "Sign in",
+  signOut: "Sign out",
+} as const;
+
 /**
  * `?error=` codes the sign-in page can show. NextAuth sets its own codes
- * (AccessDenied, Configuration, …); the backend ones are set in auth.ts.
+ * (AccessDenied, Configuration, …); the backend ones are set in app/api/auth/[...nextauth]/options.ts.
  */
 export const AUTH_ERROR_CODES = {
   backendUnavailable: "BackendUnavailable",

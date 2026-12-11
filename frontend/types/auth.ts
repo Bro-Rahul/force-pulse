@@ -2,25 +2,21 @@
 
 export type UserRole = "ADMIN" | "PLAYER";
 
-export type AuthProvider = "GOOGLE";
-
-/** Body of `POST /auth/google`. */
+/** Body of `POST /auth/login` (`LoginRequest`). */
 export type GoogleLoginRequest = {
-  /** Google ID token (JWT) issued to our OAuth client. */
-  idToken: string;
+  /** Google ID token (JWT) issued to our OAuth client. The backend verifies it. */
+  googleIdToken: string;
 };
 
-/** Response of `POST /auth/google` and `GET /auth/me`. */
+/** Response of `POST /auth/login` (`LoginResponse`). */
 export type AuthResponse = {
+  id: string;
+  username: string;
+  email: string;
+  avatarUrl: string | null;
+  /** False until the user has filled in their profile. */
+  profileCreated: boolean;
+  userRole: UserRole;
   /** Backend JWT. Send it as `Authorization: Bearer <token>`. */
   token: string;
-  tokenType: string;
-  expiresIn: number;
-  userId: number;
-  email: string;
-  username: string;
-  avatarUrl: string | null;
-  role: UserRole;
-  authProvider: AuthProvider;
-  newUser: boolean;
 };

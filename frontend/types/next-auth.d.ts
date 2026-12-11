@@ -3,7 +3,7 @@ import type { UserRole } from "@/types/auth";
 
 /**
  * Extra fields NextAuth keeps for a signed-in user. They are set from the
- * backend's AuthResponse in `auth.ts`.
+ * backend's AuthResponse in `app/api/auth/[...nextauth]/options.ts`.
  */
 
 declare module "next-auth" {
@@ -13,18 +13,18 @@ declare module "next-auth" {
     user: {
       id: string;
       role: UserRole;
-      newUser: boolean;
+      profileCreated: boolean;
     } & DefaultSession["user"];
   }
 }
 
-declare module "@auth/core/jwt" {
+declare module "next-auth/jwt" {
   interface JWT {
     accessToken?: string;
     /** Unix time in ms when the backend JWT expires. */
     accessTokenExpiresAt?: number;
     userId?: string;
     role?: UserRole;
-    newUser?: boolean;
+    profileCreated?: boolean;
   }
 }

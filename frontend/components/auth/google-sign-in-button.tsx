@@ -1,18 +1,34 @@
 "use client";
 
+import { signIn } from "next-auth/react";
 import Image from "next/image";
-import { useFormStatus } from "react-dom";
+import { useState } from "react";
 import { AUTH_COPY } from "@/constants/auth";
 import { IMAGES } from "@/constants/images";
 import { cn } from "@/utils/cn";
 
-/** Submit button for the Google sign-in form. Shows a pending state while redirecting. */
-export function GoogleSignInButton() {
-  const { pending } = useFormStatus();
+type GoogleSignInButtonProps = {
+  /** Where to send the user after a successful sign-in. */
+  callbackUrl: string;
+};
+
+/** Starts the Google sign-in. Shows a pending state while redirecting. */
+export function GoogleSignInButton({ callbackUrl }: GoogleSignInButtonProps) {
+  const [pending, setPending] = useState(false);
+
+  async function handleClick() {
+    setPending(true);
+    try {
+      await signIn("google", { callbackUrl });
+    } catch {
+      setPending(false);
+    }
+  }
 
   return (
     <button
-      type="submit"
+      type="button"
+      onClick={handleClick}
       disabled={pending}
       aria-busy={pending}
       className={cn(
