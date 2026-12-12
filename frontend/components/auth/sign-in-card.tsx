@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/app/api/auth/[...nextauth]/options";
 import { Icon } from "@/components/common/ui/icon";
 import { LogoMark } from "@/components/common/ui/logo";
@@ -9,6 +9,8 @@ import { ROUTES } from "@/constants/routes";
 import { safeRedirectPath } from "@/utils/safe-redirect";
 import { GoogleSignInButton } from "./google-sign-in-button";
 import { SignInCardShell } from "./sign-in-card-shell";
+import { connection } from "next/server";
+
 
 type SignInCardProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -21,9 +23,10 @@ function first(value: string | string[] | undefined) {
 /** Google sign-in card. Sends signed-in users straight on to `callbackUrl`. */
 export async function SignInCard({ searchParams }: SignInCardProps) {
   const params = await searchParams;
-  const redirectTo = safeRedirectPath(first(params.callbackUrl), ROUTES.home);
+  const redirectTo = safeRedirectPath(first(params.callbackUrl), ROUTES.HOME);
   const errorCode = first(params.error);
   const errorMessage = errorCode ? (AUTH_ERROR_MESSAGES[errorCode] ?? AUTH_ERROR_FALLBACK) : null;
+  await connection();
 
   const session = await getServerSession(authOptions);
   if (session?.accessToken) redirect(redirectTo);

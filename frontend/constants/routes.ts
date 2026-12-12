@@ -11,7 +11,15 @@
  */
 
 export const ROUTES = {
-  home: "/",
-  /** Google sign-in page. Takes `?callbackUrl=/path` and `?error=<code>`. */
-  auth: "/auth",
+  HOME: "/",
+  AUTH: "/login",
+  ONBOARDING: {
+    ROOT: "/onboarding",
+    PERSONAL_INFO: "/onboarding/personal-info",
+    LOCATION_CONTACT: "/onboarding/location-contact",
+    SPORTS_ROLES: "/onboarding/sports-roles",
+  },
+  PROFILE: {
+    PERSONAL_DETAILS: "/profile/personal-details",
+  }
 } as const;

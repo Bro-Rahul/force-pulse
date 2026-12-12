@@ -5,6 +5,7 @@ import { HERO_STATS } from "@/constants/home";
 import { ICONS } from "@/constants/icons";
 import { IMAGES } from "@/constants/images";
 import { ROUTES } from "@/constants/routes";
+import { Button } from "../common/ui/button";
 
 export function HeroSection() {
   return (
@@ -32,15 +33,14 @@ export function HeroSection() {
           </p>
 
           <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
-            <button
-              type="button"
+            <Button
               className="btn py-3 bg-secondary-container text-on-secondary-container hover:bg-gold-accent focus-visible:outline-secondary-container"
             >
               <Icon name={ICONS.trophy} size={18} />
               Organise a tournament
-            </button>
+            </Button>
             <Link
-              href={ROUTES.home}
+              href={ROUTES.HOME}
               className="btn py-3 border border-inverse-primary/40 bg-primary-container text-on-primary hover:bg-surface-container-lowest hover:text-primary focus-visible:outline-on-primary"
             >
               Browse tournaments

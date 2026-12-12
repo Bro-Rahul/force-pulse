@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { signOut, useSession } from "next-auth/react";
 import { useEffect, useId, useRef, useState } from "react";
+import { HEADER_AUTH_COPY } from "@/constants/auth";
 import { ICONS } from "@/constants/icons";
 import type { NavLink } from "@/constants/navigation";
 import { ROUTES } from "@/constants/routes";
 import { SITE } from "@/constants/site";
 import { cn } from "@/utils/cn";
+import { Avatar } from "./avatar";
 import { Icon } from "./icon";
 import { LogoMark } from "./logo";
 
@@ -22,6 +25,8 @@ const DESKTOP_QUERY = "(width >= 48rem)";
 /** Hamburger button plus slide-in navigation drawer, shown below `md`. */
 export function MobileMenu({ links, activeHref }: MobileMenuProps) {
   const [open, setOpen] = useState(false);
+  const { data: session } = useSession();
+  const user = session?.accessToken ? session.user : null;
   const panelId = useId();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -103,7 +108,7 @@ export function MobileMenu({ links, activeHref }: MobileMenuProps) {
         >
           <div className="h-20 px-gutter-lg flex items-center justify-between gap-gutter-md border-b border-outline-variant">
             <Link
-              href={ROUTES.home}
+              href={ROUTES.HOME}
               onClick={close}
               className="flex items-center gap-gutter-sm rounded focus-ring"
             >
@@ -153,10 +158,37 @@ export function MobileMenu({ links, activeHref }: MobileMenuProps) {
               <Icon name={ICONS.trophy} size={18} />
               Organise tournament
             </button>
-            <button type="button" className="btn btn-outline w-full py-3" onClick={close}>
-              <Icon name={ICONS.login} size={18} />
-              Sign in
-            </button>
+            {user ? (
+              <>
+                <div className="flex items-center gap-gutter-sm py-gutter-xs">
+                  <Avatar src={user.image} name={user.name ?? user.email} />
+                  <span className="flex min-w-0 flex-col">
+                    {user.name && (
+                      <span className="font-label text-label-lg text-on-surface truncate">{user.name}</span>
+                    )}
+                    {user.email && (
+                      <span className="font-body text-label-sm text-on-surface-variant truncate">{user.email}</span>
+                    )}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-outline w-full py-3"
+                  onClick={() => {
+                    close();
+                    signOut({ callbackUrl: ROUTES.HOME });
+                  }}
+                >
+                  <Icon name={ICONS.logout} size={18} />
+                  {HEADER_AUTH_COPY.signOut}
+                </button>
+              </>
+            ) : (
+              <Link href={ROUTES.AUTH} className="btn btn-outline w-full py-3" onClick={close}>
+                <Icon name={ICONS.login} size={18} />
+                {HEADER_AUTH_COPY.signIn}
+              </Link>
+            )}
           </div>
         </div>
       </div>

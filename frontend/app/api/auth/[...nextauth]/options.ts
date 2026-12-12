@@ -23,7 +23,7 @@ import { getJwtExpiry } from "@/utils/jwt";
 type AccountWithBackend = Account & { backend?: AuthResponse };
 
 function errorRedirect(code: string) {
-    return `${ROUTES.auth}?error=${encodeURIComponent(code)}`;
+    return `${ROUTES.AUTH}?error=${encodeURIComponent(code)}`;
 }
 
 export const authOptions: NextAuthOptions = {
@@ -33,11 +33,11 @@ export const authOptions: NextAuthOptions = {
             clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
         }),
     ],
-    secret: process.env.NEXTAUTH_SECRET ?? process.env.AUTH_SECRET,
+    secret: process.env.NEXTAUTH_SECRET!,
     session: { strategy: "jwt" },
     pages: {
-        signIn: ROUTES.auth,
-        error: ROUTES.auth,
+        signIn: ROUTES.AUTH,
+        error: ROUTES.AUTH,
     },
     callbacks: {
         /** Send Google's ID token to the backend to verify it and get our JWT. */
@@ -62,7 +62,7 @@ export const authOptions: NextAuthOptions = {
         },
 
         /** On sign-in, store the backend JWT and user in the NextAuth token. */
-        async jwt({ token, account }) {
+        async jwt({ token, account, trigger, session }) {
             const backend = (account as AccountWithBackend | null | undefined)?.backend;
             if (backend) {
                 return {
@@ -76,6 +76,11 @@ export const authOptions: NextAuthOptions = {
                     role: backend.userRole,
                     profileCreated: backend.profileCreated,
                 };
+            }
+            // The last onboarding step calls `update({ profileCreated: true })`.
+            // Only allow switching it on; the backend's login response stays the source of truth.
+            if (trigger === "update" && session?.profileCreated === true) {
+                return { ...token, profileCreated: true };
             }
             // Once the backend JWT has expired, drop it so the user has to sign in again.
             if (token.accessTokenExpiresAt && Date.now() >= token.accessTokenExpiresAt) {

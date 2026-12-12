@@ -2,21 +2,17 @@ import Link from "next/link";
 import { HEADER_NAV_LINKS } from "@/constants/navigation";
 import { ROUTES } from "@/constants/routes";
 import { SITE } from "@/constants/site";
-import { cn } from "@/utils/cn";
 import { HeaderAuth } from "./header-auth";
 import { LogoMark } from "./logo";
 import { MobileMenu } from "./mobile-menu";
+import { Button } from "./button";
+import Navlinks from "./Navlinks";
 
-type SiteHeaderProps = {
-  /** href of the nav link to mark as current. */
-  activeHref?: string;
-};
-
-export function SiteHeader({ activeHref = ROUTES.home }: SiteHeaderProps) {
+export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant">
       <div className="container-page h-20 flex items-center justify-between gap-gutter-lg">
-        <Link href={ROUTES.home} className="flex items-center gap-gutter-sm shrink-0 rounded focus-ring">
+        <Link href={ROUTES.HOME} className="flex items-center gap-gutter-sm shrink-0 rounded focus-ring">
           <LogoMark />
           <span className="flex flex-col">
             <span className="font-headline text-headline-md text-primary leading-none">
@@ -28,33 +24,14 @@ export function SiteHeader({ activeHref = ROUTES.home }: SiteHeaderProps) {
           </span>
         </Link>
 
-        <nav aria-label="Main navigation" className="hidden md:flex items-center gap-gutter-lg">
-          {HEADER_NAV_LINKS.map(({ href, label }) => {
-            const isActive = href === activeHref;
-            return (
-              <Link
-                key={label}
-                href={href}
-                aria-current={isActive ? "page" : undefined}
-                className={cn(
-                  "font-label text-label-lg py-1 border-b-2 transition-colors duration-state-change ease-state-change focus-ring",
-                  isActive
-                    ? "text-primary border-primary"
-                    : "text-on-surface-variant border-transparent hover:text-primary",
-                )}
-              >
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
+        <Navlinks links={HEADER_NAV_LINKS} />
 
         <div className="flex items-center gap-gutter-sm shrink-0">
-          <HeaderAuth isAuthPage={activeHref === ROUTES.auth} />
-          <button type="button" className="btn btn-primary hidden sm:inline-flex">
+          <Button className="btn btn-primary hidden sm:inline-flex">
             Organise tournament
-          </button>
-          <MobileMenu links={HEADER_NAV_LINKS} activeHref={activeHref} />
+          </Button>
+          <HeaderAuth />
+          <MobileMenu links={HEADER_NAV_LINKS} />
         </div>
       </div>
     </header>

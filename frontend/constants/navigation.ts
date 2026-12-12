@@ -3,9 +3,8 @@ import { SPORT_LABELS, SPORTS } from "./sports";
 
 export type NavLink = { href: string; label: string };
 
-/** Main links in the site header. */
-export const HEADER_NAV_LINKS: readonly NavLink[] = [
-  { href: ROUTES.home, label: "Home" },
+export const HEADER_NAV_LINKS: NavLink[] = [
+  { href: ROUTES.HOME, label: "Home" },
   { href: "#", label: "Tournaments" },
   { href: "#", label: "Auctions" },
   { href: "#", label: "How it works" },
@@ -13,12 +12,12 @@ export const HEADER_NAV_LINKS: readonly NavLink[] = [
 ];
 
 /** Link columns in the site footer. `span` is the column width on the 12-column md+ grid. */
-export const FOOTER_COLUMNS: readonly { title: string; span: string; links: readonly NavLink[] }[] = [
+export const FOOTER_COLUMNS: { title: string; span: string; links: NavLink[] }[] = [
   {
     title: "Explore",
     span: "md:col-span-3",
     links: [
-      { href: ROUTES.home, label: "Home" },
+      { href: ROUTES.HOME, label: "Home" },
       { href: "#", label: "Browse tournaments" },
       { href: "#", label: "Player auctions" },
       { href: "#", label: "Supported sports" },
@@ -30,8 +29,8 @@ export const FOOTER_COLUMNS: readonly { title: string; span: string; links: read
     links: [
       { href: "#", label: "How it works" },
       // No organise page yet. Point this at its route once it exists.
-      { href: ROUTES.home, label: "Organise a tournament" },
-      { href: ROUTES.auth, label: "Sign in" },
+      { href: ROUTES.HOME, label: "Organise a tournament" },
+      { href: ROUTES.AUTH, label: "Sign in" },
     ],
   },
 ];

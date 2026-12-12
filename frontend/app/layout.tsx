@@ -3,6 +3,7 @@ import { Alatsi, Instrument_Sans, Source_Code_Pro } from "next/font/google";
 import { AuthSessionProvider } from "@/components/common/utility/auth-session-provider";
 import { SITE } from "@/constants/site";
 import "./globals.css";
+import { Toaster } from "react-hot-toast";
 
 const alatsi = Alatsi({
   variable: "--font-alatsi",
@@ -43,7 +44,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body className="min-h-full flex flex-col bg-surface text-on-surface font-body text-body-md">
-        <AuthSessionProvider>{children}</AuthSessionProvider>
+        <AuthSessionProvider>
+          <Toaster />
+          {children}
+        </AuthSessionProvider>
       </body>
     </html>
   );

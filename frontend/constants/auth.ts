@@ -15,6 +15,7 @@ export const AUTH_COPY = {
 export const HEADER_AUTH_COPY = {
   signIn: "Sign in",
   signOut: "Sign out",
+  viewProfile: "View profile",
 } as const;
 
 /**

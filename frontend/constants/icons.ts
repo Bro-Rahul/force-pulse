@@ -15,6 +15,12 @@ export const ICONS = {
   login: "login",
   shieldLock: "shield_lock",
   error: "error",
+  arrowBack: "arrow_back",
+  verified: "verified",
+  checkCircle: "check_circle",
+  check: "check",
+  expandMore: "expand_more",
+  expandLess: "expand_less",
 
   // Sports
   cricket: "sports_cricket",

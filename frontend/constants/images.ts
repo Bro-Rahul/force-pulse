@@ -19,6 +19,6 @@ export const IMAGES = {
   /** Google "G" mark for the sign-in button. Brand colours live in the SVG file. */
   googleLogoImage: {
     image: googleLogoImage,
-    alt: ""
+    alt: "Google Login Image"
   }
 } as const;
