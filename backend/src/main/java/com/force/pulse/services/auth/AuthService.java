@@ -9,10 +9,14 @@ import org.springframework.stereotype.Service;
 
 import com.force.pulse.dto.auth.LoginRequest;
 import com.force.pulse.dto.auth.LoginResponse;
+import com.force.pulse.dto.auth.RegisterOnBoardingRequest;
 import com.force.pulse.exceptions.auth.authExceptions.JWTTokenException;
+import com.force.pulse.exceptions.user.userExceptions.UserNotFoundException;
+import com.force.pulse.mappers.OnBoardingMapper;
 import com.force.pulse.mappers.UsersMapper;
 import com.force.pulse.models.Users;
 import com.force.pulse.repo.UsersRepo;
+import com.force.pulse.services.sportsRoles.SportsRolesCommandService;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 
@@ -23,7 +27,9 @@ import lombok.RequiredArgsConstructor;
 public class AuthService {
 
     private final UsersRepo usersRepo;
+    private final OnBoardingMapper onBoardingMapper;
     private final UsersMapper usersMapper;
+    private final SportsRolesCommandService sportsRolesCommandService;
     private final GoogleIdTokenVerifier verifier;
     private final JwtService jwtService;
     private final UsersRepo repo;
@@ -53,7 +59,9 @@ public class AuthService {
             }
             Users user = optionalUser.get();
             if (user.getGoogleId() == null) {
+                String pictureUrl = (String) payload.get("picture");
                 user.setGoogleId(payload.getSubject());
+                user.setAvatarUrl(pictureUrl);
                 usersRepo.save(user);
                 return ResponseEntity
                         .ok(usersMapper.toAuthenticatedResponse(user, authToken));
@@ -63,7 +71,24 @@ public class AuthService {
 
         } catch (GeneralSecurityException | IOException e) {
             throw new JWTTokenException(e.getMessage());
+        } catch (IllegalArgumentException e) {
+            throw new JWTTokenException("Malformed Google ID token");
         }
+    }
+
+    public void handleUserOnBoarding(RegisterOnBoardingRequest onBoardingRequest, Long userId) {
+        Optional<Users> optionalUser = repo.findById(userId);
+        if (optionalUser.isEmpty())
+            throw new UserNotFoundException("User not found with this credencials");
+        Users user = optionalUser.get();
+
+        onBoardingMapper.updatePlayerInfo(onBoardingRequest.getPersonalDetail(), user);
+        onBoardingMapper.updatePlayerLocation(onBoardingRequest.getLocationDetail(), user);
+        sportsRolesCommandService.setSportsRoles(onBoardingRequest.getPlayerSportsRoles(), user);
+
+        usersRepo.save(user);
+        return;
+
     }
 
     private Users createNewUser(GoogleIdToken.Payload payload) {

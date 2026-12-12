@@ -1,0 +1,50 @@
+package com.force.pulse.services.admin.sportsRoles;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Service;
+
+import com.force.pulse.dto.admin.sportsRoles.ListSportsRoles;
+import com.force.pulse.dto.admin.sportsRoles.SportsRoleDTO;
+import com.force.pulse.exceptions.sportsRoles.exceptions.SportRolesNotFoundException;
+import com.force.pulse.mappers.SportsRolesMapper;
+import com.force.pulse.models.SportsRoles;
+import com.force.pulse.repo.SportsRolesRepo;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class AdminSportsRolesCommandService {
+
+    private final SportsRolesRepo sportsRolesRepo;
+    private final SportsRolesMapper mapper;
+
+    public ResponseEntity<List<ListSportsRoles>> listAvailableRoles() {
+        return ResponseEntity.ok(sportsRolesRepo.findAll().stream().map(mapper::toListDTO).toList());
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> createSportRole(SportsRoleDTO reqDto) {
+        SportsRoles sportsRole = new SportsRoles();
+        sportsRole.setName(reqDto.name.toLowerCase());
+        if (reqDto.parent != null) {
+            SportsRoles parentRole = sportsRolesRepo.findByNameIgnoreCase(reqDto.parent)
+                    .orElseThrow(() -> new SportRolesNotFoundException("No Such Roles or Sports Exits"));
+
+            sportsRole.setParentRole(parentRole);
+        }
+        sportsRolesRepo.save(sportsRole);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    public void deleteRole(Long id) {
+        sportsRolesRepo.deleteById(id);
+        return;
+    }
+}
