@@ -1,5 +1,6 @@
 package com.force.pulse.models;
 
+import java.sql.Date;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
@@ -17,6 +18,9 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import lombok.Data;
 
 @Entity
@@ -41,6 +45,8 @@ public class Users {
 
     private String gender;
 
+    private Date dateOfBirth;
+
     @CreationTimestamp
     private LocalDateTime createdAt;
 
@@ -55,9 +61,12 @@ public class Users {
 
     private boolean profileCreated;
 
-    protected String guardianContact;
+    private String phoneNumber;
 
-    @ElementCollection
-    private Set<Long> sportsRolesId = new HashSet<>();
+    private String guardianContact;
+
+    @ManyToMany
+    @JoinTable(name = "player_sports", joinColumns = @JoinColumn(name = "player_id"), inverseJoinColumns = @JoinColumn(name = "sport_id"))
+    private Set<SportsRoles> sports = new HashSet<>();
 
 }

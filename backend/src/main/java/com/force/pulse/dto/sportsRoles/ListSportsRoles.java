@@ -1,4 +1,4 @@
-package com.force.pulse.dto.admin.sportsRoles;
+package com.force.pulse.dto.sportsRoles;
 
 public class ListSportsRoles {
 

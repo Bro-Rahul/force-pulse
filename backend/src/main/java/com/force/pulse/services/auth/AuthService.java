@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.force.pulse.dto.auth.LoginRequest;
 import com.force.pulse.dto.auth.LoginResponse;
@@ -76,18 +77,16 @@ public class AuthService {
         }
     }
 
+    @Transactional
     public void handleUserOnBoarding(RegisterOnBoardingRequest onBoardingRequest, Long userId) {
-        Optional<Users> optionalUser = repo.findById(userId);
-        if (optionalUser.isEmpty())
-            throw new UserNotFoundException("User not found with this credencials");
-        Users user = optionalUser.get();
+        Users user = repo.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException("User not found with this credencials"));
 
         onBoardingMapper.updatePlayerInfo(onBoardingRequest.getPersonalDetail(), user);
         onBoardingMapper.updatePlayerLocation(onBoardingRequest.getLocationDetail(), user);
-        sportsRolesCommandService.setSportsRoles(onBoardingRequest.getPlayerSportsRoles(), user);
-
+        sportsRolesCommandService.setSportsRoles(onBoardingRequest.getPlayerSportsRolesIds(), user);
+        user.setProfileCreated(true);
         usersRepo.save(user);
-        return;
 
     }
 

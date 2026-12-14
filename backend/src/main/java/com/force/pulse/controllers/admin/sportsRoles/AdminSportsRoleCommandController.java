@@ -1,10 +1,14 @@
 package com.force.pulse.controllers.admin.sportsRoles;
 
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.force.pulse.dto.admin.sportsRoles.ListSportsRoles;
-import com.force.pulse.dto.admin.sportsRoles.SportsRoleDTO;
+import com.force.pulse.dto.sportsRoles.SportsRoleDTO;
 import com.force.pulse.services.admin.sportsRoles.AdminSportsRolesCommandService;
 
 import jakarta.validation.Valid;
@@ -12,22 +16,16 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.List;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-
 @RestController
 @RequestMapping("/admin/sports-roles")
 @RequiredArgsConstructor
+// @PreAuthorize("hasRole('ADMIN')")
 public class AdminSportsRoleCommandController {
 
     private final AdminSportsRolesCommandService service;
 
     @GetMapping
-    public ResponseEntity<List<ListSportsRoles>> listAllSportsRoles() {
+    public ResponseEntity<List<SportsRoleDTO>> listAllSportsRoles() {
         return service.listAvailableRoles();
     }
 
@@ -41,5 +39,4 @@ public class AdminSportsRoleCommandController {
         service.deleteRole(id);
         return ResponseEntity.noContent().build();
     }
-
 }

@@ -58,4 +58,19 @@ public class ValidationGlobalException {
                                 .status(HttpStatus.CONFLICT)
                                 .build());
     }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiErrors> handleIllegalArugumentException(IllegalArgumentException ex,
+            HttpServletRequest request) {
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(
+                        ApiErrors.builder()
+                                .code("ILLEGALAUGMENTS_EXCEPTIONS")
+                                .message(ex.getMessage())
+                                .path(request.getRequestURI())
+                                .status(HttpStatus.BAD_REQUEST)
+                                .build());
+    }
 }

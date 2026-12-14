@@ -1,37 +1,43 @@
 package com.force.pulse.dto.auth;
 
-import java.time.LocalDateTime;
+import java.util.Date;
 import java.util.List;
-import java.util.Set;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 @Data
 public class RegisterOnBoardingRequest {
     @Valid
+    @NotNull
     private PlayerInfo personalDetail;
 
     @Valid
+    @NotNull
     private LocationDetail locationDetail;
 
-    @Valid
-    private List<PlayerSportsRoles> playerSportsRoles;
+    /** Ids from GET /sports-roles: the picked sports and every picked role / sub-role. */
+    @NotEmpty(message = "Select at least one sport and playing role")
+    private List<@NotNull Long> playerSportsRolesIds;
 
     @Data
     public static class PlayerInfo {
         @NotBlank
         private String username;
 
-        @NotBlank
-        private LocalDateTime dateTime;
+        // @NotBlank only works on strings; on a Date it fails every request.
+        @NotNull
+        private Date dateOfBirth;
 
         @NotBlank
         private String gender;
 
     }
 
+    /** Field names match Users so OnBoardingMapper copies them as-is. */
     @Data
     public static class LocationDetail {
         @NotBlank
@@ -44,12 +50,9 @@ public class RegisterOnBoardingRequest {
         private String pincode;
 
         @NotBlank
-        private String emergencyContact;
-    }
+        private String phoneNumber;
 
-    @Data
-    public static class PlayerSportsRoles {
-        @NotBlank
-        private Set<String> sportsRoles;
+        /** Required by the frontend only for players under 18. */
+        private String guardianContact;
     }
 }

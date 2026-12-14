@@ -4,11 +4,9 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
-import com.force.pulse.dto.admin.sportsRoles.ListSportsRoles;
-import com.force.pulse.dto.admin.sportsRoles.SportsRoleDTO;
+import com.force.pulse.dto.sportsRoles.SportsRoleDTO;
 import com.force.pulse.exceptions.sportsRoles.exceptions.SportRolesNotFoundException;
 import com.force.pulse.mappers.SportsRolesMapper;
 import com.force.pulse.models.SportsRoles;
@@ -18,31 +16,39 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
+// @PreAuthorize("isAuthenticated()")
 public class AdminSportsRolesCommandService {
 
     private final SportsRolesRepo sportsRolesRepo;
     private final SportsRolesMapper mapper;
 
-    public ResponseEntity<List<ListSportsRoles>> listAvailableRoles() {
+    public ResponseEntity<List<SportsRoleDTO>> listAvailableRoles() {
         return ResponseEntity.ok(sportsRolesRepo.findAll().stream().map(mapper::toListDTO).toList());
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> createSportRole(SportsRoleDTO reqDto) {
+        String normalizedName = reqDto.name.trim().toLowerCase();
         SportsRoles sportsRole = new SportsRoles();
-        sportsRole.setName(reqDto.name.toLowerCase());
-        if (reqDto.parent != null) {
-            SportsRoles parentRole = sportsRolesRepo.findByNameIgnoreCase(reqDto.parent)
-                    .orElseThrow(() -> new SportRolesNotFoundException("No Such Roles or Sports Exits"));
+        sportsRole.setName(normalizedName);
 
+        if (reqDto.parent != null && !reqDto.parent.isBlank()) {
+            SportsRoles parentRole = sportsRolesRepo.findByNameIgnoreCase(reqDto.parent.trim())
+                    .orElseThrow(() -> new SportRolesNotFoundException("No Such Roles or Sports Exists"));
+
+            if (sportsRolesRepo.existsByNameIgnoreCaseAndParentRole(normalizedName, parentRole)) {
+                throw new IllegalArgumentException("Role already exists under this parent");
+            }
             sportsRole.setParentRole(parentRole);
+        } else {
+            if (sportsRolesRepo.existsByNameIgnoreCaseAndParentRoleIsNull(normalizedName)) {
+                throw new IllegalArgumentException("Top-level sport already exists");
+            }
         }
+
         sportsRolesRepo.save(sportsRole);
         return ResponseEntity.status(HttpStatus.CREATED).build();
-
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
     public void deleteRole(Long id) {
         sportsRolesRepo.deleteById(id);
         return;

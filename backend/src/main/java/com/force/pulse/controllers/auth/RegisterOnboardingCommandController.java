@@ -23,7 +23,7 @@ public class RegisterOnboardingCommandController {
 
     private final AuthService authService;
 
-    @PostMapping("")
+    @PostMapping
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> postMethodName(@Valid @RequestBody RegisterOnBoardingRequest onBoardingRequest,
             Authentication authentication) {
