@@ -1,41 +1,44 @@
-import { getToken } from "next-auth/jwt";
 import { NextResponse, type NextRequest } from "next/server";
+import { getToken } from "next-auth/jwt";
 import { ROUTES } from "@/constants/routes";
+import { isBackendTokenExpired } from "@/lib/backendToken";
+
+const ONBOARDING_PREFIX = "/onboarding";
+
+const isOnboardingPath = (pathname: string) =>
+  pathname === ONBOARDING_PREFIX || pathname.startsWith(`${ONBOARDING_PREFIX}/`);
+
+const isLoginPath = (pathname: string) => pathname === ROUTES.login;
 
 /**
- * Onboarding gate. Runs before every page (see `config.matcher`).
- *
- * - Signed in, `profileCreated: false` → any page goes to onboarding step 1.
- * - Signed in, `profileCreated: true`  → onboarding pages go to home.
- * - Signed out → onboarding pages go to sign-in.
- *
- * `profileCreated` comes from the backend's Google login response and lives in
- * the NextAuth JWT (app/api/auth/[...nextauth]/options.ts).
+ * Route guard, run before every page render:
+ * - signed out              → /login is open, /onboarding goes to /login
+ * - signed in, not onboarded → everything goes to /onboarding (including /login)
+ * - signed in, onboarded     → /login and /onboarding go home
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
-  const signedIn = Boolean(token?.accessToken);
-  const onOnboarding =
-    pathname === ROUTES.ONBOARDING.ROOT || pathname.startsWith(`${ROUTES.ONBOARDING.ROOT}/`);
+  const redirectTo = (path: string) => NextResponse.redirect(new URL(path, request.url));
 
-  if (!signedIn) {
-    if (!onOnboarding) return NextResponse.next();
-    const url = new URL(ROUTES.AUTH, request.url);
-    url.searchParams.set("callbackUrl", ROUTES.ONBOARDING.PERSONAL_INFO);
-    return NextResponse.redirect(url);
+  // Reads and verifies the NextAuth session cookie (needs NEXTAUTH_SECRET).
+  const token = await getToken({ req: request });
+  // A session whose backend JWT has expired can't call the API, so treat it as signed out (back to /login).
+  const user = token?.user && !isBackendTokenExpired(token.user.token) ? token.user : undefined;
+  const onOnboarding = isOnboardingPath(pathname);
+  const onLogin = isLoginPath(pathname);
+
+  if (!user) {
+    return onOnboarding ? redirectTo(ROUTES.login) : NextResponse.next();
   }
 
-  if (!token?.profileCreated && !onOnboarding) {
-    return NextResponse.redirect(new URL(ROUTES.ONBOARDING.PERSONAL_INFO, request.url));
+  if (!user.profileCreated) {
+    return onOnboarding ? NextResponse.next() : redirectTo(ROUTES.onboarding.personalInfo);
   }
-  if (token?.profileCreated && onOnboarding) {
-    return NextResponse.redirect(new URL(ROUTES.HOME, request.url));
-  }
-  return NextResponse.next();
+
+  return onOnboarding || onLogin ? redirectTo(ROUTES.home) : NextResponse.next();
 }
 
 export const config = {
-  // Pages only: skip NextAuth's API routes, Next internals and files with an extension (images, favicon…).
+  // Pages only: skip NextAuth/API routes, Next internals and files with an extension (images, fonts, favicon…).
   matcher: ["/((?!api|_next/static|_next/image|.*\\..*).*)"],
 };

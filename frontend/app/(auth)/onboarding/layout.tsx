@@ -1,27 +1,32 @@
-import type { Metadata } from "next";
-import { OnboardingFooter } from "@/components/onboarding/onboarding-footer";
-import { OnboardingHeader } from "@/components/onboarding/onboarding-header";
-import { OnboardingIntro } from "@/components/onboarding/onboarding-intro";
-import { OnboardingStepper } from "@/components/onboarding/onboarding-stepper";
-import { ONBOARDING_COPY } from "@/constants/onboarding";
+import { Zap } from "lucide-react";
+import { OnboardingHeader } from "@/components/onboarding/OnboardingHeader";
+import { Suspense } from "react";
 
-export const metadata: Metadata = {
-  title: ONBOARDING_COPY.metaTitle,
-};
-
-/** Shared frame for the three onboarding steps: focused header, intro, stepper, slim footer. */
 export default function OnboardingLayout({ children }: LayoutProps<"/onboarding">) {
   return (
-    <div className="flex-1 flex flex-col bg-surface-container-low">
-      <OnboardingHeader />
-      <main className="flex-1 flex flex-col items-center sm:justify-center px-gutter-md sm:px-gutter-lg py-gutter-lg sm:py-gutter-xl">
-        <div className="w-full max-w-190 flex flex-col gap-gutter-lg">
-          <OnboardingIntro />
-          <OnboardingStepper />
+    <>
+      <Suspense fallback={null}>
+        <OnboardingHeader />
+      </Suspense>
+      <main className="flex flex-1 flex-col items-center justify-center bg-surface-container-low px-gutter-md py-gutter-xl sm:px-gutter-lg">
+        <div className="flex w-full max-w-190 flex-col gap-gutter-lg">
+          <div className="flex flex-col gap-gutter-xs text-center">
+            <span className="inline-flex items-center gap-1.5 self-center rounded-full bg-secondary-container px-3 py-1 text-label-sm text-on-secondary-container">
+              <Zap className="size-4" aria-hidden />
+              One-time onboarding · New account
+            </span>
+            <h1 className="font-display text-headline-lg-mobile text-balance text-primary sm:text-headline-lg">
+              Welcome to Force Pulse! Let’s build your player profile.
+            </h1>
+            <p className="mx-auto max-w-prose type-body text-on-surface-variant">
+              Complete these three quick steps once so organisers can verify your identity and place you in the right
+              tournament &amp; auction pools.
+            </p>
+          </div>
+
           {children}
         </div>
       </main>
-      <OnboardingFooter />
-    </div>
+    </>
   );
 }
