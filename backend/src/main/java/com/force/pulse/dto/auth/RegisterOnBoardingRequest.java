@@ -1,8 +1,9 @@
 package com.force.pulse.dto.auth;
 
-import java.util.Date;
+import java.time.LocalDate;
 import java.util.List;
 
+import com.force.pulse.validators.IsMinorAge;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -19,7 +20,6 @@ public class RegisterOnBoardingRequest {
     @NotNull
     private LocationDetail locationDetail;
 
-    /** Ids from GET /sports-roles: the picked sports and every picked role / sub-role. */
     @NotEmpty(message = "Select at least one sport and playing role")
     private List<@NotNull Long> playerSportsRolesIds;
 
@@ -28,9 +28,9 @@ public class RegisterOnBoardingRequest {
         @NotBlank
         private String username;
 
-        // @NotBlank only works on strings; on a Date it fails every request.
         @NotNull
-        private Date dateOfBirth;
+        @IsMinorAge
+        private LocalDate dateOfBirth;
 
         @NotBlank
         private String gender;
