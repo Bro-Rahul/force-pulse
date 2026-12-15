@@ -34,7 +34,7 @@ public class UserProfileDTO {
 
         private String state;
 
-        private String pinCode;
+        private String pincode;
     }
 
 }

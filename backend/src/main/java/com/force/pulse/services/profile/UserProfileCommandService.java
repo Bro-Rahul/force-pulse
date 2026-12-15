@@ -3,6 +3,7 @@ package com.force.pulse.services.profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
+import com.force.pulse.dto.profile.EditUserProfileRequest;
 import com.force.pulse.dto.sportsRoles.AddSportsRoleRequest;
 import com.force.pulse.exceptions.user.userExceptions.UserNotFoundException;
 import com.force.pulse.models.Users;
@@ -23,6 +24,26 @@ public class UserProfileCommandService {
     public ResponseEntity<Void> addPlayerSports(Long userId, AddSportsRoleRequest request) {
         Users user = repo.findById(userId).orElseThrow(() -> new UserNotFoundException("User not found."));
         service.setSportsRoles(request.getPlayerSportsRolesIds(), user);
+        repo.save(user);
+        return ResponseEntity.noContent().build();
+    }
+
+    @Transactional
+    public ResponseEntity<Void> editUserProfile(Long userId, EditUserProfileRequest request) {
+        Users user = repo.findById(userId).orElseThrow(() -> new UserNotFoundException("User not found."));
+        if (request.getUsername() != null)
+            user.setUsername(request.getUsername());
+
+        if (request.getGuardianContact() != null)
+            user.setGuardianContact(request.getGuardianContact());
+        if (request.getPhoneNumber() != null)
+            user.setPhoneNumber(request.getPhoneNumber());
+
+        if (request.getLocationDetail() != null) {
+            user.setCity(request.getLocationDetail().getCity());
+            user.setPincode(request.getLocationDetail().getPincode());
+            user.setState(request.getLocationDetail().getState());
+        }
         repo.save(user);
         return ResponseEntity.noContent().build();
     }
