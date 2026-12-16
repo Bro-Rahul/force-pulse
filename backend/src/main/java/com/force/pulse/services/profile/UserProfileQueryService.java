@@ -10,7 +10,7 @@ import com.force.pulse.dto.sportsRoles.SportsRoleDTO;
 import com.force.pulse.exceptions.user.userExceptions.UserNotFoundException;
 import com.force.pulse.mappers.SportsRolesMapper;
 import com.force.pulse.mappers.UsersMapper;
-import com.force.pulse.models.Users;
+import com.force.pulse.models.users.Users;
 import com.force.pulse.repo.UsersRepo;
 
 import jakarta.transaction.Transactional;

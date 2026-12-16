@@ -6,7 +6,7 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.force.pulse.dto.sportsRoles.SportsRoleDTO;
-import com.force.pulse.models.SportsRoles;
+import com.force.pulse.models.users.SportsRoles;
 
 public interface SportsRolesRepo extends JpaRepository<SportsRoles, Long> {
 

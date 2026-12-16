@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 import com.force.pulse.dto.profile.EditUserProfileRequest;
 import com.force.pulse.dto.sportsRoles.AddSportsRoleRequest;
 import com.force.pulse.exceptions.user.userExceptions.UserNotFoundException;
-import com.force.pulse.models.Users;
+import com.force.pulse.models.users.Users;
 import com.force.pulse.repo.UsersRepo;
 import com.force.pulse.services.sportsRoles.SportsRolesCommandService;
 
@@ -41,7 +41,7 @@ public class UserProfileCommandService {
 
         if (request.getLocationDetail() != null) {
             user.setCity(request.getLocationDetail().getCity());
-            user.setPincode(request.getLocationDetail().getPincode());
+            user.setPinCode(request.getLocationDetail().getPincode());
             user.setState(request.getLocationDetail().getState());
         }
         repo.save(user);

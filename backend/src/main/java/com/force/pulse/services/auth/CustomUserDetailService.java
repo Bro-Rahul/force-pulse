@@ -6,8 +6,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-import com.force.pulse.models.CustomUserDetails;
-import com.force.pulse.models.Users;
+import com.force.pulse.models.users.CustomUserDetails;
+import com.force.pulse.models.users.Users;
 import com.force.pulse.repo.UsersRepo;
 
 import lombok.RequiredArgsConstructor;

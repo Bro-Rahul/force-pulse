@@ -1,14 +1,16 @@
-package com.force.pulse.models;
+package com.force.pulse.models.users;
 
 import java.sql.Date;
 import java.time.LocalDateTime;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import com.force.pulse.constants.UserRoles;
+import com.force.pulse.models.tournaments.Tournaments;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -20,6 +22,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OneToMany;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -58,7 +61,7 @@ public class Users {
     @UpdateTimestamp
     private LocalDateTime updatedAt;
 
-    private String pincode;
+    private String pinCode;
 
     private String city;
 
@@ -73,5 +76,8 @@ public class Users {
     @ManyToMany
     @JoinTable(name = "player_sports", joinColumns = @JoinColumn(name = "player_id"), inverseJoinColumns = @JoinColumn(name = "sport_id"))
     private Set<SportsRoles> sports = new HashSet<>();
+
+    @OneToMany(mappedBy = "tournamentOrganizer")
+    private List<Tournaments> tournamentsOrganize;
 
 }

@@ -4,7 +4,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.force.pulse.dto.auth.RegisterOnBoardingRequest;
-import com.force.pulse.models.CustomUserDetails;
+import com.force.pulse.models.users.CustomUserDetails;
 import com.force.pulse.services.auth.AuthService;
 
 import jakarta.validation.Valid;

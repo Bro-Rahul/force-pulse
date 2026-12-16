@@ -1,4 +1,4 @@
-package com.force.pulse.models;
+package com.force.pulse.models.users;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -42,7 +42,7 @@ public class SportsRoles {
     private SportsRoles parentRole;
 
     @OneToMany(mappedBy = "parentRole", fetch = FetchType.LAZY)
-    private List<SportsRoles> childrens = new ArrayList<>();
+    private List<SportsRoles> children = new ArrayList<>();
 
     @ManyToMany(mappedBy = "sports")
     private Set<Users> players = new HashSet<>();

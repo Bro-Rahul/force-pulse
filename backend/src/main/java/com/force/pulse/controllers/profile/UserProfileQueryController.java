@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.force.pulse.dto.profile.UserProfileDTO;
 import com.force.pulse.dto.sportsRoles.SportsRoleDTO;
-import com.force.pulse.models.CustomUserDetails;
+import com.force.pulse.models.users.CustomUserDetails;
 import com.force.pulse.services.profile.UserProfileQueryService;
 
 import lombok.RequiredArgsConstructor;

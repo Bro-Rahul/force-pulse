@@ -4,7 +4,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.MappingTarget;
 
 import com.force.pulse.dto.auth.RegisterOnBoardingRequest;
-import com.force.pulse.models.Users;
+import com.force.pulse.models.users.Users;
 
 @Mapper(componentModel = "spring")
 public interface OnBoardingMapper {

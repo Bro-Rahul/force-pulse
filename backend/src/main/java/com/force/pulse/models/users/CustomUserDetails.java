@@ -1,4 +1,4 @@
-package com.force.pulse.models;
+package com.force.pulse.models.users;
 
 import java.util.Collection;
 import java.util.Collections;

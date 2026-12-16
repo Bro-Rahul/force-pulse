@@ -3,7 +3,8 @@ package com.force.pulse.dto.auth;
 import java.time.LocalDate;
 import java.util.List;
 
-import com.force.pulse.validators.IsMinorAge;
+import com.force.pulse.validators.customValidators.IsMinorAge;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -47,7 +48,7 @@ public class RegisterOnBoardingRequest {
         private String state;
 
         @NotBlank
-        private String pincode;
+        private String pinCode;
 
         @NotBlank
         private String phoneNumber;

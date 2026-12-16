@@ -15,7 +15,7 @@ import com.force.pulse.exceptions.auth.authExceptions.JWTTokenException;
 import com.force.pulse.exceptions.user.userExceptions.UserNotFoundException;
 import com.force.pulse.mappers.OnBoardingMapper;
 import com.force.pulse.mappers.UsersMapper;
-import com.force.pulse.models.Users;
+import com.force.pulse.models.users.Users;
 import com.force.pulse.repo.UsersRepo;
 import com.force.pulse.services.sportsRoles.SportsRolesCommandService;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;

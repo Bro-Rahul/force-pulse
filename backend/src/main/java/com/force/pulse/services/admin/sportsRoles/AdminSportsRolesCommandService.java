@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import com.force.pulse.dto.sportsRoles.SportsRoleDTO;
 import com.force.pulse.exceptions.sportsRoles.exceptions.SportRolesNotFoundException;
 import com.force.pulse.mappers.SportsRolesMapper;
-import com.force.pulse.models.SportsRoles;
+import com.force.pulse.models.users.SportsRoles;
 import com.force.pulse.repo.SportsRolesRepo;
 
 import lombok.RequiredArgsConstructor;

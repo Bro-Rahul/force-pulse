@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.force.pulse.dto.profile.EditUserProfileRequest;
 import com.force.pulse.dto.sportsRoles.AddSportsRoleRequest;
-import com.force.pulse.models.CustomUserDetails;
+import com.force.pulse.models.users.CustomUserDetails;
 import com.force.pulse.services.profile.UserProfileCommandService;
 
 import jakarta.validation.Valid;

@@ -4,7 +4,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 import com.force.pulse.dto.sportsRoles.SportsRoleDTO;
-import com.force.pulse.models.SportsRoles;
+import com.force.pulse.models.users.SportsRoles;
 
 @Mapper(componentModel = "spring")
 public interface SportsRolesMapper {
