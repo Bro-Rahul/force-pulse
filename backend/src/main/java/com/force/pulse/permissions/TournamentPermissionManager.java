@@ -74,15 +74,10 @@ public class TournamentPermissionManager
             return false;
         }
 
-        TournamentAccessControl accessControl = repo.findByTournament_Id(tournamentId)
+        List<TournamentPermission> permissions = repo
+                .findByTournament_IdAndUser_Id(tournamentId, userDetails.getUserId())
+                .map(TournamentAccessControl::getPermissions)
                 .orElse(null);
-
-        if (accessControl == null) {
-            return false;
-        }
-
-        List<TournamentPermission> permissions = accessControl.getPermissionsList()
-                .get(userDetails.getUserId());
 
         if (permissions == null || permissions.isEmpty()) {
             return false;

@@ -13,6 +13,7 @@ import com.force.pulse.exceptions.tournament.tournamentExceptions.TournamentNotF
 import com.force.pulse.mappers.UsersMapper;
 import com.force.pulse.models.tournaments.TournamentAccessControl;
 import com.force.pulse.repo.TournamentAccessControlRepo;
+import com.force.pulse.repo.TournamentRepo;
 import com.force.pulse.repo.UsersRepo;
 
 import lombok.RequiredArgsConstructor;
@@ -22,21 +23,25 @@ import lombok.RequiredArgsConstructor;
 public class TournamentAccessControlQueryService {
 
     private final TournamentAccessControlRepo tournamentAccessControlRepo;
+    private final TournamentRepo tournamentRepo;
     private final UsersRepo usersRepo;
     private final UsersMapper usersMapper;
 
     public ResponseEntity<List<TournamentManagers>> getTournamentManagerList(Long tournamentId) {
-        TournamentAccessControl accessControl = tournamentAccessControlRepo.findByTournament_Id(tournamentId)
-                .orElseThrow(() -> new TournamentNotFoundException("No Such Tournament Exits!"));
+        if (!tournamentRepo.existsById(tournamentId)) {
+            throw new TournamentNotFoundException("No Such Tournament Exits!");
+        }
+        List<TournamentAccessControl> accessList = tournamentAccessControlRepo.findByTournament_Id(tournamentId);
 
         Map<Long, TournamentManagers> managerMaps = new HashMap<>();
         List<Long> userIds = new ArrayList<>();
 
-        for (var entry : accessControl.getPermissionsList().entrySet()) {
-            userIds.add(entry.getKey());
+        for (TournamentAccessControl access : accessList) {
+            Long userId = access.getUser().getId();
+            userIds.add(userId);
             TournamentManagers temp = new TournamentManagers();
-            temp.setRoles(entry.getValue());
-            managerMaps.put(entry.getKey(), temp);
+            temp.setRoles(access.getPermissions());
+            managerMaps.put(userId, temp);
         }
         List<ManagerDetails> details = usersRepo.getManagerDetails(userIds);
         for (int i = 0; i < details.size(); i++) {

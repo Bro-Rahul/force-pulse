@@ -18,7 +18,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.OneToOne;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -78,8 +77,9 @@ public class Tournaments {
     @OneToMany(mappedBy = "tournament")
     private List<FacilitiesDemands> facilitiesDemands;
 
-    @OneToOne(mappedBy = "tournament")
-    private TournamentAccessControl accessControl;
+    // Many users can manage this tournament (each with their own permissions)
+    @OneToMany(mappedBy = "tournament")
+    private List<TournamentAccessControl> accessControls;
 
     @ManyToOne
     private Users tournamentOrganizer;

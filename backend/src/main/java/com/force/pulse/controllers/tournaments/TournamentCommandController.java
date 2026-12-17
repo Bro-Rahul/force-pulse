@@ -6,9 +6,11 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.force.pulse.dto.tournaments.CreateNewTournamentRequest;
+import com.force.pulse.dto.tournaments.TournamentBaseDetails;
 import com.force.pulse.models.users.CustomUserDetails;
 import com.force.pulse.services.tournament.TournamentCommandService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -16,6 +18,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
 @RequestMapping("/tournaments")
@@ -35,7 +38,15 @@ public class TournamentCommandController {
         return service.createTournament(request, userDetails.getUserId(), bannerImage);
     }
 
-    @PatchMapping("/banner/{tournamentId}")
+    @PostMapping("/{tournamentId}/tournament-detail")
+    public ResponseEntity<Void> postMethodName(
+            Authentication authentication,
+            @PathVariable Long tournamentId,
+            @Valid @RequestBody TournamentBaseDetails baseDetails) {
+        return service.updateTournamentBaseDetails(authentication, tournamentId, baseDetails);
+    }
+
+    @PatchMapping("/{tournamentId}/banner")
     public ResponseEntity<Void> updateTournamentBanner(
             Authentication authentication,
             @PathVariable Long tournamentId,

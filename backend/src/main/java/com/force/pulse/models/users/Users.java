@@ -10,6 +10,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import com.force.pulse.constants.UserRoles;
+import com.force.pulse.models.tournaments.TournamentAccessControl;
 import com.force.pulse.models.tournaments.Tournaments;
 
 import jakarta.persistence.Column;
@@ -79,5 +80,9 @@ public class Users {
 
     @OneToMany(mappedBy = "tournamentOrganizer")
     private List<Tournaments> tournamentsOrganize;
+
+    // Tournaments this user can manage (each with their own permissions)
+    @OneToMany(mappedBy = "user")
+    private List<TournamentAccessControl> tournamentAccesses;
 
 }
