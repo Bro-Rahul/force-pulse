@@ -10,9 +10,14 @@ const isOnboardingPath = (pathname: string) =>
 
 const isLoginPath = (pathname: string) => pathname === ROUTES.login;
 
+const PROFILE_PREFIX = ROUTES.profile.root;
+
+const isProfilePath = (pathname: string) =>
+  pathname === PROFILE_PREFIX || pathname.startsWith(`${PROFILE_PREFIX}/`);
+
 /**
  * Route guard, run before every page render:
- * - signed out              → /login is open, /onboarding goes to /login
+ * - signed out              → /login is open, /onboarding and /profile go to /login
  * - signed in, not onboarded → everything goes to /onboarding (including /login)
  * - signed in, onboarded     → /login and /onboarding go home
  */
@@ -28,7 +33,7 @@ export async function proxy(request: NextRequest) {
   const onLogin = isLoginPath(pathname);
 
   if (!user) {
-    return onOnboarding ? redirectTo(ROUTES.login) : NextResponse.next();
+    return onOnboarding || isProfilePath(pathname) ? redirectTo(ROUTES.login) : NextResponse.next();
   }
 
   if (!user.profileCreated) {

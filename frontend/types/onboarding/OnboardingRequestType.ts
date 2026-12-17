@@ -9,7 +9,7 @@ export type OnboardingRequestType = {
     locationDetail: {
         city: string;
         state: string;
-        pincode: string;
+        pinCode: string;
         phoneNumber: string;
         /** Only for players under 18. */
         guardianContact?: string;

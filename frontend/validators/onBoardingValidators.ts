@@ -20,7 +20,7 @@ export const personalInfoValidator = z.object({
         path: ["dateOfBirth"]
     }
 );
-const indianMobileRegex = /^(?:\+91[\s-]?)?[6-9]\d{9}$/;
+export const indianMobileRegex = /^(?:\+91[\s-]?)?[6-9]\d{9}$/;
 export const locationAndContactValidator = z.object({
     city: z.string().trim().min(1, "City is required"),
     state: z.string().trim().min(1, "State is required"),

@@ -4,16 +4,17 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
-import { ArrowLeft, CircleCheck, CornerDownRight, Feather, Goal, Swords, Trophy, Volleyball, type LucideIcon } from "lucide-react";
+import { ArrowLeft, CircleCheck } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
 import { completeOnboarding } from "@/app/(auth)/onboarding/actions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { StepPanel, StepPanelFooter } from "@/components/onboarding/StepPanel";
+import { RoleGroup, sportIcon } from "@/components/sportsRoles/RoleGroup";
 import { ROUTES } from "@/constants/routes";
 import useOnBoarding from "@/context/useOnBoardingContext";
-import { descendantIds } from "@/lib/sportsRolesTree";
+import { descendantIds, pickedToIds, toggleRole } from "@/lib/sportsRolesTree";
 import type { OnboardingRequestType } from "@/types/onboarding/OnboardingRequestType";
 import type { SportsRoleNode } from "@/types/sportsAndRolesTypes";
 import {
@@ -24,28 +25,7 @@ import {
   type SportsAndRolesValidatorType,
 } from "@/validators/onBoardingValidators";
 
-const SPORT_ICONS: Record<string, LucideIcon> = {
-  cricket: Trophy,
-  football: Goal,
-  badminton: Feather,
-  kabaddi: Swords,
-  volleyball: Volleyball,
-};
-
-const ROLE_CHIP =
-  "rounded-full border border-outline-variant bg-surface-container-lowest px-gutter-md py-1.5 type-label capitalize text-on-surface transition-state hover:bg-surface-variant focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-transparent aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container aria-pressed:hover:bg-gold-accent";
-
 type Picked = SportsAndRolesValidatorType;
-
-/** Adds or removes a role for a sport. Removing a role also removes its sub-roles; a sport with no roles left is dropped. */
-function toggleRole(picked: Picked, sportId: number, role: SportsRoleNode): Picked {
-  const current = picked.find((s) => s.sportId === sportId)?.roles ?? [];
-  const roles = current.includes(role.id)
-    ? current.filter((id) => id !== role.id && !descendantIds(role).includes(id))
-    : [...current, role.id];
-  const others = picked.filter((s) => s.sportId !== sportId);
-  return roles.length ? [...others, { sportId, roles }] : others;
-}
 
 /** Keeps only saved picks that still exist in the API's tree (older saves in another shape are dropped). */
 function keepKnown(saved: unknown, sports: SportsRoleNode[]): Picked {
@@ -123,12 +103,12 @@ export function SportsRolesStep({ sports }: { sports: SportsRoleNode[] }) {
       locationDetail: {
         city: location.data.city.trim(),
         state: location.data.state.trim(),
-        pincode: location.data.pinCode.trim(),
+        pinCode: location.data.pinCode.trim(),
         phoneNumber: location.data.contact.trim(),
         guardianContact: location.data.minor ? location.data.guardianContact.trim() : undefined,
       },
       // The sport itself plus every picked role / sub-role.
-      playerSportsRolesIds: [...new Set(picked.flatMap(({ sportId, roles }) => [sportId, ...roles]))],
+      playerSportsRolesIds: pickedToIds(picked),
     };
 
     const result = await completeOnboarding(payload);
@@ -178,7 +158,7 @@ export function SportsRolesStep({ sports }: { sports: SportsRoleNode[] }) {
                       </span>
                       <div role="group" aria-labelledby="choose-sport" className="flex flex-wrap gap-gutter-sm">
                         {sports.map((s) => {
-                          const Icon = SPORT_ICONS[s.name.toLowerCase()] ?? Trophy;
+                          const Icon = sportIcon(s.name);
                           return (
                             <Button
                               key={s.id}
@@ -251,56 +231,5 @@ export function SportsRolesStep({ sports }: { sports: SportsRoleNode[] }) {
         </StepPanelFooter>
       </form>
     </StepPanel>
-  );
-}
-
-type RoleGroupProps = {
-  roles: SportsRoleNode[];
-  picked: number[];
-  onToggle: (role: SportsRoleNode) => void;
-  labelledBy?: string;
-  label?: string;
-};
-
-/** A row of role chips. For each picked role that has sub-roles, an indented group follows (recursively). */
-function RoleGroup({ roles, picked, onToggle, labelledBy, label }: RoleGroupProps) {
-  const openParents = roles.filter((r) => r.children.length > 0 && picked.includes(r.id));
-
-  return (
-    <div className="flex flex-col gap-gutter-sm">
-      <div
-        role="group"
-        aria-labelledby={labelledBy}
-        aria-label={labelledBy ? undefined : label}
-        className="flex flex-wrap gap-gutter-sm"
-      >
-        {roles.map((role) => (
-          <Button
-            key={role.id}
-            type="button"
-            aria-pressed={picked.includes(role.id)}
-            onClick={() => onToggle(role)}
-            className={ROLE_CHIP}
-          >
-            {role.name}
-          </Button>
-        ))}
-      </div>
-
-      {openParents.map((parent) => (
-        <div
-          key={parent.id}
-          className="flex flex-col gap-gutter-xs border-l-2 border-outline-variant pl-gutter-md motion-safe:animate-in motion-safe:fade-in"
-        >
-          <span className="flex items-center gap-1 text-label-sm text-on-surface-variant">
-            <CornerDownRight className="size-4" aria-hidden />
-            <span>
-              <span className="capitalize">{parent.name}</span> type
-            </span>
-          </span>
-          <RoleGroup roles={parent.children} picked={picked} onToggle={onToggle} label={`${parent.name} type`} />
-        </div>
-      ))}
-    </div>
   );
 }

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { getServerSession } from "next-auth/next";
 import { options } from "@/app/api/auth/[...nextauth]/options";
 import { buttonVariants } from "@/components/ui/button";
-import { UserAvatar, UserAvatarSkeleton } from "@/components/common/UserAvatar";
+import { UserAvatarSkeleton } from "@/components/common/UserAvatar";
+import { ProfileAvatarLink } from "@/components/layout/ProfileAvatarLink";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { MAIN_NAV } from "@/constants/home";
@@ -36,7 +37,7 @@ export function HeaderAccountFallback() {
  * Header actions that depend on the session (reads cookies, so render inside <Suspense>).
  * Signed out: "Sign in" + CTA. Signed in: CTA + avatar + sign-out icon (sm and up).
  */
-export async function HeaderAccount({ current }: { current?: "home" | "login" }) {
+export async function HeaderAccount({ current }: { current?: "login" }) {
   await connection();
   const session = await getServerSession(options);
   const user = session?.user;
@@ -65,7 +66,7 @@ export async function HeaderAccount({ current }: { current?: "home" | "login" })
   return (
     <>
       <OrganiseLink />
-      <UserAvatar name={name} src={user.avatarUrl} size="lg" className={AVATAR_SIZE} />
+      <ProfileAvatarLink name={name} avatarUrl={user.avatarUrl} className={AVATAR_SIZE} />
       {/* Below `sm`, sign out lives at the bottom of the mobile menu instead. */}
       <SignOutButton className="hidden sm:inline-flex" />
       <MobileNav

@@ -2,10 +2,12 @@
 
 import { useRef } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { BrandMark } from "@/components/layout/BrandMark";
 import { ROUTES } from "@/constants/routes";
+import { isActiveLink } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@base-ui/react";
 import { UserAvatar } from "@/components/common/UserAvatar";
@@ -28,6 +30,7 @@ export function MobileNav({
   /** Signed-in user, `null` when signed out, `undefined` while the session is loading. */
   account?: MobileNavAccount | null;
 }) {
+  const pathname = usePathname();
   const drawerRef = useRef<HTMLElement>(null);
   const close = () => drawerRef.current?.hidePopover();
 
@@ -77,7 +80,8 @@ export function MobileNav({
                 <Link
                   href={item.href}
                   onClick={close}
-                  className="block rounded-lg px-gutter-md py-3 type-title-md text-on-surface transition-state hover:bg-surface-container-low hover:text-primary"
+                  aria-current={isActiveLink(item.href, pathname) ? "page" : undefined}
+                  className="block rounded-lg px-gutter-md py-3 type-title-md text-on-surface transition-state hover:bg-surface-container-low hover:text-primary aria-[current=page]:bg-surface-variant aria-[current=page]:text-primary"
                 >
                   {item.label}
                 </Link>
@@ -88,13 +92,19 @@ export function MobileNav({
 
         <div className="flex shrink-0 flex-col gap-gutter-sm border-t border-outline-variant bg-surface-container-low p-gutter-md pb-[max(--spacing(4),env(safe-area-inset-bottom))]">
           {account && (
-            <div className="flex min-w-0 items-center gap-gutter-sm pb-gutter-xs">
+            <Link
+              href={ROUTES.profile.personalDetail}
+              onClick={close}
+              aria-label={`Your profile: ${account.name}`}
+              aria-current={isActiveLink(ROUTES.profile.root, pathname) ? "page" : undefined}
+              className="aria-[current=page]:bg-surface-variant -mx-gutter-xs flex min-w-0 items-center gap-gutter-sm rounded-lg p-gutter-xs transition-state hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary"
+            >
               <UserAvatar name={account.name} src={account.avatarUrl} size="lg" />
               <div className="min-w-0">
                 <p className="truncate type-title-md text-on-surface">{account.name}</p>
                 <p className="truncate text-label-sm text-on-surface-variant">{account.email}</p>
               </div>
-            </div>
+            </Link>
           )}
           <Link
             href={ROUTES.login}
