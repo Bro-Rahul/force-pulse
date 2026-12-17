@@ -10,6 +10,7 @@ import com.force.pulse.models.tournaments.Tournaments;
 @Mapper(componentModel = "spring")
 public interface FacilitiesMapper {
 
+    @Mapping(target = "id", ignore = true)
     @Mapping(target = "tournament", source = "tournaments")
     @Mapping(target = "name", source = "request.name")
     @Mapping(target = "description", source = "request.description")

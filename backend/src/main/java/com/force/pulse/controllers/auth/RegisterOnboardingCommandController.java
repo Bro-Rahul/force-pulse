@@ -3,6 +3,7 @@ package com.force.pulse.controllers.auth;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.force.pulse.constants.ApiRoutes;
 import com.force.pulse.dto.auth.RegisterOnBoardingRequest;
 import com.force.pulse.models.users.CustomUserDetails;
 import com.force.pulse.services.auth.AuthService;
@@ -17,7 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
-@RequestMapping("/auth/onboarding")
+@RequestMapping(ApiRoutes.AUTH_ONBOARDING)
 @RequiredArgsConstructor
 public class RegisterOnboardingCommandController {
 

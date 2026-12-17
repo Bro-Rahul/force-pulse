@@ -1,4 +1,4 @@
-package com.force.pulse.services.tournament;
+package com.force.pulse.services.tournament.organizer;
 
 import java.io.IOException;
 
@@ -9,8 +9,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.force.pulse.constants.tournament.TournamentPermission;
-import com.force.pulse.dto.tournaments.CreateNewTournamentRequest;
-import com.force.pulse.dto.tournaments.TournamentBaseDetails;
+import com.force.pulse.dto.tournaments.organize.CreateNewTournamentRequest;
+import com.force.pulse.dto.tournaments.organize.TournamentBaseDetails;
 import com.force.pulse.exceptions.tournament.tournamentExceptions.FailToCreateTournamentException;
 import com.force.pulse.exceptions.tournament.tournamentExceptions.TournamentNotFoundException;
 import com.force.pulse.exceptions.user.userExceptions.UserNotFoundException;
@@ -22,19 +22,24 @@ import com.force.pulse.repo.TournamentRepo;
 import com.force.pulse.repo.UsersRepo;
 import com.force.pulse.services.facilities.ForceProvidedFacilitiesCommandService;
 import com.force.pulse.services.fileService.FileStorageService;
-import com.force.pulse.services.tournamentAccess.TournamentAccessControlCommandService;
-
+import com.force.pulse.services.tournamentAccess.TournamentAccessCommandService;
+import com.github.slugify.Slugify;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
-public class TournamentCommandService {
+public class OrganizeTournamentCommandService {
 
+    private static final String TOURNAMENT_BANNER_DIR = "tournament";
+
+    private final Slugify slugify;
     private final TournamentRepo tournamentRepo;
     private final ForceProvidedFacilitiesCommandService providedFacilitiesCommandService;
     private final TournamentMapper tournamentMapper;
-    private final TournamentAccessControlCommandService accessControlService;
+    private final TournamentAccessCommandService accessControlService;
     private final TournamentPermissionManager permissionManager;
     private final FileStorageService fileService;
     private final UsersRepo usersRepo;
@@ -44,13 +49,17 @@ public class TournamentCommandService {
             MultipartFile bannerImage) {
         try {
             Users user = usersRepo.findById(userId).orElseThrow(() -> new UserNotFoundException("No Such User Exits "));
-            String path = fileService.store(bannerImage, "/uploads/tournament");
-            Tournaments tournament = tournamentMapper.toEntity(request, user, path);
-            tournamentRepo.save(tournament);
+            String path = fileService.store(bannerImage, TOURNAMENT_BANNER_DIR);
+            if (request.getSlug() == null || request.getSlug().isBlank())
+                request.setSlug(slugify.slugify(request.getName()));
+
+            Tournaments tournament = tournamentRepo.save(tournamentMapper.toEntity(request, user, path));
             providedFacilitiesCommandService.setTournamentFacilities(request.getFacilities(), tournament);
             accessControlService.createAccessControlForTournament(tournament, user);
+
             return ResponseEntity.status(201).build();
         } catch (IOException e) {
+            log.error("Failed to store tournament banner", e);
             throw new FailToCreateTournamentException("Can't create the tournament unable to save image banner");
         }
     }
@@ -61,31 +70,39 @@ public class TournamentCommandService {
         Tournaments tournaments = tournamentRepo.findById(tournamentId)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
 
-        boolean hasPermission = permissionManager.hasPermission(authentication, tournaments, TournamentPermission.EDIT);
+        boolean hasPermission = permissionManager.checkPermission(tournaments, TournamentPermission.EDIT);
         if (!hasPermission) {
-            throw new AccessDeniedException("Permission denied");
+            throw new AccessDeniedException("You don't Permission to edit this tournament");
         }
         String previousBannerUrl = tournaments.getBanner();
         try {
-            fileService.delete(previousBannerUrl, "upload/tournament");
-            fileService.store(bannerImage, "upload/tournament");
+            String newBannerPath = fileService.store(bannerImage, TOURNAMENT_BANNER_DIR);
+            tournaments.setBanner(newBannerPath);
+            tournamentRepo.save(tournaments);
         } catch (IOException e) {
+            log.error("Failed to store tournament banner for tournament {}", tournamentId, e);
             throw new IllegalArgumentException("Can't upload the Banner Image for now !");
+        }
+        try {
+            fileService.delete(previousBannerUrl);
+        } catch (IOException | SecurityException e) {
+            log.warn("Could not delete old banner {} for tournament {}", previousBannerUrl, tournamentId, e);
         }
         return ResponseEntity.noContent().build();
     }
 
     @Transactional
     public ResponseEntity<Void> updateTournamentBaseDetails(Authentication authentication, Long tournamentId,
-            TournamentBaseDetails TournamentBaseDetails) {
+            TournamentBaseDetails tournamentBaseDetails) {
         Tournaments tournaments = tournamentRepo.findById(tournamentId)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
 
-        boolean hasPermission = permissionManager.hasPermission(authentication, tournaments, TournamentPermission.EDIT);
+        boolean hasPermission = permissionManager.checkPermission(tournaments, TournamentPermission.EDIT);
         if (!hasPermission) {
-            throw new AccessDeniedException("Permission denied");
+            throw new AccessDeniedException("You don't Permission to edit this tournament");
         }
-        tournamentMapper.updateTournamentBaseDetails(TournamentBaseDetails, tournaments);
+        tournamentMapper.updateTournamentBaseDetails(tournamentBaseDetails, tournaments);
+        tournaments.setSlug(slugify.slugify(tournamentBaseDetails.name()));
         tournamentRepo.save(tournaments);
 
         return ResponseEntity.noContent().build();

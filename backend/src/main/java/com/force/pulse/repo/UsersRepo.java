@@ -4,7 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import com.force.pulse.dto.tournamentAccessControl.ManagerDetails;
+import com.force.pulse.dto.tournamentAccessControl.ManagerDetailsResponse;
 import com.force.pulse.models.users.Users;
 
 import java.util.List;
@@ -15,7 +15,7 @@ public interface UsersRepo extends JpaRepository<Users, Long> {
     Optional<Users> findByEmail(String email);
 
     @Query("""
-                SELECT new com.force.pulse.dto.tournamentAccessControl.ManagerDetails(
+                SELECT new com.force.pulse.dto.tournamentAccessControl.ManagerDetailsResponse(
                     u.id,
                     u.username,
                     u.email,
@@ -24,6 +24,6 @@ public interface UsersRepo extends JpaRepository<Users, Long> {
                 FROM Users u
                 WHERE u.id IN :ids
             """)
-    List<ManagerDetails> getManagerDetails(@Param("ids") List<Long> ids);
+    List<ManagerDetailsResponse> getManagerDetails(@Param("ids") List<Long> ids);
 
 }

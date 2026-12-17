@@ -1,4 +1,4 @@
-package com.force.pulse.dto.tournaments;
+package com.force.pulse.dto.tournaments.organize;
 
 import java.time.LocalDate;
 import java.util.List;

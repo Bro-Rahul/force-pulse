@@ -1,15 +1,15 @@
-package com.force.pulse.controllers.tournaments;
+package com.force.pulse.controllers.tournaments.organizer;
 
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.force.pulse.dto.tournaments.CreateNewTournamentRequest;
-import com.force.pulse.dto.tournaments.TournamentBaseDetails;
+import com.force.pulse.constants.ApiRoutes;
+import com.force.pulse.dto.tournaments.organize.CreateNewTournamentRequest;
+import com.force.pulse.dto.tournaments.organize.TournamentBaseDetails;
 import com.force.pulse.models.users.CustomUserDetails;
-import com.force.pulse.services.tournament.TournamentCommandService;
-
+import com.force.pulse.services.tournament.organizer.OrganizeTournamentCommandService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -21,11 +21,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
-@RequestMapping("/tournaments")
+@RequestMapping(ApiRoutes.ORGANISER_TOURNAMENT)
 @RequiredArgsConstructor
-public class TournamentCommandController {
+public class OrganizerTournamentCommandController {
 
-    private final TournamentCommandService service;
+    private final OrganizeTournamentCommandService service;
 
     @PreAuthorize("isAuthenticated()")
     @PostMapping("/create")
@@ -38,7 +38,7 @@ public class TournamentCommandController {
         return service.createTournament(request, userDetails.getUserId(), bannerImage);
     }
 
-    @PostMapping("/{tournamentId}/tournament-detail")
+    @PatchMapping("/{tournamentId}/tournament-detail")
     public ResponseEntity<Void> postMethodName(
             Authentication authentication,
             @PathVariable Long tournamentId,

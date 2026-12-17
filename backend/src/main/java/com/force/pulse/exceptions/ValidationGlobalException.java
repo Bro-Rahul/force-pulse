@@ -6,13 +6,15 @@ import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import com.force.pulse.dto.common.ApiErrors;
-
 import jakarta.servlet.http.HttpServletRequest;
 
 @RestControllerAdvice
@@ -72,5 +74,48 @@ public class ValidationGlobalException {
                                 .path(request.getRequestURI())
                                 .status(HttpStatus.BAD_REQUEST)
                                 .build());
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiErrors> handleUnreadableBody(
+            HttpMessageNotReadableException ex, HttpServletRequest request) {
+
+        return ResponseEntity
+                .badRequest()
+                .body(ApiErrors
+                        .builder()
+                        .message("Request body is missing or invalid.")
+                        .path(request.getRequestURI())
+                        .code("INVALID_REQUEST_BODY")
+                        .build());
+    }
+
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ApiErrors> handleMissingPart(
+            MissingServletRequestPartException ex, HttpServletRequest request) {
+
+        return ResponseEntity
+                .badRequest()
+                .body(ApiErrors
+                        .builder()
+                        .message(ex.getRequestPartName()
+                                + " is required.")
+                        .path(request.getRequestURI())
+                        .code("INVALID_REQUEST_BODY")
+                        .build());
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<ApiErrors> handleMultipart(
+            MultipartException ex, HttpServletRequest request) {
+
+        return ResponseEntity
+                .badRequest()
+                .body(ApiErrors
+                        .builder()
+                        .message("INVALID_MULTIPART_REQUEST")
+                        .path(request.getRequestURI())
+                        .code("Invalid multipart request.")
+                        .build());
     }
 }

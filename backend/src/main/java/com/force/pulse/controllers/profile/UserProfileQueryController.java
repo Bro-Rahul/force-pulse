@@ -8,6 +8,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.force.pulse.constants.ApiRoutes;
 import com.force.pulse.dto.profile.UserProfileDTO;
 import com.force.pulse.dto.sportsRoles.SportsRoleDTO;
 import com.force.pulse.models.users.CustomUserDetails;
@@ -18,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 
 @RestController
-@RequestMapping("/user/profile")
+@RequestMapping(ApiRoutes.USER_PROFILE)
 @PreAuthorize("isAuthenticated()")
 @RequiredArgsConstructor
 public class UserProfileQueryController {

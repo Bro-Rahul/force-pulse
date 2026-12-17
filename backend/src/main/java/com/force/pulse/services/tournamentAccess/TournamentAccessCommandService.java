@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.force.pulse.constants.tournament.TournamentPermission;
+import com.force.pulse.dto.tournamentAccessControl.EditUserPermission;
 import com.force.pulse.exceptions.tournament.tournamentExceptions.TournamentNotFoundException;
 import com.force.pulse.exceptions.user.userExceptions.UserNotFoundException;
 import com.force.pulse.models.tournaments.TournamentAccessControl;
@@ -20,7 +21,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class TournamentAccessControlCommandService {
+public class TournamentAccessCommandService {
     private final TournamentAccessControlRepo accessControlRepo;
     private final TournamentRepo tournamentRepo;
     private final UsersRepo usersRepo;
@@ -58,5 +59,36 @@ public class TournamentAccessControlCommandService {
         access.setUser(user);
         access.setPermissions(new ArrayList<>());
         return access;
+    }
+
+    @Transactional
+    public void removeCompleteAccess(Long accessControlId) {
+        accessControlRepo.deleteById(accessControlId);
+    }
+
+    @Transactional
+    public void patchPermission(EditUserPermission permission) {
+
+        TournamentAccessControl accessControl = accessControlRepo.findById(permission.getAccessControlId())
+                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
+
+        switch (permission.getAction()) {
+            case "REMOVE":
+                List<TournamentPermission> updatedPermissions = accessControl.getPermissions().stream()
+                        .filter(item -> item.name().equals(permission.getPermission().name())).toList();
+                accessControl.setPermissions(updatedPermissions);
+                accessControlRepo.save(accessControl);
+                break;
+            case "ADD":
+                if (!accessControl.getPermissions().contains(permission.getPermission())) {
+                    List<TournamentPermission> newPermission = new ArrayList<>(accessControl.getPermissions());
+                    newPermission.add(permission.getPermission());
+                    accessControl.setPermissions(newPermission);
+                    accessControlRepo.save(accessControl);
+                }
+                break;
+            default:
+                break;
+        }
     }
 }

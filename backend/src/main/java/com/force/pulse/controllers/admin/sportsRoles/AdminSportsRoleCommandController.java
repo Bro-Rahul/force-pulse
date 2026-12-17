@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+
+import com.force.pulse.constants.ApiRoutes;
 import com.force.pulse.dto.sportsRoles.SportsRoleDTO;
 import com.force.pulse.services.admin.sportsRoles.AdminSportsRolesCommandService;
 
@@ -17,7 +19,7 @@ import lombok.RequiredArgsConstructor;
 import java.util.List;
 
 @RestController
-@RequestMapping("/admin/sports-roles")
+@RequestMapping(ApiRoutes.ADMIN_SPORTS_ROLES)
 @RequiredArgsConstructor
 // @PreAuthorize("hasRole('ADMIN')")
 public class AdminSportsRoleCommandController {

@@ -6,8 +6,8 @@ import org.mapstruct.MappingTarget;
 
 import com.force.pulse.dto.auth.LoginResponse;
 import com.force.pulse.dto.profile.UserProfileDTO;
-import com.force.pulse.dto.tournamentAccessControl.ManagerDetails;
-import com.force.pulse.dto.tournamentAccessControl.TournamentManagers;
+import com.force.pulse.dto.tournamentAccessControl.ManagerDetailsResponse;
+import com.force.pulse.dto.tournamentAccessControl.TournamentManagersResponse;
 import com.force.pulse.models.users.Users;
 
 @Mapper(componentModel = "spring")
@@ -17,10 +17,11 @@ public interface UsersMapper {
     public LoginResponse toAuthenticatedResponse(Users user, String token);
 
     @Mapping(target = "accountDetails", source = "user")
-    @Mapping(target = "locationDetail", source = "user")
-    @Mapping(target = "locationDetail.pincode", source = "pinCode")
+    @Mapping(target = "locationDetail.state", source = "user.state")
+    @Mapping(target = "locationDetail.city", source = "user.city")
+    @Mapping(target = "locationDetail.pinCode", source = "user.pinCode")
     UserProfileDTO toUserProfileDTO(Users user);
 
-    void updateManagerDetails(ManagerDetails managerDetail, @MappingTarget TournamentManagers managers);
+    void updateManagerDetails(ManagerDetailsResponse managerDetail, @MappingTarget TournamentManagersResponse managers);
 
 }

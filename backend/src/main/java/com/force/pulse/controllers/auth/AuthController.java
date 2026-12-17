@@ -3,6 +3,7 @@ package com.force.pulse.controllers.auth;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.force.pulse.constants.ApiRoutes;
 import com.force.pulse.dto.auth.LoginRequest;
 import com.force.pulse.dto.auth.LoginResponse;
 import com.force.pulse.services.auth.AuthService;
@@ -15,7 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
-@RequestMapping("/auth/login")
+@RequestMapping(ApiRoutes.AUTH_LOGIN)
 @RequiredArgsConstructor
 public class AuthController {
 
