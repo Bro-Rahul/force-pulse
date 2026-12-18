@@ -1,37 +1,37 @@
-package com.force.pulse.services.tournamentMatch;
+package com.force.pulse.services.tournamentCategory;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.force.pulse.constants.tournament.TournamentPermission;
-import com.force.pulse.dto.tournamentMatches.CreateTournamentMatchRequest;
+import com.force.pulse.dto.tournamentCategories.CreateTournamentCategoryRequest;
 import com.force.pulse.exceptions.tournament.tournamentExceptions.TournamentNotFoundException;
-import com.force.pulse.exceptions.tournamentMatch.exceptions.TournamentMatchNotFoundException;
-import com.force.pulse.mappers.TournamentMatchMapper;
-import com.force.pulse.models.tournaments.TournamentMatches;
+import com.force.pulse.exceptions.tournamentCategory.exceptions.TournamentCategoryNotFoundException;
+import com.force.pulse.mappers.TournamentCategoryMapper;
+import com.force.pulse.models.tournaments.TournamentCategory;
 import com.force.pulse.models.tournaments.Tournaments;
 import com.force.pulse.permissions.TournamentPermissionManager;
-import com.force.pulse.repo.TournamentMatchRepo;
+import com.force.pulse.repo.TournamentCategoryRepo;
 import com.force.pulse.repo.TournamentRepo;
-import com.force.pulse.validators.tounamentMatcheValidator.TournamentMatchValidator;
+import com.force.pulse.validators.tournamentCategoryValidator.TournamentCategoryValidator;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
-public class OrganizerTournamentMatchCommandService {
+public class OrganizerTournamentCategoryCommandService {
 
-        private final TournamentMatchRepo tournamentMatchRepo;
+        private final TournamentCategoryRepo tournamentCategoryRepo;
         private final TournamentPermissionManager permissions;
         private final TournamentRepo tournamentRepo;
-        private final TournamentMatchMapper tournamentMatchMapper;
-        private final TournamentMatchRepo matchRepo;
-        private final TournamentMatchValidator validator;
+        private final TournamentCategoryMapper tournamentCategoryMapper;
+        private final TournamentCategoryRepo categoryRepo;
+        private final TournamentCategoryValidator validator;
 
         @Transactional
-        public ResponseEntity<Void> createTournamentMatch(
-                        CreateTournamentMatchRequest request,
+        public ResponseEntity<Void> createTournamentCategory(
+                        CreateTournamentCategoryRequest request,
                         Long tournamentId) {
                 Tournaments tournament = tournamentRepo.findById(tournamentId)
                                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
@@ -39,36 +39,36 @@ public class OrganizerTournamentMatchCommandService {
                 permissions.checkPermission(tournament, TournamentPermission.EDIT);
                 validator.validateSportMatch(request.getSelectedSports(), request.getAdditionalDetails());
 
-                TournamentMatches match = tournamentMatchMapper.toEntity(request, tournament);
-                tournamentMatchRepo.save(match);
+                TournamentCategory category = tournamentCategoryMapper.toEntity(request, tournament);
+                tournamentCategoryRepo.save(category);
                 return ResponseEntity.status(201).build();
         }
 
         @Transactional
-        public ResponseEntity<Void> updateTournamentMatchDetails(CreateTournamentMatchRequest request,
+        public ResponseEntity<Void> updateTournamentCategoryDetails(CreateTournamentCategoryRequest request,
                         Long tournamentId,
-                        Long matchId) {
+                        Long categoryId) {
 
                 Tournaments tournament = tournamentRepo.findById(tournamentId)
                                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
 
                 permissions.checkPermission(tournament, TournamentPermission.EDIT);
                 validator.validateSportMatch(request.getSelectedSports(), request.getAdditionalDetails());
-                TournamentMatches match = matchRepo.findById(matchId).orElseThrow(
-                                () -> new TournamentMatchNotFoundException(
-                                                "No Such Tournament Match Found in this tournament"));
-                tournamentMatchMapper.updateTournamentMatchDetails(request, match);
-                tournamentMatchRepo.save(match);
+                TournamentCategory category = categoryRepo.findById(categoryId).orElseThrow(
+                                () -> new TournamentCategoryNotFoundException(
+                                                "No Such Tournament Category Found in this tournament"));
+                tournamentCategoryMapper.updateTournamentCategoryDetails(request, category);
+                tournamentCategoryRepo.save(category);
                 return ResponseEntity.ok().build();
         }
 
         @Transactional
-        public ResponseEntity<Void> deleteMatchById(Long tournamentId, Long matchId) {
+        public ResponseEntity<Void> deleteCategoryById(Long tournamentId, Long categoryId) {
                 Tournaments tournament = tournamentRepo.findById(tournamentId)
                                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
 
                 permissions.checkPermission(tournament, TournamentPermission.EDIT);
-                tournamentMatchRepo.deleteById(matchId);
+                tournamentCategoryRepo.deleteById(categoryId);
                 return ResponseEntity.ok().build();
         }
 

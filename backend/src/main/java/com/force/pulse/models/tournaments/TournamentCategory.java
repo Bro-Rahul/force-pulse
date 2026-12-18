@@ -1,5 +1,7 @@
 package com.force.pulse.models.tournaments;
 
+import java.util.List;
+
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -16,20 +18,30 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.SequenceGenerator;
+import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/**
+ * One sport setup offered by a tournament: sport, division, age group, gender,
+ * format and team sizes. A tournament can have several categories for the same
+ * sport.
+ */
 @Entity
+@Table(name = "tournament_categories")
 @Setter
 @Getter
 @AllArgsConstructor
 @NoArgsConstructor
-public class TournamentMatches {
+public class TournamentCategory {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "tournament_categories_seq")
+    @SequenceGenerator(name = "tournament_categories_seq", sequenceName = "tournament_categories_seq", allocationSize = 50)
     private Long id;
 
     @Enumerated(EnumType.STRING)
@@ -58,5 +70,8 @@ public class TournamentMatches {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "json")
     private Object additionalDetails;
+
+    @OneToMany(mappedBy = "sportsCategory")
+    private List<TournamentCategoryAndTeams> participatedTeams;
 
 }

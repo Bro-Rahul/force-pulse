@@ -71,7 +71,7 @@ public class Tournaments {
     private String gameRules;
 
     @OneToMany(mappedBy = "tournament")
-    private List<TournamentMatches> tournamentMatches;
+    private List<TournamentCategory> tournamentCategories;
 
     // One Tournament can ask for multiple facilities
     @OneToMany(mappedBy = "tournament")

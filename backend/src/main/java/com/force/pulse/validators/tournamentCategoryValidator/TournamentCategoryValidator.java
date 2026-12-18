@@ -1,14 +1,14 @@
-package com.force.pulse.validators.tounamentMatcheValidator;
+package com.force.pulse.validators.tournamentCategoryValidator;
 
 import org.springframework.stereotype.Component;
 
 import com.force.pulse.constants.tournament.AvailableSports;
-import com.force.pulse.dto.tournamentMatches.SportSpecificDetails;
+import com.force.pulse.dto.tournamentCategories.SportSpecificDetails;
 import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor
-public class TournamentMatchValidator {
+public class TournamentCategoryValidator {
 
     private final FootBallValidator footBallValidator;
     private final CricketValidator cricketValidator;

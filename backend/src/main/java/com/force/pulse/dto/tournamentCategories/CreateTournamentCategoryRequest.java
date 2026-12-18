@@ -1,4 +1,4 @@
-package com.force.pulse.dto.tournamentMatches;
+package com.force.pulse.dto.tournamentCategories;
 
 import com.force.pulse.constants.tournament.AgeFormat;
 import com.force.pulse.constants.tournament.AvailableSports;
@@ -9,7 +9,7 @@ import jakarta.validation.Valid;
 import lombok.Data;
 
 @Data
-public class CreateTournamentMatchRequest {
+public class CreateTournamentCategoryRequest {
 
     private AvailableSports selectedSports;
 

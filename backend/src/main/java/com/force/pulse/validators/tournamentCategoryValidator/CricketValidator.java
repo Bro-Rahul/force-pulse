@@ -1,22 +1,21 @@
-package com.force.pulse.validators.tounamentMatcheValidator;
+package com.force.pulse.validators.tournamentCategoryValidator;
 
 import java.util.Set;
 
 import org.springframework.stereotype.Component;
 
-import com.force.pulse.dto.sports.FootBallSport;
-import com.force.pulse.dto.tournamentMatches.SportSpecificDetails;
+import com.force.pulse.dto.sports.CricketSport;
+import com.force.pulse.dto.tournamentCategories.SportSpecificDetails;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 @Component
 @RequiredArgsConstructor
-public class FootBallValidator implements SportValidator {
+public class CricketValidator implements SportValidator {
 
     private final Validator validator;
     private final ObjectMapper objectMapper;
@@ -27,15 +26,16 @@ public class FootBallValidator implements SportValidator {
             throw new IllegalArgumentException("Football data is required");
 
         // `sport` is declared as Object, so Jackson gives us a Map here — convert it.
-        FootBallSport footBall;
+        CricketSport cricket;
         try {
-            footBall = objectMapper.convertValue(specificDetails.getSport(), FootBallSport.class);
-        } catch (JacksonException e) {
-            throw new IllegalArgumentException("Invalid football data: " + e.getOriginalMessage());
+            cricket = objectMapper.convertValue(specificDetails.getSport(), CricketSport.class);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Invalid Cricket data: " + e.getMessage());
         }
 
-        Set<ConstraintViolation<FootBallSport>> err = validator.validate(footBall);
+        Set<ConstraintViolation<CricketSport>> err = validator.validate(cricket);
         if (!err.isEmpty())
             throw new ConstraintViolationException(err);
     }
+
 }

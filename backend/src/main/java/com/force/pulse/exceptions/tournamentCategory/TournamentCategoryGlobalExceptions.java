@@ -1,4 +1,4 @@
-package com.force.pulse.exceptions.tournamentMatch;
+package com.force.pulse.exceptions.tournamentCategory;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -6,22 +6,22 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.force.pulse.dto.common.ApiErrors;
-import com.force.pulse.exceptions.tournamentMatch.exceptions.TournamentMatchNotFoundException;
+import com.force.pulse.exceptions.tournamentCategory.exceptions.TournamentCategoryNotFoundException;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 @RestControllerAdvice
-public class TournamentMatchGlobalExceptions {
+public class TournamentCategoryGlobalExceptions {
 
-    @ExceptionHandler(TournamentMatchNotFoundException.class)
-    public ResponseEntity<ApiErrors> handleTournamentMatchNotFound(TournamentMatchNotFoundException ex,
+    @ExceptionHandler(TournamentCategoryNotFoundException.class)
+    public ResponseEntity<ApiErrors> handleTournamentCategoryNotFound(TournamentCategoryNotFoundException ex,
             HttpServletRequest request) {
         return ResponseEntity
                 .badRequest()
                 .body(
                         ApiErrors
                                 .builder()
-                                .code("MATCH_NOT_FOUND")
+                                .code("CATEGORY_NOT_FOUND")
                                 .message(ex.getMessage())
                                 .status(HttpStatus.BAD_REQUEST)
                                 .path(request.getRequestURI())

@@ -1,5 +1,8 @@
 package com.force.pulse.models.teams;
 
+import java.util.List;
+
+import com.force.pulse.models.tournaments.TournamentCategoryAndTeams;
 import com.force.pulse.models.users.Users;
 
 import jakarta.persistence.Column;
@@ -8,6 +11,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -32,4 +36,6 @@ public class Teams {
     @ManyToOne
     private Users teamAdmin;
 
+    @OneToMany(mappedBy = "team")
+    List<TournamentCategoryAndTeams> participatedTournaments;
 }

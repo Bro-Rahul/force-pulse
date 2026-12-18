@@ -1,4 +1,4 @@
-package com.force.pulse.dto.tournamentMatches;
+package com.force.pulse.dto.tournamentCategories;
 
 import lombok.Data;
 
