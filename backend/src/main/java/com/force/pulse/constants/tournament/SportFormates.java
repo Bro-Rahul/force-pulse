@@ -1,6 +1,6 @@
 package com.force.pulse.constants.tournament;
 
-public enum TournamentFormat {
+public enum SportFormates {
     LEAGUE,
     KNOCKOUT,
     LEAGUE_PLUS_KNOCKOUT

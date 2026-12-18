@@ -8,6 +8,7 @@ import com.force.pulse.dto.auth.RegisterOnBoardingRequest;
 import com.force.pulse.models.users.CustomUserDetails;
 import com.force.pulse.services.auth.AuthService;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 @RestController
 @RequestMapping(ApiRoutes.AUTH_ONBOARDING)
 @RequiredArgsConstructor
+@Tag(name = "Player Onboarding Process", description = "Once happen if new user login first to the platform")
 public class RegisterOnboardingCommandController {
 
     private final AuthService authService;

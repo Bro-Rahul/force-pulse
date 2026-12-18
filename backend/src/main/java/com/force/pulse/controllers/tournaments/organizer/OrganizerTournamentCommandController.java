@@ -10,6 +10,8 @@ import com.force.pulse.dto.tournaments.organize.CreateNewTournamentRequest;
 import com.force.pulse.dto.tournaments.organize.TournamentBaseDetails;
 import com.force.pulse.models.users.CustomUserDetails;
 import com.force.pulse.services.tournament.organizer.OrganizeTournamentCommandService;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 @RestController
 @RequestMapping(ApiRoutes.ORGANISER_TOURNAMENT)
 @RequiredArgsConstructor
+@Tag(name = "Tournament Organize API", description = "Organizer api to create the new tournaments")
 public class OrganizerTournamentCommandController {
 
     private final OrganizeTournamentCommandService service;

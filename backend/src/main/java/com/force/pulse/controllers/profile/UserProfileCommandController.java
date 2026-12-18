@@ -9,6 +9,7 @@ import com.force.pulse.dto.sportsRoles.AddSportsRoleRequest;
 import com.force.pulse.models.users.CustomUserDetails;
 import com.force.pulse.services.profile.UserProfileCommandService;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -21,6 +22,7 @@ import org.springframework.security.core.Authentication;
 @RestController
 @RequestMapping(ApiRoutes.USER_PROFILE)
 @RequiredArgsConstructor
+@Tag(name = "Player Profile View", description = "Player Profile edits")
 @PreAuthorize("isAuthenticated()")
 public class UserProfileCommandController {
 

@@ -8,6 +8,7 @@ import com.force.pulse.dto.tournamentAccessControl.AddUserToManagerTournamentReq
 import com.force.pulse.dto.tournamentAccessControl.EditUserPermission;
 import com.force.pulse.services.tournamentAccess.TournamentAccessCommandService;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 @RestController
 @RequestMapping(ApiRoutes.ORGANISER_TOURNAMENT)
 @RequiredArgsConstructor
+@Tag(name = "Tournament Access Control", description = "Grant the player to manage the tournament")
 public class TournamentAccessCommandController {
 
     private final TournamentAccessCommandService service;

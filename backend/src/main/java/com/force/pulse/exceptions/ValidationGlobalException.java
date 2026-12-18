@@ -16,6 +16,8 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 
 import com.force.pulse.dto.common.ApiErrors;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 
 @RestControllerAdvice
 public class ValidationGlobalException {
@@ -43,6 +45,28 @@ public class ValidationGlobalException {
                                 .errors(errors)
                                 .build());
 
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiErrors> handleConstraintViolationError(
+            ConstraintViolationException ex,
+            HttpServletRequest request) {
+
+        Map<String, String> errors = ex.getConstraintViolations()
+                .stream()
+                .collect(Collectors.toMap(
+                        violation -> violation.getPropertyPath().toString(),
+                        ConstraintViolation::getMessage,
+                        (existing, replacement) -> existing));
+
+        return ResponseEntity.badRequest()
+                .body(ApiErrors.builder()
+                        .code("CONSTRAINTVIOLATION_ERROR")
+                        .path(request.getRequestURI())
+                        .status(HttpStatus.BAD_REQUEST)
+                        .message("Validation failed")
+                        .errors(errors)
+                        .build());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)

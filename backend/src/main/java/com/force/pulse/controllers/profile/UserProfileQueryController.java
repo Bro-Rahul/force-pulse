@@ -14,6 +14,7 @@ import com.force.pulse.dto.sportsRoles.SportsRoleDTO;
 import com.force.pulse.models.users.CustomUserDetails;
 import com.force.pulse.services.profile.UserProfileQueryService;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 @RestController
 @RequestMapping(ApiRoutes.USER_PROFILE)
 @PreAuthorize("isAuthenticated()")
+@Tag(name = "Player Profile View", description = "Player Profile")
 @RequiredArgsConstructor
 public class UserProfileQueryController {
 

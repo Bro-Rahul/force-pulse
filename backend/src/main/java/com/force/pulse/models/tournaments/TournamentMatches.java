@@ -6,7 +6,7 @@ import org.hibernate.type.SqlTypes;
 import com.force.pulse.constants.tournament.AgeFormat;
 import com.force.pulse.constants.tournament.AvailableSports;
 import com.force.pulse.constants.tournament.GenderFormat;
-import com.force.pulse.constants.tournament.TournamentFormat;
+import com.force.pulse.constants.tournament.SportFormates;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -36,11 +36,9 @@ public class TournamentMatches {
     private AvailableSports selectedSports;
 
     @Enumerated(EnumType.STRING)
-    private TournamentFormat format;
+    private SportFormates format;
 
     private String divisionName;
-
-    private boolean hasDivision;
 
     @Enumerated(EnumType.STRING)
     private AgeFormat ageFormat;

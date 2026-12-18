@@ -13,6 +13,7 @@ import com.force.pulse.constants.ApiRoutes;
 import com.force.pulse.dto.sportsRoles.SportsRoleDTO;
 import com.force.pulse.services.admin.sportsRoles.AdminSportsRolesCommandService;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -21,6 +22,7 @@ import java.util.List;
 @RestController
 @RequestMapping(ApiRoutes.ADMIN_SPORTS_ROLES)
 @RequiredArgsConstructor
+@Tag(name = "Sports Roles To Add Sports Roles", description = "this api is mark to remove as schema chage and now can i add the custome facility")
 // @PreAuthorize("hasRole('ADMIN')")
 public class AdminSportsRoleCommandController {
 
