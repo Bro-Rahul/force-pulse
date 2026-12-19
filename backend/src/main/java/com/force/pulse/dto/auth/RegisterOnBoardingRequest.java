@@ -3,6 +3,7 @@ package com.force.pulse.dto.auth;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.force.pulse.constants.UserGender;
 import com.force.pulse.validators.customValidators.IsMinorAge;
 
 import jakarta.validation.Valid;
@@ -34,7 +35,7 @@ public class RegisterOnBoardingRequest {
         private LocalDate dateOfBirth;
 
         @NotBlank
-        private String gender;
+        private UserGender gender;
 
     }
 

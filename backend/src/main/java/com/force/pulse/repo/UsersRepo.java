@@ -26,4 +26,6 @@ public interface UsersRepo extends JpaRepository<Users, Long> {
             """)
     List<ManagerDetailsResponse> getManagerDetails(@Param("ids") List<Long> ids);
 
+    List<Users> findByEmailIn(List<String> emailList);
+
 }

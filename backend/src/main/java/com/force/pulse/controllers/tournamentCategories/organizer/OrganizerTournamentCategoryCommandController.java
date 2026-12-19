@@ -2,7 +2,7 @@ package com.force.pulse.controllers.tournamentCategories.organizer;
 
 import org.springframework.web.bind.annotation.RestController;
 import com.force.pulse.dto.tournamentCategories.CreateTournamentCategoryRequest;
-import com.force.pulse.services.tournamentCategory.OrganizerTournamentCategoryCommandService;
+import com.force.pulse.services.tournamentCategory.organizer.OrganizerTournamentCategoryCommandService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -43,7 +43,8 @@ public class OrganizerTournamentCategoryCommandController {
 
     @DeleteMapping("/{categoryId}")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Void> deleteTournamentCategory(@PathVariable Long tournamentId, @PathVariable Long categoryId) {
+    public ResponseEntity<Void> deleteTournamentCategory(@PathVariable Long tournamentId,
+            @PathVariable Long categoryId) {
         return service.deleteCategoryById(tournamentId, categoryId);
     }
 

@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import com.force.pulse.constants.tournament.TournamentStatus;
 import com.force.pulse.models.FacilitiesDemands;
@@ -69,6 +71,10 @@ public class Tournaments {
 
     @Column(columnDefinition = "text")
     private String gameRules;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Object tournamentsData;
 
     @OneToMany(mappedBy = "tournament")
     private List<TournamentCategory> tournamentCategories;

@@ -1,0 +1,52 @@
+package com.force.pulse.models.tournaments;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import com.force.pulse.constants.tournament.TeamRegisterationStatus;
+import com.force.pulse.models.teams.Teams;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+@Entity
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Table(name = "tournament_team", uniqueConstraints = @UniqueConstraint(columnNames = { "tournament_id", "team_id" }))
+public class TournamentTeams {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tournament_id", nullable = false)
+    private Tournaments tournament;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "team_id", nullable = false)
+    private Teams team;
+
+    @Enumerated(EnumType.STRING)
+    private TeamRegisterationStatus status = TeamRegisterationStatus.PENDING;
+
+    @OneToMany(mappedBy = "tournamentTeam", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<TournamentTeamMember> members = new ArrayList<>();
+}

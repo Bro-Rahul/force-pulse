@@ -2,6 +2,7 @@ package com.force.pulse.services.tournament.organizer;
 
 import java.io.IOException;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -33,7 +34,8 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class OrganizeTournamentCommandService {
 
-    private static final String TOURNAMENT_BANNER_DIR = "tournament";
+    @Value("${media.tournament-banner}")
+    private String tournamentBannerDir;
 
     private final Slugify slugify;
     private final TournamentRepo tournamentRepo;
@@ -49,7 +51,7 @@ public class OrganizeTournamentCommandService {
             MultipartFile bannerImage) {
         try {
             Users user = usersRepo.findById(userId).orElseThrow(() -> new UserNotFoundException("No Such User Exits "));
-            String path = fileService.store(bannerImage, TOURNAMENT_BANNER_DIR);
+            String path = fileService.store(bannerImage, tournamentBannerDir);
             if (request.getSlug() == null || request.getSlug().isBlank())
                 request.setSlug(slugify.slugify(request.getName()));
 
@@ -76,7 +78,7 @@ public class OrganizeTournamentCommandService {
         }
         String previousBannerUrl = tournaments.getBanner();
         try {
-            String newBannerPath = fileService.store(bannerImage, TOURNAMENT_BANNER_DIR);
+            String newBannerPath = fileService.store(bannerImage, tournamentBannerDir);
             tournaments.setBanner(newBannerPath);
             tournamentRepo.save(tournaments);
         } catch (IOException e) {

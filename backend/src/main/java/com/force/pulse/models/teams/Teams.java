@@ -1,6 +1,11 @@
 package com.force.pulse.models.teams;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
 
 import com.force.pulse.models.tournaments.TournamentCategoryAndTeams;
 import com.force.pulse.models.users.Users;
@@ -28,7 +33,7 @@ public class Teams {
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String name;
 
     private String banner;
@@ -38,4 +43,14 @@ public class Teams {
 
     @OneToMany(mappedBy = "team")
     List<TournamentCategoryAndTeams> participatedTournaments;
+
+    @CreationTimestamp
+    private LocalDateTime createdAt;
+
+    @UpdateTimestamp
+    private LocalDateTime updatedAt;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private TeamMetaDetail teamMetaDetail;
 }

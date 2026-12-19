@@ -21,7 +21,7 @@ public class FileStorageService {
 
     private final Path rootPath;
 
-    public FileStorageService(@Value("${app.file.upload-dir}") String uploadDir) throws IOException {
+    public FileStorageService(@Value("${media.file.upload-dir}") String uploadDir) throws IOException {
         this.rootPath = Paths.get(uploadDir).toAbsolutePath().normalize();
         Files.createDirectories(this.rootPath);
     }
@@ -29,7 +29,8 @@ public class FileStorageService {
     /**
      * @param file   the uploaded file
      * @param subDir folder relative to the upload root, e.g. "tournament"
-     * @return path of the stored file relative to the upload root, e.g. "tournament/uuid.png"
+     * @return path of the stored file relative to the upload root, e.g.
+     *         "tournament/uuid.png"
      */
     public String store(MultipartFile file, String subDir) throws IOException {
         if (file == null || file.isEmpty()) {
@@ -56,7 +57,8 @@ public class FileStorageService {
     }
 
     /**
-     * @param relativePath path relative to the upload root, as returned by {@link #store}
+     * @param relativePath path relative to the upload root, as returned by
+     *                     {@link #store}
      * @return true if the file existed and was deleted
      */
     public boolean delete(String relativePath) throws IOException {
@@ -70,7 +72,10 @@ public class FileStorageService {
         return Files.deleteIfExists(filePath);
     }
 
-    /** Resolves a relative path against the upload root and blocks escaping it ("../", absolute paths). */
+    /**
+     * Resolves a relative path against the upload root and blocks escaping it
+     * ("../", absolute paths).
+     */
     private Path resolveInsideRoot(String relative) {
         String cleaned = relative == null ? "" : relative.replaceFirst("^[/\\\\]+", "");
         Path resolved = rootPath.resolve(cleaned).normalize();

@@ -1,4 +1,4 @@
-package com.force.pulse.services.tournamentCategory;
+package com.force.pulse.services.tournamentCategory.organizer;
 
 import java.util.List;
 

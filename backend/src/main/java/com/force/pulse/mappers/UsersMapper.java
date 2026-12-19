@@ -6,6 +6,7 @@ import org.mapstruct.MappingTarget;
 
 import com.force.pulse.dto.auth.LoginResponse;
 import com.force.pulse.dto.profile.UserProfileDTO;
+import com.force.pulse.dto.teams.tournamentRegisteration.PlayerRegisterationRequest;
 import com.force.pulse.dto.tournamentAccessControl.ManagerDetailsResponse;
 import com.force.pulse.dto.tournamentAccessControl.TournamentManagersResponse;
 import com.force.pulse.models.users.Users;
@@ -24,4 +25,5 @@ public interface UsersMapper {
 
     void updateManagerDetails(ManagerDetailsResponse managerDetail, @MappingTarget TournamentManagersResponse managers);
 
+    Users toNewUser(PlayerRegisterationRequest request);
 }

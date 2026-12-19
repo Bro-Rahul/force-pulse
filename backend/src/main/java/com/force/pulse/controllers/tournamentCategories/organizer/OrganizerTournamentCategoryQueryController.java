@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.force.pulse.dto.tournamentCategories.TournamentCategoryResponse;
-import com.force.pulse.services.tournamentCategory.OrganizerTournamentCategoryQueryService;
+import com.force.pulse.services.tournamentCategory.organizer.OrganizerTournamentCategoryQueryService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +24,9 @@ public class OrganizerTournamentCategoryQueryController {
     private final OrganizerTournamentCategoryQueryService service;
 
     @GetMapping
-    public ResponseEntity<List<TournamentCategoryResponse>> listAllTournamentCategories(@PathVariable Long tournamentId) {
+    public ResponseEntity<List<TournamentCategoryResponse>> listAllTournamentCategories(
+            @PathVariable Long tournamentId) {
         return service.listAllTournamentCategories(tournamentId);
     }
+
 }

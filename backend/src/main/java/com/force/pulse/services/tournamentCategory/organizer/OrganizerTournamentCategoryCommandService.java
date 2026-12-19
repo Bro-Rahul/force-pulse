@@ -1,4 +1,4 @@
-package com.force.pulse.services.tournamentCategory;
+package com.force.pulse.services.tournamentCategory.organizer;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;

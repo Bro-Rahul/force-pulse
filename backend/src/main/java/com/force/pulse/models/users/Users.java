@@ -1,6 +1,6 @@
 package com.force.pulse.models.users;
 
-import java.sql.Date;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
@@ -9,6 +9,7 @@ import java.util.Set;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import com.force.pulse.constants.UserGender;
 import com.force.pulse.constants.UserRoles;
 import com.force.pulse.models.teams.Teams;
 import com.force.pulse.models.teams.TeamsAndPlayers;
@@ -54,9 +55,10 @@ public class Users {
 
     private String avatarUrl;
 
-    private String gender;
+    @Enumerated(EnumType.STRING)
+    private UserGender gender;
 
-    private Date dateOfBirth;
+    private LocalDate dateOfBirth;
 
     @CreationTimestamp
     private LocalDateTime createdAt;
