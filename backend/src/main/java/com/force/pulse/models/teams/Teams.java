@@ -7,7 +7,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
 
-import com.force.pulse.models.tournaments.TournamentCategoryAndTeams;
+import com.force.pulse.models.tournaments.TournamentTeams;
 import com.force.pulse.models.users.Users;
 
 import jakarta.persistence.Column;
@@ -42,7 +42,7 @@ public class Teams {
     private Users teamAdmin;
 
     @OneToMany(mappedBy = "team")
-    List<TournamentCategoryAndTeams> participatedTournaments;
+    List<TournamentTeams> participatedTournaments;
 
     @CreationTimestamp
     private LocalDateTime createdAt;

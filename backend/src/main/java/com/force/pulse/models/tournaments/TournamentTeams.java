@@ -29,9 +29,16 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "tournament_team", uniqueConstraints = @UniqueConstraint(columnNames = { "tournament_id", "team_id" }))
+/**
+ * A team's entry in one category of a tournament. A team can enter several
+ * categories of the same tournament, but each category only once
+ * (UNIQUE tournament_category_id, team_id).
+ */
+@Table(name = "tournament_team", uniqueConstraints = @UniqueConstraint(name = "uk_tournament_team_category_team", columnNames = {
+        "tournament_category_id", "team_id" }))
 public class TournamentTeams {
 
+    // changes into table
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -39,6 +46,10 @@ public class TournamentTeams {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "tournament_id", nullable = false)
     private Tournaments tournament;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tournament_category_id", nullable = false)
+    private TournamentCategory tournamentCategory;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "team_id", nullable = false)

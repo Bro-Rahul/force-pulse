@@ -1,7 +1,6 @@
 package com.force.pulse.validators.teamsValidators;
 
 import java.time.LocalDate;
-
 import org.springframework.stereotype.Component;
 
 import com.force.pulse.constants.UserGender;
@@ -53,6 +52,10 @@ public class TeamRegisterationValidator {
         };
     }
 
+    public boolean validateTeamSize(int minSize, int maxSize, int teamSize) {
+        return (minSize <= teamSize) && (teamSize <= maxSize);
+    }
+
     public void validateTeamRegisterationForTournamentCategory(
             TournamentCategory tournamentCategory,
             TeamRegisterationRequest teamRequest) {
@@ -67,6 +70,16 @@ public class TeamRegisterationValidator {
             throw new TournamentCategoryRulesViolationException(
                     "Tournament Category Rules Violation: " + tournamentCategory.getAgeFormat().name()
                             + " category all player should have to pass to enroll");
+
+        int minSize = tournamentCategory.getPlayersPerTeam();
+        int maxSize = tournamentCategory.getPlayersPerTeam() + tournamentCategory.getSubstitutesAllow();
+        boolean teamSizeCheckPass = validateTeamSize(minSize, maxSize, teamRequest.getPlayersList().size());
+        if (!teamSizeCheckPass) {
+            throw new TournamentCategoryRulesViolationException(
+                    String.format(
+                            "Tournament Category demands total %d player as mandatory and %d member as substitude (optional) player ",
+                            minSize, tournamentCategory.getSubstitutesAllow()));
+        }
 
     }
 

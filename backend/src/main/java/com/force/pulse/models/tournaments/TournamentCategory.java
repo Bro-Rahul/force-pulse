@@ -71,7 +71,7 @@ public class TournamentCategory {
     @Column(columnDefinition = "json")
     private Object additionalDetails;
 
-    @OneToMany(mappedBy = "sportsCategory")
-    private List<TournamentCategoryAndTeams> participatedTeams;
+    @OneToMany(mappedBy = "tournamentCategory")
+    private List<TournamentTeams> participatedTeams;
 
 }
