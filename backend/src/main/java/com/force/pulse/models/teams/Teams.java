@@ -36,7 +36,16 @@ public class Teams {
     @Column(nullable = false, unique = true)
     private String name;
 
+    @Column(nullable = false, unique = true)
+    private String slug;
+
     private String banner;
+
+    @Column(nullable = false, unique = true)
+    private String address;
+
+    @Column(nullable = false)
+    private String teamBio;
 
     @ManyToOne
     private Users teamAdmin;

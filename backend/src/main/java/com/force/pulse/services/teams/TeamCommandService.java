@@ -1,24 +1,19 @@
 package com.force.pulse.services.teams;
 
 import java.io.IOException;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
-
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.force.pulse.dto.teams.CreateNewTeamRequest;
-import com.force.pulse.dto.teams.tournamentRegisteration.TeamRegisterationRequest;
 import com.force.pulse.exceptions.teams.exceptions.TeamAlreadyExistsException;
 import com.force.pulse.exceptions.teams.exceptions.TeamsNotFoundException;
 import com.force.pulse.exceptions.user.userExceptions.UserNotFoundException;
-import com.force.pulse.mappers.UsersMapper;
+import com.force.pulse.mappers.TeamMapper;
 import com.force.pulse.models.teams.Teams;
 import com.force.pulse.models.users.CustomUserDetails;
 import com.force.pulse.models.users.Users;
@@ -26,7 +21,7 @@ import com.force.pulse.permissions.TeamPermissions;
 import com.force.pulse.repo.TeamsRepo;
 import com.force.pulse.repo.UsersRepo;
 import com.force.pulse.services.fileService.FileStorageService;
-import com.force.pulse.services.teamAndPlayer.TeamAndPlayerCommandService;
+import com.github.slugify.Slugify;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -39,78 +34,51 @@ public class TeamCommandService {
     private String teamBannerPath;
 
     private final UsersRepo usersRepo;
-    private final UsersMapper usersMapper;
+    private final TeamMapper teamMapper;
     private final FileStorageService fileService;
     private final TeamsRepo teamsRepo;
     private final TeamPermissions teamPermissions;
-    private final TeamAndPlayerCommandService teamAndPlayerCommandService;
+    private final Slugify slugify;
 
-    private List<Users> prepareTeamUserList(TeamRegisterationRequest teamRequest) {
+    /**
+     * Sets the team's slug from its name and saves the team. If another team
+     * already has that slug, this team's id is added to keep it unique:
+     * "team-a" is taken, so team 42 gets "team-a-42".
+     * A new team has no id until it is saved, so it is first saved with a
+     * temporary unique slug, then given the real one.
+     */
+    private Teams saveWithUniqueSlug(Teams team, String teamName) {
+        String slug = slugify.slugify(teamName);
+        if (slug.isBlank())
+            slug = "team";
 
-        List<String> userEmails = teamRequest.getPlayersList()
-                .stream()
-                .map(player -> player.getEmail())
-                .toList();
+        boolean slugTaken = team.getId() == null
+                ? teamsRepo.existsBySlug(slug)
+                : teamsRepo.existsBySlugAndIdNot(slug, team.getId());
 
-        List<Users> availableUserProfiles = usersRepo.findByEmailIn(userEmails);
-
-        Set<String> existingEmails = availableUserProfiles.stream()
-                .map(Users::getEmail)
-                .collect(Collectors.toSet());
-
-        List<Users> newRegisterRequest = teamRequest.getPlayersList()
-                .stream()
-                .filter(player -> !existingEmails.contains(player.getEmail()))
-                .map(usersMapper::toNewUser)
-                .toList();
-
-        List<Users> registerUser = usersRepo.saveAll(newRegisterRequest);
-
-        availableUserProfiles.addAll(registerUser);
-        return availableUserProfiles;
-    }
-
-    @Transactional
-    public Teams getTeamForTournamentCategory(TeamRegisterationRequest teamRequest, MultipartFile teamBanner) {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-
-        CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
-        Users teamAdmin = usersRepo.findById(userDetails.getUserId()).orElseThrow(
-                () -> new UserNotFoundException(
-                        "User not found first authenticate first to create teams"));
-
-        Teams newTeamRequest = new Teams();
-
-        if (teamBanner != null && teamBanner.isEmpty()) {
-            try {
-                newTeamRequest.setBanner(fileService.store(teamBanner, "teamBanner"));
-            } catch (IOException e) {
-                throw new RuntimeException("Can't store the team banner at this moment!");
-            }
+        if (!slugTaken) {
+            team.setSlug(slug);
+            return teamsRepo.save(team);
         }
 
-        List<Users> teamPlayersProfile = prepareTeamUserList(teamRequest);
-
-        newTeamRequest.setName(teamRequest.getTeamName());
-        newTeamRequest.setTeamAdmin(teamAdmin);
-        Teams newTeam = teamsRepo.save(newTeamRequest);
-        teamAndPlayerCommandService.addPlayerToTeams(newTeam, teamPlayersProfile);
-        return newTeam;
-
+        if (team.getId() == null) {
+            team.setSlug(UUID.randomUUID().toString());
+            team = teamsRepo.saveAndFlush(team);
+        }
+        team.setSlug(slug + "-" + team.getId());
+        return teamsRepo.save(team);
     }
 
     @Transactional
     public ResponseEntity<Void> createNewTeam(CreateNewTeamRequest teamRequest, MultipartFile teamBanner) {
-        boolean teamNameTaken = teamsRepo.existsByName(teamRequest.getTeamName());
+        boolean teamNameTaken = teamsRepo.existsByName(teamRequest.getName());
         if (teamNameTaken)
             throw new TeamAlreadyExistsException("Team name is already taken ");
-        Teams team = new Teams();
         CustomUserDetails authentication = (CustomUserDetails) SecurityContextHolder.getContext().getAuthentication()
                 .getPrincipal();
         Users user = usersRepo.findById(authentication.getUserId())
                 .orElseThrow(() -> new UserNotFoundException("User Not Found for team Admin "));
-        team.setName(teamRequest.getTeamName());
-        team.setTeamAdmin(user);
+        Teams team = teamMapper.toEntity(teamRequest, user);
 
         if (teamBanner != null && !teamBanner.isEmpty()) {
             try {
@@ -121,7 +89,7 @@ public class TeamCommandService {
             }
         }
 
-        teamsRepo.save(team);
+        saveWithUniqueSlug(team, teamRequest.getName());
         return ResponseEntity.status(201).build();
     }
 
@@ -132,12 +100,12 @@ public class TeamCommandService {
         if (!hasPermission)
             throw new AccessDeniedException("Only Team admin can edit the team profiles ");
 
-        boolean teamNameTaken = teamsRepo.existsByName(updateRequest.getTeamName());
+        boolean teamNameTaken = teamsRepo.existsByName(updateRequest.getName());
         if (teamNameTaken)
             throw new TeamAlreadyExistsException("Team name is already taken Can't rename it");
 
-        team.setName(updateRequest.getTeamName());
-        teamsRepo.save(team);
+        team.setName(updateRequest.getName());
+        saveWithUniqueSlug(team, updateRequest.getName());
 
         return ResponseEntity.ok().build();
 
@@ -160,6 +128,5 @@ public class TeamCommandService {
             throw new RuntimeException("Can't update the Team banner Image");
         }
         return ResponseEntity.ok().build();
-
     }
 }

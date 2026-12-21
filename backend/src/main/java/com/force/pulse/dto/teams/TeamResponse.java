@@ -22,6 +22,14 @@ public class TeamResponse {
 
     private String teamBanner;
 
+    private String teamBio;
+
+    private String address;
+
+    private String adminName;
+
+    private Long adminId;
+
     private List<PlayerDetail> teamPlayers;
 
 }

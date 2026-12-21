@@ -1,14 +1,18 @@
 package com.force.pulse.services.teamAndPlayer;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.force.pulse.dto.teams.TeamDetailsResponse;
 import com.force.pulse.dto.teams.TeamResponse;
 import com.force.pulse.exceptions.teams.exceptions.TeamsNotFoundException;
+import com.force.pulse.mappers.TeamMapper;
 import com.force.pulse.models.teams.Teams;
 import com.force.pulse.models.teams.TeamsAndPlayers;
+import com.force.pulse.models.users.Users;
 import com.force.pulse.repo.TeamsAndPlayersRepo;
 import com.force.pulse.repo.TeamsRepo;
 
@@ -18,27 +22,28 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TeamPlayerQueryService {
 
-    private final TeamsAndPlayersRepo teamsAndPlayersRepo;
     private final TeamsRepo teamsRepo;
+    private final TeamMapper teamMapper;
+
+    private final TeamsAndPlayersRepo teamsAndPlayersRepo;
 
     @Transactional(readOnly = true)
-    public ResponseEntity<TeamResponse> listTeamMemberByTeamId(Long teamId) {
-        Teams team = teamsRepo.findById(teamId)
-                .orElseThrow(() -> new TeamsNotFoundException("Team not found"));
+    public ResponseEntity<List<TeamDetailsResponse>> listPlayerTeam(Long userId) {
 
-        List<TeamResponse.PlayerDetail> players = teamsAndPlayersRepo.findByTeam_Id(teamId).stream()
-                .map(TeamsAndPlayers::getPlayer)
-                .map(player -> new TeamResponse.PlayerDetail(
-                        player.getUsername(),
-                        player.getId(),
-                        player.getAvatarUrl()))
-                .toList();
-
-        TeamResponse response = new TeamResponse();
-        response.setTeamName(team.getName());
-        response.setTeamBanner(team.getBanner());
-        response.setTeamPlayers(players);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(new ArrayList<>(teamsRepo.listTeamsForPlayer(userId)));
     }
 
+    @Transactional(readOnly = true)
+    public ResponseEntity<TeamResponse> getTeamDetail(String teamSlug) {
+        Teams team = teamsRepo.findBySlug(teamSlug)
+                .orElseThrow(() -> new TeamsNotFoundException("Team Not Found"));
+
+        // findByTeam_Id fetches each player with the row, so no extra query per player.
+        List<Users> players = teamsAndPlayersRepo.findByTeam_Id(team.getId())
+                .stream()
+                .map(TeamsAndPlayers::getPlayer)
+                .toList();
+
+        return ResponseEntity.ok(teamMapper.toTeamResponse(team, players));
+    }
 }
