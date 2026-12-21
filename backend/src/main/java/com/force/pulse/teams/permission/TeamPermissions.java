@@ -14,10 +14,7 @@ public class TeamPermissions {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
 
-        if (customUserDetails != null && team.getTeamAdmin().getId().equals(customUserDetails.getUserId()))
-            return true;
-
-        return false;
+        return customUserDetails != null && team.getTeamAdmin().getId().equals(customUserDetails.getUserId());
 
     }
 

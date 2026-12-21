@@ -6,7 +6,6 @@ import org.springframework.data.repository.query.Param;
 
 import com.force.pulse.tournamentAccess.dto.ManagerDetailsResponse;
 import com.force.pulse.users.model.Users;
-
 import java.util.List;
 import java.util.Optional;
 

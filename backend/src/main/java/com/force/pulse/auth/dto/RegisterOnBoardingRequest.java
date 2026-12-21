@@ -12,8 +12,6 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
-import com.force.pulse.auth.mapper.OnBoardingMapper;
-import com.force.pulse.users.model.Users;
 @Data
 public class RegisterOnBoardingRequest {
     @Valid

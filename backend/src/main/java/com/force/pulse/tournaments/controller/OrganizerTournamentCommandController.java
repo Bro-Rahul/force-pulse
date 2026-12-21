@@ -42,7 +42,7 @@ public class OrganizerTournamentCommandController {
     }
 
     @PatchMapping("/{tournamentId}/tournament-detail")
-    public ResponseEntity<Void> postMethodName(
+    public ResponseEntity<Void> updateTournamentBaseDetail(
             Authentication authentication,
             @PathVariable Long tournamentId,
             @Valid @RequestBody TournamentBaseDetails baseDetails) {

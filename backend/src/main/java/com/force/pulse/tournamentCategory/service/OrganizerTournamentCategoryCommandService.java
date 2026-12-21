@@ -1,6 +1,7 @@
 package com.force.pulse.tournamentCategory.service;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import com.force.pulse.tournamentAccess.model.TournamentPermission;
@@ -22,54 +23,61 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OrganizerTournamentCategoryCommandService {
 
-        private final TournamentCategoryRepo tournamentCategoryRepo;
-        private final TournamentPermissionManager permissions;
-        private final TournamentRepo tournamentRepo;
-        private final TournamentCategoryMapper tournamentCategoryMapper;
-        private final TournamentCategoryRepo categoryRepo;
-        private final TournamentCategoryValidator validator;
+    private final TournamentCategoryRepo tournamentCategoryRepo;
+    private final TournamentPermissionManager permissions;
+    private final TournamentRepo tournamentRepo;
+    private final TournamentCategoryMapper tournamentCategoryMapper;
+    private final TournamentCategoryRepo categoryRepo;
+    private final TournamentCategoryValidator validator;
 
-        @Transactional
-        public ResponseEntity<Void> createTournamentCategory(
-                        CreateTournamentCategoryRequest request,
-                        Long tournamentId) {
-                Tournaments tournament = tournamentRepo.findById(tournamentId)
-                                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
+    @Transactional
+    public ResponseEntity<Void> createTournamentCategory(
+            CreateTournamentCategoryRequest request,
+            Long tournamentId) {
+        Tournaments tournament = tournamentRepo.findById(tournamentId)
+                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
 
-                permissions.checkPermission(tournament, TournamentPermission.EDIT);
-                validator.validateSportMatch(request.getSelectedSports(), request.getAdditionalDetails());
+        boolean hasPermission = permissions.checkPermission(tournament, TournamentPermission.EDIT);
+        if (!hasPermission)
+            throw new AccessDeniedException("Permission Deny");
+        validator.validateSportMatch(request.getSelectedSports(), request.getAdditionalDetails());
 
-                TournamentCategory category = tournamentCategoryMapper.toEntity(request, tournament);
-                tournamentCategoryRepo.save(category);
-                return ResponseEntity.status(201).build();
-        }
+        TournamentCategory category = tournamentCategoryMapper.toEntity(request, tournament);
+        tournamentCategoryRepo.save(category);
+        return ResponseEntity.status(201).build();
+    }
 
-        @Transactional
-        public ResponseEntity<Void> updateTournamentCategoryDetails(CreateTournamentCategoryRequest request,
-                        Long tournamentId,
-                        Long categoryId) {
+    @Transactional
+    public ResponseEntity<Void> updateTournamentCategoryDetails(CreateTournamentCategoryRequest request,
+            Long tournamentId,
+            Long categoryId) {
 
-                Tournaments tournament = tournamentRepo.findById(tournamentId)
-                                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
+        Tournaments tournament = tournamentRepo.findById(tournamentId)
+                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
 
-                permissions.checkPermission(tournament, TournamentPermission.EDIT);
-                validator.validateSportMatch(request.getSelectedSports(), request.getAdditionalDetails());
-                TournamentCategory category = categoryRepo.findById(categoryId).orElseThrow(
-                                () -> new TournamentCategoryNotFoundException(
-                                                "No Such Tournament Category Found in this tournament"));
-                tournamentCategoryMapper.updateTournamentCategoryDetails(request, category);
-                tournamentCategoryRepo.save(category);
-                return ResponseEntity.ok().build();
-        }
+        boolean hasPermission = permissions.checkPermission(tournament, TournamentPermission.EDIT);
+        if (!hasPermission)
+            throw new AccessDeniedException("Permission Deny");
 
-        @Transactional
-        public ResponseEntity<Void> deleteCategoryById(Long tournamentId, Long categoryId) {
-                Tournaments tournament = tournamentRepo.findById(tournamentId)
-                                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
+        validator.validateSportMatch(request.getSelectedSports(), request.getAdditionalDetails());
+        TournamentCategory category = categoryRepo.findById(categoryId).orElseThrow(
+                () -> new TournamentCategoryNotFoundException(
+                        "No Such Tournament Category Found in this tournament"));
+        tournamentCategoryMapper.updateTournamentCategoryDetails(request, category);
+        tournamentCategoryRepo.save(category);
+        return ResponseEntity.ok().build();
+    }
 
-                permissions.checkPermission(tournament, TournamentPermission.EDIT);
-                tournamentCategoryRepo.deleteById(categoryId);
-                return ResponseEntity.ok().build();
-        }
+    @Transactional
+    public ResponseEntity<Void> deleteCategoryById(Long tournamentId, Long categoryId) {
+        Tournaments tournament = tournamentRepo.findById(tournamentId)
+                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
+
+        boolean hasPermission = permissions.checkPermission(tournament, TournamentPermission.EDIT);
+        if (!hasPermission)
+            throw new AccessDeniedException("Permission Deny");
+        tournamentCategoryRepo.deleteById(categoryId);
+        return ResponseEntity.ok().build();
+    }
 
 }

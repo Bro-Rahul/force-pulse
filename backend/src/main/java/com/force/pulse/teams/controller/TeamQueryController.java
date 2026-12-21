@@ -26,7 +26,7 @@ public class TeamQueryController {
 
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<List<TeamDetailsResponse>> getPlayersTeam(Authentication authentication) {
+    public ResponseEntity<List<TeamDetailsResponse>> listPlayerTeams(Authentication authentication) {
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
         return service.listPlayerTeam(userDetails.getUserId());
     }

@@ -30,7 +30,7 @@ public interface TeamsRepo extends JpaRepository<Teams, Long> {
                 admin.username,
                 admin.id
             )
-            FROM TeamsAndPlayers tp
+            FROM TeamMembers tp
             JOIN tp.team t
             LEFT JOIN t.teamAdmin admin
             WHERE tp.player.id = :userId

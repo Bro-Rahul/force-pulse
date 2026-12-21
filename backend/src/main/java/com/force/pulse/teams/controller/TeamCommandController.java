@@ -8,12 +8,13 @@ import org.springframework.web.multipart.MultipartFile;
 import com.force.pulse.teams.dto.CreateNewTeamRequest;
 import com.force.pulse.teams.service.TeamCommandService;
 
-import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import org.springframework.web.bind.annotation.RequestBody;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,17 +28,29 @@ public class TeamCommandController {
     private final TeamCommandService service;
 
     @PostMapping
-    public ResponseEntity<Void> createNewTeam(@Valid @RequestPart CreateNewTeamRequest teamRequest,
+    public ResponseEntity<Void> createNewTeam(@Valid @RequestPart("teamRequest") CreateNewTeamRequest teamRequest,
             @RequestPart(required = false) MultipartFile teamBanner) {
 
         return service.createNewTeam(teamRequest, teamBanner);
     }
 
-    @PatchMapping("/{teamId}")
+    @PatchMapping("/{teamId}/team-detail")
     public ResponseEntity<Void> updateTeamDetails(
             @PathVariable Long teamId,
             @Valid @RequestBody CreateNewTeamRequest updateRequest) {
         return service.updateTeamName(teamId, updateRequest);
     }
 
+    @PatchMapping("/{teamId}/banner")
+    public ResponseEntity<Void> updateTeamBanner(
+            @PathVariable Long teamId,
+            @RequestPart("teamBanner") MultipartFile bannerFile) {
+
+        return service.updateTeamBanner(teamId, bannerFile);
+    }
+
+    @DeleteMapping("/{teamId}")
+    public ResponseEntity<Void> deleteTeam(@PathVariable Long teamId) {
+        return service.deleteTeam(teamId);
+    }
 }

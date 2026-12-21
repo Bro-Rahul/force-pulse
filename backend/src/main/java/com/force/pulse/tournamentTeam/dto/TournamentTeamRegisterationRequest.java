@@ -10,8 +10,6 @@ public class TournamentTeamRegisterationRequest {
 
     private Long teamId;
 
-    private String teamBanner;
-
     private List<TeamMembersDetailRequest> playersList;
 
 }

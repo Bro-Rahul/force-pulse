@@ -1,12 +1,19 @@
 package com.force.pulse.tournamentCategory.exception;
 
-public class TournamentCategoryNotFoundException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+
+import com.force.pulse.common.exception.BusinessException;
+
+public class TournamentCategoryNotFoundException extends BusinessException {
+
+    private static final HttpStatus STATUS = HttpStatus.NOT_FOUND;
+    private static final String CODE = "CATEGORY_NOT_FOUND";
 
     public TournamentCategoryNotFoundException() {
-        super("Tournament Category not found");
+        this("Tournament Category not found");
     }
 
     public TournamentCategoryNotFoundException(String message) {
-        super(message);
+        super(message, STATUS, CODE);
     }
 }

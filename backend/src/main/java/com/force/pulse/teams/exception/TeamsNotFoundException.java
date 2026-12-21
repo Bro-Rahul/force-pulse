@@ -1,13 +1,19 @@
 package com.force.pulse.teams.exception;
 
-public class TeamsNotFoundException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+
+import com.force.pulse.common.exception.BusinessException;
+
+public class TeamsNotFoundException extends BusinessException {
+
+    private static final HttpStatus STATUS = HttpStatus.NOT_FOUND;
+    private static final String CODE = "TEAM_NOT_FOUND";
 
     public TeamsNotFoundException() {
-        super("Team Not Found");
+        this("Team Not Found");
     }
 
     public TeamsNotFoundException(String message) {
-        super(message);
+        super(message, STATUS, CODE);
     }
-
 }

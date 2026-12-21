@@ -18,6 +18,8 @@ import com.force.pulse.teams.model.Teams;
 import com.force.pulse.auth.security.CustomUserDetails;
 import com.force.pulse.users.model.Users;
 import com.force.pulse.teams.permission.TeamPermissions;
+import com.force.pulse.teams.model.TeamMembers;
+import com.force.pulse.teams.repository.TeamMembersRepo;
 import com.force.pulse.teams.repository.TeamsRepo;
 import com.force.pulse.users.repository.UsersRepo;
 import com.force.pulse.common.storage.FileStorageService;
@@ -37,6 +39,7 @@ public class TeamCommandService {
     private final TeamMapper teamMapper;
     private final FileStorageService fileService;
     private final TeamsRepo teamsRepo;
+    private final TeamMembersRepo teamMembersRepo;
     private final TeamPermissions teamPermissions;
     private final Slugify slugify;
 
@@ -89,7 +92,9 @@ public class TeamCommandService {
             }
         }
 
-        saveWithUniqueSlug(team, teamRequest.getName());
+        Teams savedTeam = saveWithUniqueSlug(team, teamRequest.getName());
+        // The admin is also a member, so the team shows up in their GET /teams list.
+        teamMembersRepo.save(new TeamMembers(null, user, savedTeam));
         return ResponseEntity.status(201).build();
     }
 
@@ -100,11 +105,15 @@ public class TeamCommandService {
         if (!hasPermission)
             throw new AccessDeniedException("Only Team admin can edit the team profiles ");
 
-        boolean teamNameTaken = teamsRepo.existsByName(updateRequest.getName());
-        if (teamNameTaken)
+        // Only check uniqueness when the name actually changes, otherwise saving
+        // the same name back would be rejected as "already taken".
+        boolean nameChanged = !team.getName().equals(updateRequest.getName());
+        if (nameChanged && teamsRepo.existsByName(updateRequest.getName()))
             throw new TeamAlreadyExistsException("Team name is already taken Can't rename it");
 
         team.setName(updateRequest.getName());
+        team.setTeamBio(updateRequest.getTeamBio());
+        team.setAddress(updateRequest.getAddress());
         saveWithUniqueSlug(team, updateRequest.getName());
 
         return ResponseEntity.ok().build();
@@ -126,6 +135,23 @@ public class TeamCommandService {
             teamsRepo.save(team);
         } catch (Exception e) {
             throw new RuntimeException("Can't update the Team banner Image");
+        }
+        return ResponseEntity.ok().build();
+    }
+
+    @Transactional
+    public ResponseEntity<Void> deleteTeam(Long teamId) {
+        Teams team = teamsRepo.findById(teamId).orElseThrow(() -> new TeamsNotFoundException("Team Not Found"));
+        boolean hasPermission = teamPermissions.hasPermission(team);
+        if (!hasPermission)
+            throw new AccessDeniedException("Only Team admin can edit the team profiles ");
+        try{
+            if(team.getBanner() != null){
+                fileService.delete(team.getBanner());
+            }
+            teamsRepo.deleteById(teamId);
+        }catch (IOException e){
+            throw new RuntimeException("Unable to delete the team ");
         }
         return ResponseEntity.ok().build();
     }

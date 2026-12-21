@@ -10,7 +10,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import com.force.pulse.teams.model.Teams;
-import com.force.pulse.teams.model.TeamsAndPlayers;
+import com.force.pulse.teams.model.TeamMembers;
 import com.force.pulse.tournamentAccess.model.TournamentAccessControl;
 import com.force.pulse.tournaments.model.Tournaments;
 
@@ -88,9 +88,9 @@ public class Users {
     @OneToMany(mappedBy = "user")
     private List<TournamentAccessControl> tournamentAccesses;
 
-    // Teams this user is part of (many-to-many with Teams through TeamsAndPlayers)
+    // Teams this user is part of (many-to-many with Teams through TeamMembers)
     @OneToMany(mappedBy = "player")
-    private List<TeamsAndPlayers> teams;
+    private List<TeamMembers> teams;
 
     @OneToMany(mappedBy = "teamAdmin")
     private List<Teams> managedTeams;

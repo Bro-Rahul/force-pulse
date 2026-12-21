@@ -11,9 +11,9 @@ import com.force.pulse.teams.dto.TeamResponse;
 import com.force.pulse.teams.exception.TeamsNotFoundException;
 import com.force.pulse.teams.mapper.TeamMapper;
 import com.force.pulse.teams.model.Teams;
-import com.force.pulse.teams.model.TeamsAndPlayers;
+import com.force.pulse.teams.model.TeamMembers;
 import com.force.pulse.users.model.Users;
-import com.force.pulse.teams.repository.TeamsAndPlayersRepo;
+import com.force.pulse.teams.repository.TeamMembersRepo;
 import com.force.pulse.teams.repository.TeamsRepo;
 
 import lombok.RequiredArgsConstructor;
@@ -25,7 +25,7 @@ public class TeamPlayerQueryService {
     private final TeamsRepo teamsRepo;
     private final TeamMapper teamMapper;
 
-    private final TeamsAndPlayersRepo teamsAndPlayersRepo;
+    private final TeamMembersRepo teamMembersRepo;
 
     @Transactional(readOnly = true)
     public ResponseEntity<List<TeamDetailsResponse>> listPlayerTeam(Long userId) {
@@ -38,10 +38,9 @@ public class TeamPlayerQueryService {
         Teams team = teamsRepo.findBySlug(teamSlug)
                 .orElseThrow(() -> new TeamsNotFoundException("Team Not Found"));
 
-        // findByTeam_Id fetches each player with the row, so no extra query per player.
-        List<Users> players = teamsAndPlayersRepo.findByTeam_Id(team.getId())
+        List<Users> players = teamMembersRepo.findByTeam_Id(team.getId())
                 .stream()
-                .map(TeamsAndPlayers::getPlayer)
+                .map(TeamMembers::getPlayer)
                 .toList();
 
         return ResponseEntity.ok(teamMapper.toTeamResponse(team, players));

@@ -18,7 +18,11 @@ public class TeamResponse {
         private String avatar;
     }
 
+    private Long teamId;
+
     private String teamName;
+
+    private String slug;
 
     private String teamBanner;
 

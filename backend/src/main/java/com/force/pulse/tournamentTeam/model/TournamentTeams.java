@@ -26,6 +26,7 @@ import lombok.Setter;
 
 import com.force.pulse.tournamentCategory.model.TournamentCategory;
 import com.force.pulse.tournaments.model.Tournaments;
+
 @Entity
 @Getter
 @Setter
@@ -40,7 +41,6 @@ import com.force.pulse.tournaments.model.Tournaments;
         "tournament_category_id", "team_id" }))
 public class TournamentTeams {
 
-    // changes into table
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
