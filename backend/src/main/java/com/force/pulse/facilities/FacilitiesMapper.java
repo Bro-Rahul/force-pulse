@@ -1,0 +1,17 @@
+package com.force.pulse.facilities;
+
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+
+import com.force.pulse.tournaments.model.Tournaments;
+
+@Mapper(componentModel = "spring")
+public interface FacilitiesMapper {
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "tournament", source = "tournaments")
+    @Mapping(target = "name", source = "request.name")
+    @Mapping(target = "description", source = "request.description")
+    public FacilitiesDemands toEntity(FacilitiesDemandsRequest request, Tournaments tournaments);
+
+}

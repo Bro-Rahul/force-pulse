@@ -1,0 +1,10 @@
+package com.force.pulse.tournaments.dto;
+
+import java.time.LocalDateTime;
+
+import com.force.pulse.tournaments.model.TournamentStatus;
+
+public record TournamentDetailsResponse(String name, String description, String slug, String banner,
+                TournamentStatus tournamentStatus, LocalDateTime startDate, LocalDateTime endDate, String city,
+                String venue) {
+}
