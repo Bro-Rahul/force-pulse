@@ -2,7 +2,7 @@ package com.force.pulse.tournamentTeam.dto;
 
 import java.time.LocalDate;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.force.pulse.users.model.UserGender;
 
 import jakarta.validation.constraints.Email;

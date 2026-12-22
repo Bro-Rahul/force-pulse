@@ -24,10 +24,10 @@ public class TournamentTeamValidator {
                 return true;
             case MEN:
                 return request.getPlayersList().stream()
-                        .anyMatch(item -> !item.getGender().equals(UserGender.MALE));
+                        .allMatch(item -> item.getGender().equals(UserGender.MALE));
             case WOMEN:
                 return request.getPlayersList().stream()
-                        .anyMatch(item -> !item.getGender().equals(UserGender.FEMALE));
+                        .allMatch(item -> item.getGender().equals(UserGender.FEMALE));
             default:
                 return false;
         }
@@ -67,6 +67,7 @@ public class TournamentTeamValidator {
             throw new TournamentCategoryRulesViolationException(
                     "Tournament Category Rules Violation: " + tournamentCategory.getGenderFormat().name()
                             + " category all player should have to pass to enroll");
+
         boolean ageFormateCheckPass = validateAgeFormate(teamRequest, tournamentCategory.getAgeFormat());
         if (!ageFormateCheckPass)
             throw new TournamentCategoryRulesViolationException(

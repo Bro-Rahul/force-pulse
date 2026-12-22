@@ -1,0 +1,50 @@
+{
+    "teamName": "Royal Challenger Bangalore",
+    "playersList": [
+        {
+            "email": "rahul@gmail.com",
+            "username": "rahul",
+            "gender": "MALE",
+            "dateOfBirth": "2010-12-03",
+            "playerAdditionalDetails": {
+                "aadhar": "123"
+            }
+        },
+        {
+            "email": "goku@gmail.com",
+            "username": "goku",
+            "gender": "FEMALE",
+            "dateOfBirth": "2010-12-03",
+            "playerAdditionalDetails": {
+                "aadhar": "123"
+            }
+        },
+        {
+            "email": "vegeta@gmail.com",
+            "username": "vegeta",
+            "gender": "MALE",
+            "dateOfBirth": "2010-12-03",
+            "playerAdditionalDetails": {
+                "aadhar": "123"
+            }
+        },
+        {
+            "email": "gohan@gmail.com",
+            "username": "gohan",
+            "gender": "FEMALE",
+            "dateOfBirth": "2010-12-03",
+            "playerAdditionalDetails": {
+                "aadhar": "123"
+            }
+        },
+        {
+            "email": "naruto@gmail.com",
+            "username": "naruto",
+            "gender": "FEMALE",
+            "dateOfBirth": "2010-12-03",
+            "playerAdditionalDetails": {
+                "aadhar": "123"
+            }
+        }
+    ]
+}

@@ -2,6 +2,7 @@ package com.force.pulse.tournamentCategory.controller;
 
 import org.springframework.web.bind.annotation.RestController;
 import com.force.pulse.tournamentCategory.dto.CreateTournamentCategoryRequest;
+import com.force.pulse.tournamentCategory.dto.TournamentCategoryResponse;
 import com.force.pulse.tournamentCategory.service.OrganizerTournamentCategoryCommandService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,20 +33,21 @@ public class OrganizerTournamentCategoryCommandController {
         return service.createTournamentCategory(request, slug);
     }
 
-    @PatchMapping("/{categoryId}")
+    @PatchMapping("/{categorySlug}")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Void> updateTournamentCategoryDetail(@RequestBody CreateTournamentCategoryRequest request,
-            @PathVariable String slug, @PathVariable Long categoryId) {
+    public ResponseEntity<TournamentCategoryResponse> updateTournamentCategoryDetail(
+            @RequestBody CreateTournamentCategoryRequest request,
+            @PathVariable String slug, @PathVariable String categorySlug) {
 
-        return service.updateTournamentCategoryDetails(request, slug, categoryId);
+        return service.updateTournamentCategoryDetails(request, slug, categorySlug);
 
     }
 
-    @DeleteMapping("/{categoryId}")
+    @DeleteMapping("/{categorySlug}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> deleteTournamentCategory(@PathVariable String slug,
-            @PathVariable Long categoryId) {
-        return service.deleteCategoryById(slug, categoryId);
+            @PathVariable String categorySlug) {
+        return service.deleteCategoryBySlug(slug, categorySlug);
     }
 
 }

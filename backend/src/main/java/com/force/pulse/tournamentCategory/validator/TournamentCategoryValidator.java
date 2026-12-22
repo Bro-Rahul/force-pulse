@@ -20,6 +20,7 @@ public class TournamentCategoryValidator {
                 break;
             case CRICKET:
                 cricketValidator.validate(details);
+                break;
             default:
                 throw new IllegalArgumentException("Validator is not added for this sports ");
         }

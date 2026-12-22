@@ -6,11 +6,11 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.force.pulse.tournamentTeam.dto.TournamentTeamRegisterationRequest;
 import com.force.pulse.tournamentTeam.model.TournamentTeams;
-import com.force.pulse.common.constants.MediaPaths;
-import com.force.pulse.common.storage.FileStorageService;
+import com.force.pulse.teams.dto.CreateNewTeamRequest;
 import com.force.pulse.teams.exception.TeamsNotFoundException;
 import com.force.pulse.teams.model.Teams;
 import com.force.pulse.teams.repository.TeamsRepo;
+import com.force.pulse.teams.service.TeamCommandService;
 import com.force.pulse.tournamentCategory.exception.TournamentCategoryNotFoundException;
 import com.force.pulse.tournamentCategory.model.TournamentCategory;
 import com.force.pulse.tournamentCategory.repository.TournamentCategoryRepo;
@@ -23,16 +23,16 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TournamentTeamCommandService {
 
-    private final MediaPaths mediaPaths;
     private final TournamentTeamValidator tournamentTeamValidator;
     private final TeamsRepo teamsRepo;
-    private final FileStorageService fileStorageService;
+    private final TournamentTeamManagerService tournamentTeamManagerService;
+    private final TeamCommandService teamCommandService;
     private final TournamentCategoryRepo tournamentCategoryRepo;
 
     @Transactional
-    public ResponseEntity<Void> registerTeamForTournamentCategory(Long tournamentCategoryId,
+    public ResponseEntity<Void> registerTeamForTournamentCategory(String slug, String categorySlug,
             TournamentTeamRegisterationRequest registerationRequest, MultipartFile teamBanner) {
-        TournamentCategory category = tournamentCategoryRepo.findById(tournamentCategoryId)
+        TournamentCategory category = tournamentCategoryRepo.findByTournament_SlugAndSlug(slug, categorySlug)
                 .orElseThrow(() -> new TournamentCategoryNotFoundException("No Such Tournament Category exits "));
         tournamentTeamValidator.validateTeamRegisterationForTournamentCategory(category, registerationRequest);
 
@@ -43,24 +43,19 @@ public class TournamentTeamCommandService {
         }
 
         if (team == null) {
-            team = new Teams();
-            team.setName(registerationRequest.getTeamName());
-            team.setAddress("");
-            team.setTeamBio("");
-            try {
-                String bannerPath = fileStorageService.store(teamBanner, mediaPaths.teamBannerPath());
-                team.setBanner(bannerPath);
-            } catch (Exception e) {
-                throw new RuntimeException("Can't store the team banner now !");
-            }
+            CreateNewTeamRequest teamRequest = new CreateNewTeamRequest();
+            teamRequest.setName(registerationRequest.getTeamName());
 
-            team = teamsRepo.save(team);
+            team = teamCommandService.createNewTeam(teamRequest, teamBanner);
+
         }
 
         TournamentTeams tournamentTeam = new TournamentTeams();
         tournamentTeam.setTeam(team);
         tournamentTeam.setTournament(category.getTournament());
         tournamentTeam.setTournamentCategory(category);
+
+        tournamentTeamManagerService.addTeamMembers(tournamentTeam, registerationRequest);
 
         return ResponseEntity.ok().build();
     }

@@ -31,14 +31,16 @@ public class TeamCommandController {
     public ResponseEntity<Void> createNewTeam(@Valid @RequestPart("teamRequest") CreateNewTeamRequest teamRequest,
             @RequestPart(required = false) MultipartFile teamBanner) {
 
-        return service.createNewTeam(teamRequest, teamBanner);
+        service.createNewTeam(teamRequest, teamBanner);
+        return ResponseEntity.status(201).build();
     }
 
     @PatchMapping("/{teamId}/team-detail")
     public ResponseEntity<Void> updateTeamDetails(
             @PathVariable Long teamId,
             @Valid @RequestBody CreateNewTeamRequest updateRequest) {
-        return service.updateTeamName(teamId, updateRequest);
+        service.updateTeamName(teamId, updateRequest);
+        return ResponseEntity.ok().build();
     }
 
     @PatchMapping("/{teamId}/banner")
@@ -46,11 +48,13 @@ public class TeamCommandController {
             @PathVariable Long teamId,
             @RequestPart("teamBanner") MultipartFile bannerFile) {
 
-        return service.updateTeamBanner(teamId, bannerFile);
+        service.updateTeamBanner(teamId, bannerFile);
+        return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{teamId}")
     public ResponseEntity<Void> deleteTeam(@PathVariable Long teamId) {
-        return service.deleteTeam(teamId);
+        service.deleteTeam(teamId);
+        return ResponseEntity.ok().build();
     }
 }

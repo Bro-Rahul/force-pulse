@@ -41,10 +41,9 @@ public class Teams {
 
     private String banner;
 
-    @Column(nullable = false, unique = true)
+    @Column(unique = true)
     private String address;
 
-    @Column(nullable = false)
     private String teamBio;
 
     @ManyToOne
