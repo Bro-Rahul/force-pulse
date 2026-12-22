@@ -5,7 +5,6 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
-
 import com.force.pulse.teams.dto.AddTeamMemberToTeamRequest;
 import com.force.pulse.teams.dto.ExitTeamRequest;
 import com.force.pulse.teams.dto.RemoveTeamMemberFromTeamRequest;
@@ -113,8 +112,17 @@ public class TeamMemberCommandService {
     }
 
     public ResponseEntity<Void> exitFromTeam(ExitTeamRequest request) {
+        Teams team = teamsRepo.findById(request.getTeamId())
+                .orElseThrow(() -> new TeamsNotFoundException("Team Not Found"));
+        if (team.getTeamAdmin().getId().equals(request.getUserId())) {
+            if (request.getNewAdminId() == null)
+                throw new IllegalArgumentException("Please provide new Admin Id to assign the team admin");
+            Users newAdmin = usersRepo.findById(request.getNewAdminId())
+                    .orElseThrow(() -> new UserNotFoundException("Enter an valid new Admin Id"));
+            team.setTeamAdmin(newAdmin);
+            teamsRepo.save(team);
+        }
         teamMembersRepo.deleteByTeam_IdAndPlayer_Id(request.getTeamId(), request.getUserId());
-        // handle the last player here and assign the new admin if admin leave
         return ResponseEntity.ok().build();
 
     }
