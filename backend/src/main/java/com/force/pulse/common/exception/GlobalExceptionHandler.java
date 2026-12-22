@@ -68,8 +68,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiErrors> handleDataIntegrityViolation(DataIntegrityViolationException ex,
             HttpServletRequest request) {
-        System.out.println(ex.getMessage());
-        System.out.println(ex);
         return build(HttpStatus.CONFLICT, "DATA_INTEGRITY_ERROR", "Database constraint violation", request, null);
     }
 

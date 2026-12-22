@@ -69,7 +69,8 @@ public class TournamentTeamCommandService {
         checkOpenFor(category, team);
 
         List<TournamentTeamMember> lineUp = lineUp(team, request.players());
-        List<Users> withAccount = lineUp.stream().map(TournamentTeamMember::getPlayer).filter(Objects::nonNull).toList();
+        List<Users> withAccount = lineUp.stream().map(TournamentTeamMember::getPlayer).filter(Objects::nonNull)
+                .toList();
         tournamentTeamValidator.validateLineUp(category, withAccount, lineUp.size() - withAccount.size());
         checkNotEnteredElsewhere(category.getId(), lineUp);
 
@@ -111,7 +112,10 @@ public class TournamentTeamCommandService {
         return lineUp;
     }
 
-    /** One person plays for one team per category. Players without an account are recognised by their number. */
+    /**
+     * One person plays for one team per category. Players without an account are
+     * recognised by their number.
+     */
     private void checkNotEnteredElsewhere(Long categoryId, List<TournamentTeamMember> lineUp) {
         Set<Long> ids = new HashSet<>();
         Set<String> phones = new HashSet<>();
