@@ -5,8 +5,8 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
-import com.force.pulse.tournaments.dto.CreateNewTournamentRequest;
-import com.force.pulse.tournaments.dto.TournamentBaseDetails;
+import com.force.pulse.tournaments.dto.organizer.CreateNewTournamentRequest;
+import com.force.pulse.tournaments.dto.organizer.TournamentBaseDetails;
 import com.force.pulse.tournaments.model.Tournaments;
 import com.force.pulse.users.model.Users;
 
@@ -19,5 +19,10 @@ public interface TournamentMapper {
     @Mapping(target = "id", ignore = true)
     public Tournaments toEntity(CreateNewTournamentRequest request, Users user, String bannerURL);
 
+    // The service sets the slug. Copying it here could flush a duplicate slug
+    // before the service has checked that it is free.
+    // The banner has its own endpoint.
+    @Mapping(target = "slug", ignore = true)
+    @Mapping(target = "banner", ignore = true)
     public void updateTournamentBaseDetails(TournamentBaseDetails details, @MappingTarget Tournaments tournament);
 }

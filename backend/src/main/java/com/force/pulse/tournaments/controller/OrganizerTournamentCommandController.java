@@ -6,9 +6,10 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.force.pulse.common.constants.ApiRoutes;
-import com.force.pulse.tournaments.dto.CreateNewTournamentRequest;
-import com.force.pulse.tournaments.dto.TournamentBaseDetails;
 import com.force.pulse.auth.security.CustomUserDetails;
+import com.force.pulse.tournaments.dto.organizer.CreateNewTournamentRequest;
+import com.force.pulse.tournaments.dto.organizer.TournamentBaseDetails;
+import com.force.pulse.tournaments.dto.organizer.TournamentPublicControlRequest;
 import com.force.pulse.tournaments.service.OrganizeTournamentCommandService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -41,20 +42,25 @@ public class OrganizerTournamentCommandController {
         return service.createTournament(request, userDetails.getUserId(), bannerImage);
     }
 
-    @PatchMapping("/{tournamentId}/tournament-detail")
-    public ResponseEntity<Void> updateTournamentBaseDetail(
-            Authentication authentication,
-            @PathVariable Long tournamentId,
+    @PatchMapping("/{slug}/tournament-detail")
+    public ResponseEntity<TournamentBaseDetails> updateTournamentBaseDetail(
+            @PathVariable String slug,
             @Valid @RequestBody TournamentBaseDetails baseDetails) {
-        return service.updateTournamentBaseDetails(authentication, tournamentId, baseDetails);
+        return service.updateTournamentBaseDetails(slug, baseDetails);
     }
 
-    @PatchMapping("/{tournamentId}/banner")
+    @PatchMapping("/{slug}/banner")
     public ResponseEntity<Void> updateTournamentBanner(
-            Authentication authentication,
-            @PathVariable Long tournamentId,
+            @PathVariable String slug,
             @RequestPart MultipartFile bannerImage) {
 
-        return service.updateTournamentBanner(authentication, tournamentId, bannerImage);
+        return service.updateTournamentBanner( slug, bannerImage);
+    }
+
+    @PatchMapping("/{slug}/update-status")
+    public ResponseEntity<Void> updateTournamentStatus(
+            @PathVariable String slug,
+            @Valid @RequestBody TournamentPublicControlRequest request) {
+        return service.updatePublicControl(slug, request);
     }
 }

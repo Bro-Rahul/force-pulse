@@ -23,10 +23,10 @@ public class TournamentAccessQueryController {
 
     private final TournamentAccessControlQueryService service;
 
-    @GetMapping("/{tournamentId}/access-control")
+    @GetMapping("/{slug}/access-control")
     public ResponseEntity<List<TournamentManagersResponse>> getTournamentPermissionList(
-            @PathVariable Long tournamentId) {
-        return service.getTournamentManagerList(tournamentId);
+            @PathVariable String slug) {
+        return service.getTournamentManagerList(slug);
     }
 
 }

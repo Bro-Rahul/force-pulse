@@ -7,15 +7,23 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import com.force.pulse.tournaments.dto.TournamentDetailsResponse;
-import com.force.pulse.tournaments.dto.TournamentBaseDetails;
+import com.force.pulse.tournaments.dto.organizer.TournamentBaseDetails;
+import com.force.pulse.tournaments.dto.organizer.TournamentDetailsResponse;
+import com.force.pulse.tournaments.dto.organizer.TournamentPublicControlResponse;
 import com.force.pulse.tournaments.model.Tournaments;
 
 public interface TournamentRepo extends JpaRepository<Tournaments, Long> {
 
+    Optional<Tournaments> findBySlug(String slug);
+
+    boolean existsBySlug(String slug);
+
+    boolean existsBySlugAndIdNot(String slug, Long id);
+
     @Query("""
-            SELECT new com.force.pulse.tournaments.dto.TournamentBaseDetails(
+            SELECT new com.force.pulse.tournaments.dto.organizer.TournamentBaseDetails(
                 t.name,
+                t.banner,
                 t.slug,
                 t.description,
                 t.startDate,
@@ -26,12 +34,32 @@ public interface TournamentRepo extends JpaRepository<Tournaments, Long> {
                 t.termsAndConditions
             )
             FROM Tournaments t
-            WHERE t.id = :id
+            WHERE t.slug = :slug
                 """)
-    Optional<TournamentBaseDetails> findBaseDetails(@Param("id") Long id);
+    Optional<TournamentBaseDetails> findTournamentBaseDetailBySlug(@Param("slug") String slug);
+
+    // Public page: drafts and deleted tournaments are not returned
+    @Query("""
+            SELECT new com.force.pulse.tournaments.dto.organizer.TournamentBaseDetails(
+                t.name,
+                t.banner,
+                t.slug,
+                t.description,
+                t.startDate,
+                t.endDate,
+                t.city,
+                t.venue,
+                t.gameRules,
+                t.termsAndConditions
+            )
+            FROM Tournaments t
+            WHERE t.slug = :slug
+            AND t.tournamentStatus = LIVE
+            """)
+    Optional<TournamentBaseDetails> findLiveTournamentBySlug(@Param("slug") String slug);
 
     @Query("""
-            SELECT new com.force.pulse.tournaments.dto.TournamentDetailsResponse(
+            SELECT new com.force.pulse.tournaments.dto.organizer.TournamentDetailsResponse(
                 t.name,
                 t.description,
                 t.slug,
@@ -48,7 +76,7 @@ public interface TournamentRepo extends JpaRepository<Tournaments, Long> {
     List<TournamentDetailsResponse> listAllTournamentAvailable();
 
     @Query("""
-            SELECT new com.force.pulse.tournaments.dto.TournamentDetailsResponse(
+            SELECT new com.force.pulse.tournaments.dto.organizer.TournamentDetailsResponse(
                 t.name,
                 t.description,
                 t.slug,
@@ -65,5 +93,15 @@ public interface TournamentRepo extends JpaRepository<Tournaments, Long> {
             """)
     List<TournamentDetailsResponse> listAllTournamentsManagedByUser(
             @Param("userId") Long userId);
+
+    @Query("""
+            SELECT new com.force.pulse.tournaments.dto.organizer.TournamentPublicControlResponse(
+               t.acceptRegistrations,
+               t.tournamentStatus
+            )
+            FROM Tournaments t
+            WHERE t.slug = :slug
+            """)
+    Optional<TournamentPublicControlResponse> getTournamentPublicDetail(@Param("slug") String slug);
 
 }

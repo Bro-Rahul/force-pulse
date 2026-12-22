@@ -2,7 +2,6 @@ package com.force.pulse.teams.service;
 
 import java.io.IOException;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -22,6 +21,7 @@ import com.force.pulse.teams.model.TeamMembers;
 import com.force.pulse.teams.repository.TeamMembersRepo;
 import com.force.pulse.teams.repository.TeamsRepo;
 import com.force.pulse.users.repository.UsersRepo;
+import com.force.pulse.common.constants.MediaPaths;
 import com.force.pulse.common.storage.FileStorageService;
 import com.github.slugify.Slugify;
 
@@ -32,9 +32,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TeamCommandService {
 
-    @Value("${media.team-banner}")
-    private String teamBannerPath;
-
+    private final MediaPaths mediaPaths;
     private final UsersRepo usersRepo;
     private final TeamMapper teamMapper;
     private final FileStorageService fileService;
@@ -85,7 +83,7 @@ public class TeamCommandService {
 
         if (teamBanner != null && !teamBanner.isEmpty()) {
             try {
-                String imageBanner = fileService.store(teamBanner, teamBannerPath);
+                String imageBanner = fileService.store(teamBanner, mediaPaths.teamBannerPath());
                 team.setBanner(imageBanner);
             } catch (IOException e) {
                 throw new RuntimeException("Team Banner Can't be save at this moment");
@@ -128,7 +126,7 @@ public class TeamCommandService {
             throw new AccessDeniedException("Only Team admin can edit the team profiles ");
         try {
             String previousImage = team.getBanner();
-            String newBannerUrl = fileService.store(teamBanner, teamBannerPath);
+            String newBannerUrl = fileService.store(teamBanner, mediaPaths.teamBannerPath());
             team.setBanner(newBannerUrl);
             if (previousImage != null && !previousImage.isBlank())
                 fileService.delete(previousImage);

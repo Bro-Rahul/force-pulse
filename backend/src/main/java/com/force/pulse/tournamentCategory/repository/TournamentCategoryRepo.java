@@ -22,11 +22,11 @@ public interface TournamentCategoryRepo extends JpaRepository<TournamentCategory
                     tm.totalTeams,
                     tm.playersPerTeam,
                     tm.substitutesAllow,
-                    tm.tournament.id,
+                    tm.tournament.slug,
                     tm.additionalDetails
                 )
                 FROM TournamentCategory tm
-                WHERE tm.tournament.id = :id
+                WHERE tm.tournament.slug = :slug
             """)
-    List<TournamentCategoryResponse> findAllTournamentCategoriesByTournamentId(@Param("id") Long id);
+    List<TournamentCategoryResponse> findAllTournamentCategoriesByTournamentSlug(@Param("slug") String slug);
 }

@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class TournamentManagersResponse {
 
-    private String id;
+    private Long id;
 
     private String username;
 

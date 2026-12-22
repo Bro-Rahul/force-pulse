@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 @RestController
-@RequestMapping("/organize/tournaments/{tournamentId}/categories")
+@RequestMapping("/organize/tournaments/{slug}/categories")
 @RequiredArgsConstructor
 @Tag(name = "Tournament Organizer Manage Tournament Categories ", description = "Organizer can update the tournament categories")
 public class OrganizerTournamentCategoryCommandController {
@@ -28,24 +28,24 @@ public class OrganizerTournamentCategoryCommandController {
     @PostMapping
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> createTournamentCategory(@Valid @RequestBody CreateTournamentCategoryRequest request,
-            @PathVariable Long tournamentId) {
-        return service.createTournamentCategory(request, tournamentId);
+            @PathVariable String slug) {
+        return service.createTournamentCategory(request, slug);
     }
 
     @PatchMapping("/{categoryId}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> updateTournamentCategoryDetail(@RequestBody CreateTournamentCategoryRequest request,
-            @PathVariable Long tournamentId, @PathVariable Long categoryId) {
+            @PathVariable String slug, @PathVariable Long categoryId) {
 
-        return service.updateTournamentCategoryDetails(request, tournamentId, categoryId);
+        return service.updateTournamentCategoryDetails(request, slug, categoryId);
 
     }
 
     @DeleteMapping("/{categoryId}")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Void> deleteTournamentCategory(@PathVariable Long tournamentId,
+    public ResponseEntity<Void> deleteTournamentCategory(@PathVariable String slug,
             @PathVariable Long categoryId) {
-        return service.deleteCategoryById(tournamentId, categoryId);
+        return service.deleteCategoryById(slug, categoryId);
     }
 
 }

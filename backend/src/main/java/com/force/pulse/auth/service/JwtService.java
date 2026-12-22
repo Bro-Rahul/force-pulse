@@ -2,13 +2,14 @@ package com.force.pulse.auth.service;
 
 import org.springframework.stereotype.Service;
 
+import com.force.pulse.common.constants.AuthConfigSetting;
+
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
-import lombok.Data;
+import lombok.RequiredArgsConstructor;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import javax.crypto.SecretKey;
 import java.util.Date;
@@ -16,15 +17,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
-@Data
 @Service
+@RequiredArgsConstructor
 public class JwtService {
 
-    @Value("${jwt.secret-key}")
-    private String secretKey;
-
-    @Value("${jwt.expiration}")
-    private long expiration;
+    private final AuthConfigSetting authConfig;
 
     public String extractEmail(String token) {
         return extractClaim(token, Claims::getSubject);
@@ -44,7 +41,7 @@ public class JwtService {
                 .claims(extraClaims)
                 .subject(email)
                 .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + expiration))
+                .expiration(new Date(System.currentTimeMillis() + authConfig.getJwt().getExpiration()))
                 .signWith(getSignInKey())
                 .compact();
     }
@@ -71,7 +68,7 @@ public class JwtService {
     }
 
     private SecretKey getSignInKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(secretKey);
+        byte[] keyBytes = Decoders.BASE64.decode(authConfig.getJwt().getSecretKey());
         return Keys.hmacShaKeyFor(keyBytes);
     }
 }

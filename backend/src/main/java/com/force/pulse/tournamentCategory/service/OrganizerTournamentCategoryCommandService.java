@@ -33,11 +33,11 @@ public class OrganizerTournamentCategoryCommandService {
     @Transactional
     public ResponseEntity<Void> createTournamentCategory(
             CreateTournamentCategoryRequest request,
-            Long tournamentId) {
-        Tournaments tournament = tournamentRepo.findById(tournamentId)
+            String slug) {
+        Tournaments tournament = tournamentRepo.findBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
 
-        boolean hasPermission = permissions.checkPermission(tournament, TournamentPermission.EDIT);
+        boolean hasPermission = permissions.hasPermission(tournament, TournamentPermission.EDIT);
         if (!hasPermission)
             throw new AccessDeniedException("Permission Deny");
         validator.validateSportMatch(request.getSelectedSports(), request.getAdditionalDetails());
@@ -49,13 +49,13 @@ public class OrganizerTournamentCategoryCommandService {
 
     @Transactional
     public ResponseEntity<Void> updateTournamentCategoryDetails(CreateTournamentCategoryRequest request,
-            Long tournamentId,
+            String slug,
             Long categoryId) {
 
-        Tournaments tournament = tournamentRepo.findById(tournamentId)
+        Tournaments tournament = tournamentRepo.findBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
 
-        boolean hasPermission = permissions.checkPermission(tournament, TournamentPermission.EDIT);
+        boolean hasPermission = permissions.hasPermission(tournament, TournamentPermission.EDIT);
         if (!hasPermission)
             throw new AccessDeniedException("Permission Deny");
 
@@ -69,11 +69,11 @@ public class OrganizerTournamentCategoryCommandService {
     }
 
     @Transactional
-    public ResponseEntity<Void> deleteCategoryById(Long tournamentId, Long categoryId) {
-        Tournaments tournament = tournamentRepo.findById(tournamentId)
+    public ResponseEntity<Void> deleteCategoryById(String slug, Long categoryId) {
+        Tournaments tournament = tournamentRepo.findBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
 
-        boolean hasPermission = permissions.checkPermission(tournament, TournamentPermission.EDIT);
+        boolean hasPermission = permissions.hasPermission(tournament, TournamentPermission.EDIT);
         if (!hasPermission)
             throw new AccessDeniedException("Permission Deny");
         tournamentCategoryRepo.deleteById(categoryId);

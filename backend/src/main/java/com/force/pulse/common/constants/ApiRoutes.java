@@ -17,6 +17,6 @@ public final class ApiRoutes {
     public static final String ADMIN_SPORTS_ROLES = "/admin/sports-roles";
     public static final String SPORTS_ROLES = "/sports-roles";
 
-    public static final String TOURNAMENT_DETAILS = "/{tournamentId}";
+    public static final String TOURNAMENT_DETAILS = "/{slug}";
 
 }

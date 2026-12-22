@@ -26,6 +26,7 @@ import lombok.Setter;
 
 import com.force.pulse.tournamentAccess.model.TournamentAccessControl;
 import com.force.pulse.tournamentCategory.model.TournamentCategory;
+
 @Entity
 @Setter
 @Getter
@@ -51,6 +52,9 @@ public class Tournaments {
     private LocalDateTime startDate;
 
     private LocalDateTime endDate;
+
+    @Column(nullable = false)
+    private Boolean acceptRegistrations = false;
 
     @CreationTimestamp
     private LocalDateTime createdAt;

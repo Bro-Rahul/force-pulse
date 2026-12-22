@@ -1,12 +1,12 @@
 package com.force.pulse.tournamentTeam.service;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.force.pulse.tournamentTeam.dto.TournamentTeamRegisterationRequest;
 import com.force.pulse.tournamentTeam.model.TournamentTeams;
+import com.force.pulse.common.constants.MediaPaths;
 import com.force.pulse.common.storage.FileStorageService;
 import com.force.pulse.teams.exception.TeamsNotFoundException;
 import com.force.pulse.teams.model.Teams;
@@ -23,9 +23,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TournamentTeamCommandService {
 
-    @Value("${media.team-banner}")
-    private String teamBannerPath;
-
+    private final MediaPaths mediaPaths;
     private final TournamentTeamValidator tournamentTeamValidator;
     private final TeamsRepo teamsRepo;
     private final FileStorageService fileStorageService;
@@ -50,7 +48,7 @@ public class TournamentTeamCommandService {
             team.setAddress("");
             team.setTeamBio("");
             try {
-                String bannerPath = fileStorageService.store(teamBanner, teamBannerPath);
+                String bannerPath = fileStorageService.store(teamBanner, mediaPaths.teamBannerPath());
                 team.setBanner(bannerPath);
             } catch (Exception e) {
                 throw new RuntimeException("Can't store the team banner now !");

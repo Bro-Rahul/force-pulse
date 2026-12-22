@@ -27,11 +27,11 @@ public class TournamentAccessControlQueryService {
     private final UsersRepo usersRepo;
     private final UsersMapper usersMapper;
 
-    public ResponseEntity<List<TournamentManagersResponse>> getTournamentManagerList(Long tournamentId) {
-        if (!tournamentRepo.existsById(tournamentId)) {
+    public ResponseEntity<List<TournamentManagersResponse>> getTournamentManagerList(String slug) {
+        if (!tournamentRepo.existsBySlug(slug)) {
             throw new TournamentNotFoundException("No Such Tournament Exits!");
         }
-        List<TournamentAccessControl> accessList = tournamentAccessControlRepo.findByTournament_Id(tournamentId);
+        List<TournamentAccessControl> accessList = tournamentAccessControlRepo.findByTournament_Slug(slug);
 
         Map<Long, TournamentManagersResponse> managerMaps = new HashMap<>();
         List<Long> userIds = new ArrayList<>();

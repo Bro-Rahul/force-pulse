@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
 @RestController
-@RequestMapping("/organize/tournaments/{tournamentId}/categories")
+@RequestMapping("/organize/tournaments/{slug}/categories")
 @Tag(name = "Tournament Categories", description = "APIs for managing tournament categories")
 @RequiredArgsConstructor
 public class OrganizerTournamentCategoryQueryController {
@@ -25,8 +25,8 @@ public class OrganizerTournamentCategoryQueryController {
 
     @GetMapping
     public ResponseEntity<List<TournamentCategoryResponse>> listAllTournamentCategories(
-            @PathVariable Long tournamentId) {
-        return service.listAllTournamentCategories(tournamentId);
+            @PathVariable String slug) {
+        return service.listAllTournamentCategories(slug);
     }
 
 }

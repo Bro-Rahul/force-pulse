@@ -3,15 +3,18 @@ package com.force.pulse.tournamentAccess.service;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.force.pulse.tournamentAccess.model.TournamentPermission;
-import com.force.pulse.tournamentAccess.dto.EditUserPermission;
+import com.force.pulse.tournamentAccess.dto.AddUserToManagerTournamentRequest;
+import com.force.pulse.tournamentAccess.dto.EditUserTournamentPermission;
 import com.force.pulse.tournaments.exception.TournamentNotFoundException;
 import com.force.pulse.users.exception.UserNotFoundException;
 import com.force.pulse.tournamentAccess.model.TournamentAccessControl;
 import com.force.pulse.tournaments.model.Tournaments;
+import com.force.pulse.tournaments.permission.TournamentPermissionManager;
 import com.force.pulse.users.model.Users;
 import com.force.pulse.tournamentAccess.repository.TournamentAccessControlRepo;
 import com.force.pulse.tournaments.repository.TournamentRepo;
@@ -24,9 +27,11 @@ import lombok.RequiredArgsConstructor;
 public class TournamentAccessCommandService {
     private final TournamentAccessControlRepo accessControlRepo;
     private final TournamentRepo tournamentRepo;
+    private final TournamentPermissionManager permissionManager;
     private final UsersRepo usersRepo;
 
     // The organiser becomes the first TOURNAMENT_ADMIN of the tournament
+    @Transactional
     public void createAccessControlForTournament(Tournaments tournament, Users organiser) {
         TournamentAccessControl accessControl = new TournamentAccessControl();
         accessControl.setTournament(tournament);
@@ -36,21 +41,25 @@ public class TournamentAccessCommandService {
     }
 
     @Transactional
-    public void assignPermissionToUser(Long tournamentId, Long userId, TournamentPermission permission) {
-        TournamentAccessControl access = accessControlRepo.findByTournament_IdAndUser_Id(tournamentId, userId)
-                .orElseGet(() -> newAccess(tournamentId, userId));
+    public void assignPermissionToUser(String slug, AddUserToManagerTournamentRequest request) {
+        Tournaments tournament = tournamentRepo.findBySlug(slug)
+                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
+        boolean hasPermission = permissionManager.hasPermission(tournament, TournamentPermission.TOURNAMENT_ADMIN);
+        if(!hasPermission) throw new AccessDeniedException("Permission Deny");
+        TournamentAccessControl access = accessControlRepo
+                .findByTournament_SlugAndUser_Id(slug, request.getUserId())
+                .orElseGet(() -> newAccess(slug, request.getUserId()));
 
-        if (!access.getPermissions().contains(permission)) {
-            // copy so we never mutate an immutable list
+        if (!access.getPermissions().contains(request.getPermission())) {
             List<TournamentPermission> permissions = new ArrayList<>(access.getPermissions());
-            permissions.add(permission);
+            permissions.add(request.getPermission());
             access.setPermissions(permissions);
         }
         accessControlRepo.save(access);
     }
 
-    private TournamentAccessControl newAccess(Long tournamentId, Long userId) {
-        Tournaments tournament = tournamentRepo.findById(tournamentId)
+    private TournamentAccessControl newAccess(String slug, Long userId) {
+        Tournaments tournament = tournamentRepo.findBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("No Such Tournament Exits!"));
         Users user = usersRepo.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException("No Such User Exits "));
@@ -62,33 +71,49 @@ public class TournamentAccessCommandService {
     }
 
     @Transactional
-    public void removeCompleteAccess(Long accessControlId) {
-        accessControlRepo.deleteById(accessControlId);
+    public void removeCompleteAccess(String slug, Long userId) {
+        Tournaments tournament = tournamentRepo.findBySlug(slug)
+                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
+        boolean hasPermission = permissionManager.hasPermission(tournament, TournamentPermission.TOURNAMENT_ADMIN);
+        if(!hasPermission) throw new AccessDeniedException("Permission Deny");
+        accessControlRepo.deleteByTournament_SlugAndUser_Id(slug, userId);
+
     }
 
     @Transactional
-    public void patchPermission(EditUserPermission permission) {
+    public void patchPermission(String slug, EditUserTournamentPermission request) {
+        Tournaments tournament = tournamentRepo.findBySlug(slug)
+                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
+        boolean hasPermission = permissionManager.hasPermission(tournament, TournamentPermission.TOURNAMENT_ADMIN);
+        if(!hasPermission) throw new AccessDeniedException("Permission Deny");
 
-        TournamentAccessControl accessControl = accessControlRepo.findById(permission.getAccessControlId())
-                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
+        TournamentAccessControl accessControl = accessControlRepo
+                .findByTournament_SlugAndUser_Id(slug, request.getUserId())
+                .orElseThrow(
+                        () -> new IllegalArgumentException(
+                                "User is not Present in the tournaments Permissions List Or Tournament Not Found"));
 
-        switch (permission.getAction()) {
-            case "REMOVE":
+        switch (request.getAction()) {
+            case REMOVE:
                 List<TournamentPermission> updatedPermissions = accessControl.getPermissions().stream()
-                        .filter(item -> item.name().equals(permission.getPermission().name())).toList();
+                        .filter(item -> !item.name().equals(request.getPermission().name())).toList();
                 accessControl.setPermissions(updatedPermissions);
+                if(updatedPermissions.isEmpty()) {
+                    accessControlRepo.deleteById(accessControl.getId());
+                    return;
+                }
                 accessControlRepo.save(accessControl);
                 break;
-            case "ADD":
-                if (!accessControl.getPermissions().contains(permission.getPermission())) {
+            case ADD:
+                if (!accessControl.getPermissions().contains(request.getPermission())) {
                     List<TournamentPermission> newPermission = new ArrayList<>(accessControl.getPermissions());
-                    newPermission.add(permission.getPermission());
+                    newPermission.add(request.getPermission());
                     accessControl.setPermissions(newPermission);
                     accessControlRepo.save(accessControl);
                 }
                 break;
             default:
-                break;
+                throw new IllegalArgumentException("NO action match");
         }
     }
 }

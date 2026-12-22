@@ -16,8 +16,8 @@ public class OrganizerTournamentCategoryQueryService {
 
     private final TournamentCategoryRepo repo;
 
-    public ResponseEntity<List<TournamentCategoryResponse>> listAllTournamentCategories(Long tournamentId) {
-        return ResponseEntity.ok(repo.findAllTournamentCategoriesByTournamentId(tournamentId));
+    public ResponseEntity<List<TournamentCategoryResponse>> listAllTournamentCategories(String slug) {
+        return ResponseEntity.ok(repo.findAllTournamentCategoriesByTournamentSlug(slug));
     }
 
 }

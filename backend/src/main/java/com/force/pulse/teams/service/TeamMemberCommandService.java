@@ -111,6 +111,7 @@ public class TeamMemberCommandService {
         return ResponseEntity.ok().build();
     }
 
+    @Transactional
     public ResponseEntity<Void> exitFromTeam(ExitTeamRequest request) {
         Teams team = teamsRepo.findById(request.getTeamId())
                 .orElseThrow(() -> new TeamsNotFoundException("Team Not Found"));

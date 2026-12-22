@@ -15,6 +15,6 @@ public record TournamentCategoryResponse(
         Integer totalTeams,
         Integer playersPerTeam,
         Integer substitutesAllow,
-        Long tournamentId,
+        String tournamentSlug,
         Object additionalDetails) {
 }

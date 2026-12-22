@@ -1,6 +1,6 @@
 package com.force.pulse.common.storage;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.force.pulse.common.constants.MediaPaths;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
@@ -10,7 +10,7 @@ import java.nio.file.*;
 import java.util.UUID;
 
 /**
- * Stores files under a single upload root (app.file.upload-dir).
+ * Stores files under a single upload root (media.upload-dir).
  * A relative upload-dir is resolved against the application's working
  * directory, i.e. the application root. Callers only pass a sub-folder
  * (e.g. "tournament") and get back a path relative to the upload root
@@ -21,8 +21,8 @@ public class FileStorageService {
 
     private final Path rootPath;
 
-    public FileStorageService(@Value("${media.file.upload-dir}") String uploadDir) throws IOException {
-        this.rootPath = Paths.get(uploadDir).toAbsolutePath().normalize();
+    public FileStorageService(MediaPaths mediaPaths) throws IOException {
+        this.rootPath = Paths.get(mediaPaths.uploadDir()).toAbsolutePath().normalize();
         Files.createDirectories(this.rootPath);
     }
 

@@ -18,7 +18,7 @@ public class TournamentPermissionManager {
 
     private final TournamentAccessControlRepo repo;
 
-    public boolean checkPermission(
+    public boolean hasPermission(
             Tournaments tournament,
             TournamentPermission permission) {
 
@@ -34,7 +34,7 @@ public class TournamentPermissionManager {
         }
 
         TournamentAccessControl userPermissions = repo.findByTournament_IdAndUser_Id(tournament.getId(),
-                userDetails.getUserId()).orElseGet(null);
+                userDetails.getUserId()).orElse(null);
 
         if (userPermissions == null) {
             return false;
