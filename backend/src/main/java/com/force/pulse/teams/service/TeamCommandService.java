@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.force.pulse.teams.dto.CreateNewTeamRequest;
-import com.force.pulse.teams.dto.TeamSlugResponse;
 import com.force.pulse.teams.exception.TeamAlreadyExistsException;
 import com.force.pulse.teams.exception.TeamsNotFoundException;
 import com.force.pulse.users.exception.UserNotFoundException;
@@ -71,13 +70,13 @@ public class TeamCommandService {
         return teamsRepo.save(team);
     }
 
-    /** Home ground and bio are optional, but their columns are NOT NULL. */
+    /** Home ground and bio are optional. Left out, they are saved as empty text. */
     private static String textOrEmpty(String value) {
         return value == null ? "" : value.trim();
     }
 
     @Transactional
-    public ResponseEntity<TeamSlugResponse> createNewTeam(CreateNewTeamRequest teamRequest, MultipartFile teamBanner) {
+    public Teams createNewTeam(CreateNewTeamRequest teamRequest, MultipartFile teamBanner) {
         boolean teamNameTaken = teamsRepo.existsByName(teamRequest.getName());
         if (teamNameTaken)
             throw new TeamAlreadyExistsException("Team name is already taken ");
@@ -101,11 +100,11 @@ public class TeamCommandService {
         Teams savedTeam = saveWithUniqueSlug(team, teamRequest.getName());
         // The admin is also a member, so the team shows up in their GET /teams list.
         teamMembersRepo.save(new TeamMembers(null, user, savedTeam, null));
-        return ResponseEntity.status(201).body(new TeamSlugResponse(savedTeam.getSlug()));
+        return savedTeam;
     }
 
     @Transactional
-    public ResponseEntity<TeamSlugResponse> updateTeamName(Long teamId, CreateNewTeamRequest updateRequest) {
+    public Teams updateTeamName(Long teamId, CreateNewTeamRequest updateRequest) {
         Teams team = teamsRepo.findById(teamId).orElseThrow(() -> new TeamsNotFoundException("Team Not Found"));
         boolean hasPermission = teamPermissions.hasPermission(team);
         if (!hasPermission)
@@ -124,13 +123,12 @@ public class TeamCommandService {
         team.setName(updateRequest.getName());
         team.setTeamBio(textOrEmpty(updateRequest.getTeamBio()));
         team.setAddress(textOrEmpty(updateRequest.getAddress()));
-        Teams savedTeam = saveWithUniqueSlug(team, updateRequest.getName());
-        return ResponseEntity.ok(new TeamSlugResponse(savedTeam.getSlug()));
+        return saveWithUniqueSlug(team, updateRequest.getName());
 
     }
 
     @Transactional
-    public ResponseEntity<Void> updateTeamBanner(Long teamId, MultipartFile teamBanner) {
+    public Teams updateTeamBanner(Long teamId, MultipartFile teamBanner) {
         Teams team = teamsRepo.findById(teamId).orElseThrow(() -> new TeamsNotFoundException("Team Not Found"));
         boolean hasPermission = teamPermissions.hasPermission(team);
         if (!hasPermission)
@@ -141,27 +139,26 @@ public class TeamCommandService {
             team.setBanner(newBannerUrl);
             if (previousImage != null && !previousImage.isBlank())
                 fileService.delete(previousImage);
-            teamsRepo.save(team);
+            return teamsRepo.save(team);
         } catch (Exception e) {
             throw new RuntimeException("Can't update the Team banner Image");
         }
-        return ResponseEntity.ok().build();
+
     }
 
     @Transactional
-    public ResponseEntity<Void> deleteTeam(Long teamId) {
+    public void deleteTeam(Long teamId) {
         Teams team = teamsRepo.findById(teamId).orElseThrow(() -> new TeamsNotFoundException("Team Not Found"));
         boolean hasPermission = teamPermissions.hasPermission(team);
         if (!hasPermission)
             throw new AccessDeniedException("Only Team admin can edit the team profiles ");
-        try{
-            if(team.getBanner() != null){
+        try {
+            if (team.getBanner() != null) {
                 fileService.delete(team.getBanner());
             }
             teamsRepo.deleteById(teamId);
-        }catch (IOException e){
+        } catch (IOException e) {
             throw new RuntimeException("Unable to delete the team ");
         }
-        return ResponseEntity.ok().build();
     }
 }

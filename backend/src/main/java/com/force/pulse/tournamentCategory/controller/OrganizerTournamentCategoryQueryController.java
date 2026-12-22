@@ -29,4 +29,10 @@ public class OrganizerTournamentCategoryQueryController {
         return service.listAllTournamentCategories(slug);
     }
 
+    @GetMapping("/{categorySlug}")
+    public ResponseEntity<TournamentCategoryResponse> getTournamentCategory(
+            @PathVariable String slug, @PathVariable String categorySlug) {
+        return service.getTournamentCategory(slug, categorySlug);
+    }
+
 }

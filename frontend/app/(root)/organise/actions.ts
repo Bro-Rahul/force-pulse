@@ -183,6 +183,8 @@ export async function createCategoryAction(slug: string, formData: FormData): Pr
   if (!isKeyOf(FORMAT_LABELS, format)) errors.format = "Choose a format";
   if (!isKeyOf(GENDER_LABELS, genderFormat)) errors.genderFormat = "Choose who can play";
   if (!isKeyOf(AGE_LABELS, ageFormat)) errors.ageFormat = "Choose an age group";
+  const divisionName = text("divisionName");
+  if (!divisionName) errors.divisionName = "Enter a division name, such as Open or Division A";
   const totalTeams = wholeNumber("totalTeams", 2, 256);
   const playersPerTeam = wholeNumber("playersPerTeam", 1, 50);
   const substitutesAllow = wholeNumber("substitutesAllow", 0, 50);
@@ -220,7 +222,7 @@ export async function createCategoryAction(slug: string, formData: FormData): Pr
         format,
         genderFormat,
         ageFormat,
-        divisionName: text("divisionName") || null,
+        divisionName,
         totalTeams,
         playersPerTeam,
         substitutesAllow,
@@ -235,12 +237,12 @@ export async function createCategoryAction(slug: string, formData: FormData): Pr
   return { ok: true };
 }
 
-/** DELETE /organize/tournaments/{slug}/categories/{categoryId}. */
-export async function deleteCategoryAction(slug: string, categoryId: number): Promise<TournamentActionResult> {
+/** DELETE /organize/tournaments/{slug}/categories/{categorySlug}. */
+export async function deleteCategoryAction(slug: string, categorySlug: string): Promise<TournamentActionResult> {
   const token = await backendToken();
   if (!token) return SESSION_EXPIRED;
   try {
-    await deleteCategory(slug, categoryId, token);
+    await deleteCategory(slug, categorySlug, token);
   } catch (err) {
     return toFailure(err);
   }

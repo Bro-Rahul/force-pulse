@@ -84,7 +84,13 @@ export const listTeamEntries = (teamId: number, token: string) =>
 export const listTournamentEntries = (slug: string, token: string) =>
     api.get<TournamentEntryType[]>(`/organize/tournaments/${slug}/entries`, { token });
 
-export const enterTournament = (categoryId: number, teamId: number, players: EntryPlayerType[], token: string) =>
-    api.post<void>(`/tournament/${categoryId}/register`, { teamId, players }, { token });
+export const enterTournament = (
+    tournamentSlug: string,
+    categorySlug: string,
+    teamId: number,
+    players: EntryPlayerType[],
+    token: string,
+) =>
+    api.post<void>(`/tournaments/${tournamentSlug}/${categorySlug}/register`, { teamId, players }, { token });
 
 export const withdrawEntry = (entryId: number, token: string) => api.delete(`/tournament-team/${entryId}`, { token });

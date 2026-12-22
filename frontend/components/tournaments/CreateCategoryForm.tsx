@@ -91,8 +91,9 @@ export function CreateCategoryForm({ slug, defaultSport = "" }: CreateCategoryFo
       <TextField
         label="Division name"
         name="divisionName"
+        required
         maxLength={255}
-        placeholder="e.g. Division A (optional)"
+        placeholder="e.g. Open or Division A"
         error={errors.divisionName}
       />
       <SelectField

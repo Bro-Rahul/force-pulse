@@ -57,21 +57,21 @@ public class TournamentTeamCommandService {
     private final InvitedPlayerRepo invitedPlayerRepo;
 
     @Transactional
-    public ResponseEntity<Void> registerTeamForTournamentCategory(Long tournamentCategoryId,
+    public ResponseEntity<Void> registerTeamForTournamentCategory(String tournamentSlug, String categorySlug,
             TournamentTeamRegisterationRequest request) {
         Teams team = teamsRepo.findById(request.teamId()).orElseThrow(TeamsNotFoundException::new);
         if (!teamPermissions.hasPermission(team))
             throw new AccessDeniedException("Only the team owner can enter this team");
 
         // Locked, so two teams can't both take the last place.
-        TournamentCategory category = tournamentCategoryRepo.findByIdForUpdate(tournamentCategoryId)
+        TournamentCategory category = tournamentCategoryRepo.findBySlugsForUpdate(tournamentSlug, categorySlug)
                 .orElseThrow(() -> new TournamentCategoryNotFoundException("This category no longer exists"));
         checkOpenFor(category, team);
 
         List<TournamentTeamMember> lineUp = lineUp(team, request.players());
         List<Users> withAccount = lineUp.stream().map(TournamentTeamMember::getPlayer).filter(Objects::nonNull).toList();
         tournamentTeamValidator.validateLineUp(category, withAccount, lineUp.size() - withAccount.size());
-        checkNotEnteredElsewhere(tournamentCategoryId, lineUp);
+        checkNotEnteredElsewhere(category.getId(), lineUp);
 
         TournamentTeams entry = new TournamentTeams();
         entry.setTeam(team);

@@ -7,6 +7,7 @@ import com.force.pulse.tournamentCategory.model.SportFormates;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
@@ -33,6 +34,8 @@ public class CreateTournamentCategoryRequest {
 
     private String points;
 
+    /** Unique within the tournament. The category's web address is made from it. */
+    @NotBlank
     private String divisionName;
 
     @NotNull
@@ -41,6 +44,7 @@ public class CreateTournamentCategoryRequest {
     @NotNull
     private GenderFormat genderFormat;
 
+    /** Needed for cricket and football, which the sport's validator checks. Other sports have none. */
     @Valid
     private SportSpecificDetails additionalDetails;
 

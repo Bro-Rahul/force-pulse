@@ -153,8 +153,12 @@ export const removeInvitedAction = async (teamId: number, invitedId: number) =>
 
 export const resetInviteLinkAction = async (teamId: number) => change((token) => resetInviteLink(teamId, token));
 
-export const enterTournamentAction = async (categoryId: number, teamId: number, players: EntryPlayerType[]) =>
-  change((token) => enterTournament(categoryId, teamId, players, token));
+export const enterTournamentAction = async (
+  tournamentSlug: string,
+  categorySlug: string,
+  teamId: number,
+  players: EntryPlayerType[],
+) => change((token) => enterTournament(tournamentSlug, categorySlug, teamId, players, token));
 
 export const withdrawEntryAction = async (entryId: number) => change((token) => withdrawEntry(entryId, token));
 

@@ -23,10 +23,10 @@ export function CategoryList({ slug, categories }: CategoryListProps) {
   const [confirming, setConfirming] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function remove(categoryId: number) {
+  function remove(categorySlug: string) {
     startTransition(async () => {
       try {
-        const result = await deleteCategoryAction(slug, categoryId);
+        const result = await deleteCategoryAction(slug, categorySlug);
         if (!result.ok) toast.error(result.message);
         else toast.success("Category removed.");
       } catch {
@@ -77,7 +77,7 @@ export function CategoryList({ slug, categories }: CategoryListProps) {
                 <Button type="button" variant="outline" disabled={pending} onClick={() => setConfirming(null)}>
                   Keep
                 </Button>
-                <Button type="button" variant="destructive" disabled={pending} onClick={() => remove(category.id)}>
+                <Button type="button" variant="destructive" disabled={pending} onClick={() => remove(category.slug)}>
                   Remove
                 </Button>
               </div>

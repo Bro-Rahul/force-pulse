@@ -7,6 +7,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.force.pulse.teams.dto.CreateNewTeamRequest;
 import com.force.pulse.teams.dto.TeamSlugResponse;
+import com.force.pulse.teams.model.Teams;
 import com.force.pulse.teams.service.TeamCommandService;
 
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,14 +33,16 @@ public class TeamCommandController {
     public ResponseEntity<TeamSlugResponse> createNewTeam(@Valid @RequestPart("teamRequest") CreateNewTeamRequest teamRequest,
             @RequestPart(required = false) MultipartFile teamBanner) {
 
-        return service.createNewTeam(teamRequest, teamBanner);
+        Teams team = service.createNewTeam(teamRequest, teamBanner);
+        return ResponseEntity.status(201).body(new TeamSlugResponse(team.getSlug()));
     }
 
     @PatchMapping("/{teamId}/team-detail")
     public ResponseEntity<TeamSlugResponse> updateTeamDetails(
             @PathVariable Long teamId,
             @Valid @RequestBody CreateNewTeamRequest updateRequest) {
-        return service.updateTeamName(teamId, updateRequest);
+        Teams team = service.updateTeamName(teamId, updateRequest);
+        return ResponseEntity.ok(new TeamSlugResponse(team.getSlug()));
     }
 
     @PatchMapping("/{teamId}/banner")
@@ -47,11 +50,13 @@ public class TeamCommandController {
             @PathVariable Long teamId,
             @RequestPart("teamBanner") MultipartFile bannerFile) {
 
-        return service.updateTeamBanner(teamId, bannerFile);
+        service.updateTeamBanner(teamId, bannerFile);
+        return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{teamId}")
     public ResponseEntity<Void> deleteTeam(@PathVariable Long teamId) {
-        return service.deleteTeam(teamId);
+        service.deleteTeam(teamId);
+        return ResponseEntity.ok().build();
     }
 }

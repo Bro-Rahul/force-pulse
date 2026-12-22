@@ -35,5 +35,4 @@ public class TeamQueryController {
     public ResponseEntity<TeamResponse> getTeamDetails(@PathVariable String teamSlug) {
         return service.getTeamDetail(teamSlug);
     }
-
 }

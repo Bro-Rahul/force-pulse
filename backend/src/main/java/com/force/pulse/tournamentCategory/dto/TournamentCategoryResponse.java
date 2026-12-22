@@ -7,6 +7,7 @@ import com.force.pulse.tournamentCategory.model.SportFormates;
 
 public record TournamentCategoryResponse(
         Long id,
+        String slug,
         AvailableSports selectedSports,
         SportFormates format,
         String divisionName,

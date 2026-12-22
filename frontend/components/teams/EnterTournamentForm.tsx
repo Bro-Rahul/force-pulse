@@ -53,7 +53,7 @@ export function EnterTournamentForm({ teamId, members, added, roles, categories 
       invitedPlayerId: player.invitedPlayerId,
       roleId: roleOf(player),
     }));
-    run(() => enterTournamentAction(category.id, teamId, lineUp), {
+    run(() => enterTournamentAction(category.tournamentSlug, category.slug, teamId, lineUp), {
       success: `Your team is in ${category.tournamentName}.`,
       onSuccess: () => setCategoryId(""),
     });

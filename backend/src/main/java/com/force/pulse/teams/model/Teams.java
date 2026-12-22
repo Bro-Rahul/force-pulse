@@ -54,10 +54,8 @@ public class Teams {
     @Column(nullable = false, unique = true)
     private String inviteToken = UUID.randomUUID().toString();
 
-    @Column(nullable = false)
     private String address;
 
-    @Column(nullable = false)
     private String teamBio;
 
     @ManyToOne

@@ -75,7 +75,7 @@ export type CreateCategoryRequestType = {
   format: keyof typeof FORMAT_LABELS;
   genderFormat: keyof typeof GENDER_LABELS;
   ageFormat: keyof typeof AGE_LABELS;
-  divisionName: string | null;
+  divisionName: string;
   totalTeams: number;
   playersPerTeam: number;
   substitutesAllow: number;
@@ -84,4 +84,10 @@ export type CreateCategoryRequestType = {
 };
 
 /** One row of `GET /organize/tournaments/{slug}/categories` (backend `TournamentCategoryResponse`). */
-export type TournamentCategoryType = CreateCategoryRequestType & { id: number; tournamentSlug: string };
+export type TournamentCategoryType = Omit<CreateCategoryRequestType, "divisionName"> & {
+  id: number;
+  slug: string;
+  tournamentSlug: string;
+  /** Null only for categories made before division names were required. */
+  divisionName: string | null;
+};

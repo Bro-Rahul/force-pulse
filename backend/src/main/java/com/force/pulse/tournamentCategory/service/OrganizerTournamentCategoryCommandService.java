@@ -1,11 +1,15 @@
 package com.force.pulse.tournamentCategory.service;
 
+import java.util.Objects;
+import java.util.UUID;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import com.force.pulse.tournamentAccess.model.TournamentPermission;
 import com.force.pulse.tournamentCategory.dto.CreateTournamentCategoryRequest;
+import com.force.pulse.tournamentCategory.dto.TournamentCategoryResponse;
 import com.force.pulse.tournaments.exception.TournamentNotFoundException;
 import com.force.pulse.tournamentCategory.exception.TournamentCategoryNotFoundException;
 import com.force.pulse.tournamentCategory.mapper.TournamentCategoryMapper;
@@ -15,6 +19,8 @@ import com.force.pulse.tournaments.permission.TournamentPermissionManager;
 import com.force.pulse.tournamentCategory.repository.TournamentCategoryRepo;
 import com.force.pulse.tournaments.repository.TournamentRepo;
 import com.force.pulse.tournamentCategory.validator.TournamentCategoryValidator;
+
+import com.github.slugify.Slugify;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -27,8 +33,45 @@ public class OrganizerTournamentCategoryCommandService {
     private final TournamentPermissionManager permissions;
     private final TournamentRepo tournamentRepo;
     private final TournamentCategoryMapper tournamentCategoryMapper;
-    private final TournamentCategoryRepo categoryRepo;
     private final TournamentCategoryValidator validator;
+    private final Slugify slugify;
+
+    /**
+     * Sets the slug from the division name and saves the category. If another
+     * category of the same tournament already has that slug ("Under 19" /
+     * "under-19"), this category's id is added to keep it unique:
+     * "under-19" -> "under-19-52".
+     * A new category has no id yet, so in that case it is first saved with a
+     * temporary unique slug, then given the real one.
+     */
+    private TournamentCategory saveWithUniqueSlug(TournamentCategory category) {
+        String slug = slugify.slugify(category.getDivisionName());
+        if (slug.isBlank())
+            slug = "category";
+
+        Long tournamentId = category.getTournament().getId();
+        boolean slugTaken = category.getId() == null
+                ? tournamentCategoryRepo.existsByTournament_IdAndSlug(tournamentId, slug)
+                : tournamentCategoryRepo.existsByTournament_IdAndSlugAndIdNot(tournamentId, slug, category.getId());
+
+        if (!slugTaken) {
+            category.setSlug(slug);
+            return tournamentCategoryRepo.save(category);
+        }
+
+        if (category.getId() == null) {
+            category.setSlug(UUID.randomUUID().toString());
+            category = tournamentCategoryRepo.save(category);
+        }
+        category.setSlug(slug + "-" + category.getId());
+        return tournamentCategoryRepo.save(category);
+    }
+
+    private void checkDivisionNameFree(Tournaments tournament, String divisionName) {
+        if (tournamentCategoryRepo.existsByTournament_IdAndDivisionName(tournament.getId(), divisionName))
+            throw new IllegalArgumentException("This tournament already has a division called " + divisionName
+                    + ". Choose another name.");
+    }
 
     @Transactional
     public ResponseEntity<Void> createTournamentCategory(
@@ -42,15 +85,19 @@ public class OrganizerTournamentCategoryCommandService {
             throw new AccessDeniedException("Permission Deny");
         validator.validateSportMatch(request.getSelectedSports(), request.getAdditionalDetails());
 
+        request.setDivisionName(request.getDivisionName().trim());
+        checkDivisionNameFree(tournament, request.getDivisionName());
+
         TournamentCategory category = tournamentCategoryMapper.toEntity(request, tournament);
-        tournamentCategoryRepo.save(category);
+        saveWithUniqueSlug(category);
         return ResponseEntity.status(201).build();
     }
 
     @Transactional
-    public ResponseEntity<Void> updateTournamentCategoryDetails(CreateTournamentCategoryRequest request,
+    public ResponseEntity<TournamentCategoryResponse> updateTournamentCategoryDetails(
+            CreateTournamentCategoryRequest request,
             String slug,
-            Long categoryId) {
+            String categorySlug) {
 
         Tournaments tournament = tournamentRepo.findBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
@@ -60,26 +107,35 @@ public class OrganizerTournamentCategoryCommandService {
             throw new AccessDeniedException("Permission Deny");
 
         validator.validateSportMatch(request.getSelectedSports(), request.getAdditionalDetails());
-        TournamentCategory category = categoryRepo.findByIdAndTournament_Id(categoryId, tournament.getId()).orElseThrow(
-                () -> new TournamentCategoryNotFoundException(
-                        "No Such Tournament Category Found in this tournament"));
+        TournamentCategory category = tournamentCategoryRepo.findByTournament_SlugAndSlug(slug, categorySlug)
+                .orElseThrow(
+                        () -> new TournamentCategoryNotFoundException(
+                                "No Such Tournament Category Found in this tournament"));
+        String previousName = category.getDivisionName();
+        request.setDivisionName(request.getDivisionName().trim());
+        if (!request.getDivisionName().equals(previousName))
+            checkDivisionNameFree(tournament, request.getDivisionName());
         tournamentCategoryMapper.updateTournamentCategoryDetails(request, category);
-        tournamentCategoryRepo.save(category);
-        return ResponseEntity.ok().build();
+
+        boolean nameChanged = !Objects.equals(previousName, category.getDivisionName());
+        category = nameChanged ? saveWithUniqueSlug(category) : tournamentCategoryRepo.save(category);
+
+        return ResponseEntity.ok(tournamentCategoryRepo.findTournamentCategoryDetailBySlug(slug, category.getSlug())
+                .orElseThrow(TournamentCategoryNotFoundException::new));
     }
 
     @Transactional
-    public ResponseEntity<Void> deleteCategoryById(String slug, Long categoryId) {
+    public ResponseEntity<Void> deleteCategoryBySlug(String slug, String categorySlug) {
         Tournaments tournament = tournamentRepo.findBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
 
         boolean hasPermission = permissions.hasPermission(tournament, TournamentPermission.EDIT);
         if (!hasPermission)
             throw new AccessDeniedException("Permission Deny");
-        // Permission was checked for this tournament only, so the category must belong to it.
-        TournamentCategory category = categoryRepo.findByIdAndTournament_Id(categoryId, tournament.getId()).orElseThrow(
-                () -> new TournamentCategoryNotFoundException(
-                        "No Such Tournament Category Found in this tournament"));
+        TournamentCategory category = tournamentCategoryRepo.findByTournament_SlugAndSlug(slug, categorySlug)
+                .orElseThrow(
+                        () -> new TournamentCategoryNotFoundException(
+                                "No Such Tournament Category Found in this tournament"));
         tournamentCategoryRepo.delete(category);
         return ResponseEntity.ok().build();
     }

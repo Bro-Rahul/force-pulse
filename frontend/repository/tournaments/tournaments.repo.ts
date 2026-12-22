@@ -68,5 +68,5 @@ export const listCategories = (slug: string) =>
 export const createCategory = (slug: string, payload: CreateCategoryRequestType, token: string) =>
     api.post<void>(`/organize/tournaments/${slug}/categories`, payload, { token });
 
-export const deleteCategory = (slug: string, categoryId: number, token: string) =>
-    api.delete(`/organize/tournaments/${slug}/categories/${categoryId}`, { token });
+export const deleteCategory = (slug: string, categorySlug: string, token: string) =>
+    api.delete(`/organize/tournaments/${slug}/categories/${categorySlug}`, { token });

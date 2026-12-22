@@ -16,6 +16,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -23,13 +24,18 @@ import lombok.Setter;
 
 import com.force.pulse.tournaments.model.Tournaments;
 import com.force.pulse.tournamentTeam.model.TournamentTeams;
+
 /**
  * One sport setup offered by a tournament: sport, division, age group, gender,
  * format and team sizes. A tournament can have several categories for the same
  * sport.
  */
 @Entity
-@Table(name = "tournament_categories")
+@Table(name = "tournament_categories", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_tournament_categories_tournament_division", columnNames = { "tournament_id",
+                "division_name" }),
+        @UniqueConstraint(name = "uk_tournament_categories_tournament_slug", columnNames = { "tournament_id", "slug" })
+})
 @Setter
 @Getter
 @AllArgsConstructor
@@ -48,6 +54,10 @@ public class TournamentCategory {
     private SportFormates format;
 
     private String divisionName;
+
+    // Made from the division name. Unique within the tournament.
+    @Column(nullable = false)
+    private String slug;
 
     @Enumerated(EnumType.STRING)
     private AgeFormat ageFormat;
