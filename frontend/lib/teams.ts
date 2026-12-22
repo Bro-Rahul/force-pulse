@@ -1,4 +1,5 @@
-import type { Team } from "@/types/teams/TeamTypes";
+import type { SportsRoleNode } from "@/types/sportsAndRolesTypes";
+import type { SportType } from "@/types/tournaments/TournamentApiTypes";
 
 /** "Mumbai Strikers Club" → "MS". */
 export const initialsOf = (name: string) =>
@@ -16,35 +17,20 @@ export const shortNameOf = (name: string) => {
   return last ? `${first} ${last[0]!.toUpperCase()}.` : (first ?? name);
 };
 
-export const findPlayer = (team: Team, playerId: string) => team.players.find((player) => player.id === playerId);
-
-/** The admin's short name, e.g. "Rohan K." */
-export const teamAdminName = (team: Team) => {
-  const admin = findPlayer(team, team.adminId);
-  return admin ? shortNameOf(admin.name) : "Unknown";
-};
-
-/** The first role a player has added in this team, e.g. "Captain · Opening batter". */
-export const playerStanding = (team: Team, playerId: string) =>
-  team.roles.find((role) => role.playerId === playerId)?.standing;
-
-/** URL-safe id for a team created on this device, unique among `existing`. */
-export const newTeamId = (name: string, existing: readonly Team[]) => {
-  const base =
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || "team";
-  let id = base;
-  for (let n = 2; existing.some((team) => team.id === id); n++) id = `${base}-${n}`;
-  return id;
-};
-
 export const pluralise = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-/**
- * A banner the browser can load. The backend stores uploads as paths relative to its upload root
- * ("team/uuid.jpg") and doesn't serve them yet, so those are dropped; absolute, blob and static banners pass through.
- */
-export const teamBannerSrc = (banner: Team["banner"] | null | undefined) =>
-  typeof banner === "string" && !/^(https?:|blob:|\/)/.test(banner) ? undefined : (banner ?? undefined);
+/** The backend stores role names in lower case: "goalkeeper" → "Goalkeeper". */
+export const roleLabel = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
+
+export type RoleOption = { value: string; label: string };
+
+/** A sport's roles as select options, each sub-role after its parent: "Defender", "Defender · centre back"… */
+export function roleOptions(tree: SportsRoleNode[], sport: SportType | null): RoleOption[] {
+  const walk = (nodes: SportsRoleNode[], path: string[]): RoleOption[] =>
+    nodes.flatMap((node) => {
+      const names = [...path, node.name];
+      return [{ value: String(node.id), label: roleLabel(names.join(" · ")) }, ...walk(node.children, names)];
+    });
+  const root = tree.find((node) => node.name.toUpperCase() === sport);
+  return root ? walk(root.children, []) : [];
+}

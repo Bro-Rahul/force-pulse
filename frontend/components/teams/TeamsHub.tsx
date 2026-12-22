@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CirclePlus, Shield, UserPlus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SPORT_LABELS } from "@/constants/tournaments";
 import { pluralise } from "@/lib/teams";
 import type { TeamSummaryType } from "@/types/teams/TeamApiTypes";
 import { CreateTeamForm } from "./CreateTeamForm";
@@ -18,6 +19,9 @@ type TeamsHubProps = {
 /** Teams hub (Stitch "Create & My Teams"): stats banner, create form and the user's teams from the backend. */
 export function TeamsHub({ teams, currentUserId }: TeamsHubProps) {
   const [formOpen, setFormOpen] = useState(true);
+  const groups = [...Object.entries(SPORT_LABELS), [null, "Sport not set"] as const]
+    .map(([sport, label]) => ({ label, teams: teams.filter((team) => team.sport === sport) }))
+    .filter((group) => group.teams.length > 0);
   const adminCount = teams.filter((team) => team.teamAdminId === currentUserId).length;
 
   return (
@@ -33,8 +37,7 @@ export function TeamsHub({ teams, currentUserId }: TeamsHubProps) {
               My teams and squads
             </h1>
             <p className="max-w-prose type-body text-on-primary/80">
-              Create a team with no player limit, manage your squad as Team Admin, and let every player edit their own
-              sport roles.
+              Create a team for each sport, add your players, give them roles and enter tournaments.
             </p>
           </div>
 
@@ -45,13 +48,8 @@ export function TeamsHub({ teams, currentUserId }: TeamsHubProps) {
             </div>
             <div className="h-8 w-px bg-inverse-primary/25" aria-hidden />
             <div className="flex flex-col">
-              <dt className="text-label-sm text-on-primary-container/80">Team admin of</dt>
+              <dt className="text-label-sm text-on-primary-container/80">I own</dt>
               <dd className="type-mono">{adminCount}</dd>
-            </div>
-            <div className="h-8 w-px bg-inverse-primary/25" aria-hidden />
-            <div className="flex flex-col">
-              <dt className="text-label-sm text-on-primary-container/80">Squad limit</dt>
-              <dd className="type-mono">Unlimited</dd>
             </div>
           </dl>
         </div>
@@ -62,8 +60,8 @@ export function TeamsHub({ teams, currentUserId }: TeamsHubProps) {
           <TeamSectionCard
             title="Create a new team"
             icon={CirclePlus}
-            description="Add as many players as you like afterwards. Only the Team Admin can edit the team profile or the squad."
-            badge={<span className="badge border border-outline-variant bg-surface-container-lowest text-primary">You become Team Admin</span>}
+            description="Each team plays one sport. You add players in the next step."
+            badge={<span className="badge border border-outline-variant bg-surface-container-lowest text-primary">You become the owner</span>}
             action={
               <Button
                 type="button"
@@ -85,13 +83,20 @@ export function TeamsHub({ teams, currentUserId }: TeamsHubProps) {
           <TeamSectionCard
             title="My teams"
             icon={Shield}
-            description="Open a team to manage its squad (Team Admin) or update your own roles (player)."
+            description="Your teams, separated by sport."
             badge={<CountBadge>{pluralise(teams.length, "team")}</CountBadge>}
           >
             {teams.length > 0 ? (
-              <div className="grid grid-cols-1 gap-gutter-lg p-gutter-lg md:grid-cols-2">
-                {teams.map((team) => (
-                  <TeamCard key={team.id} team={team} currentUserId={currentUserId} />
+              <div className="flex flex-col gap-gutter-lg p-gutter-lg">
+                {groups.map(({ label, teams: group }) => (
+                  <section key={label} aria-label={label} className="flex flex-col gap-gutter-md">
+                    <h3 className="type-title-md text-on-surface">{label}</h3>
+                    <div className="grid grid-cols-1 gap-gutter-lg md:grid-cols-2">
+                      {group.map((team) => (
+                        <TeamCard key={team.id} team={team} currentUserId={currentUserId} />
+                      ))}
+                    </div>
+                  </section>
                 ))}
               </div>
             ) : (

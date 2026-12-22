@@ -61,6 +61,31 @@ export function TextField({
   );
 }
 
+export function TextAreaField({
+  label,
+  error,
+  className,
+  ...textareaProps
+}: Omit<FieldProps, "mono" | "hint"> & Omit<React.ComponentProps<"textarea">, "className">) {
+  const id = useId();
+  return (
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      <label htmlFor={id} className="type-label text-on-surface">
+        {label}
+        {textareaProps.required && " *"}
+      </label>
+      <textarea
+        id={id}
+        aria-describedby={describedBy(id, undefined, error)}
+        aria-invalid={error ? true : undefined}
+        className={cn(controlClass, "resize-y", error && "border-error")}
+        {...textareaProps}
+      />
+      <FieldError id={id} error={error} />
+    </div>
+  );
+}
+
 export function SelectField({
   label,
   placeholder,
@@ -70,7 +95,8 @@ export function SelectField({
   ...selectProps
 }: Omit<FieldProps, "mono" | "hint"> & {
   placeholder: string;
-  options: readonly string[];
+  /** Plain strings, or a label to show for each value. */
+  options: readonly (string | { value: string; label: string })[];
 } & Omit<React.ComponentProps<"select">, "className">) {
   const id = useId();
   return (
@@ -92,11 +118,14 @@ export function SelectField({
           <option value="" disabled>
             {placeholder}
           </option>
-          {options.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
+          {options.map((option) => {
+            const { value, label: text } = typeof option === "string" ? { value: option, label: option } : option;
+            return (
+              <option key={value} value={value}>
+                {text}
+              </option>
+            );
+          })}
         </select>
         <ChevronDown
           className="pointer-events-none absolute top-1/2 right-3 size-5 -translate-y-1/2 text-on-surface-variant"

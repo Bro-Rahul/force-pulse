@@ -5,15 +5,15 @@ function Bone({ className }: { className?: string }) {
   return <Skeleton className={cn("motion-reduce:animate-none", className)} />;
 }
 
-/** Card shell with a header band, matching ProfileSectionCard. */
+/** Card shell matching ProfileSectionCard. */
 function CardBones({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-card">
-      <div className="flex items-center justify-between gap-gutter-sm border-b border-outline-variant bg-surface-variant px-gutter-lg py-gutter-md">
+    <div className="flex flex-col gap-gutter-lg rounded-2xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-card">
+      <div className="flex items-center gap-gutter-sm">
+        <Bone className="size-10 rounded-xl" />
         <span className="type-title-lg text-on-surface">{title}</span>
-        <Bone className="size-9 rounded-full" />
       </div>
-      <div className="p-gutter-lg">{children}</div>
+      {children}
     </div>
   );
 }
@@ -27,6 +27,24 @@ function FieldBones({ count }: { count: number }) {
           <Bone className="h-5 w-28 max-w-full" />
         </div>
       ))}
+    </div>
+  );
+}
+
+export function OverviewSkeleton() {
+  return (
+    <div role="status" aria-busy="true" aria-label="Loading profile overview" className="grid grid-cols-1 items-start gap-gutter-lg lg:grid-cols-3">
+      <div className="flex flex-col gap-gutter-lg lg:col-span-2">
+        <CardBones title="My sports">
+          <Bone className="h-20 rounded-xl" />
+        </CardBones>
+        <CardBones title="My teams">
+          <Bone className="h-20 rounded-xl" />
+        </CardBones>
+      </div>
+      <CardBones title="Contact">
+        <FieldBones count={3} />
+      </CardBones>
     </div>
   );
 }

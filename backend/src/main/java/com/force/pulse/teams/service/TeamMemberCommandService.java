@@ -30,6 +30,21 @@ public class TeamMemberCommandService {
     private final TeamsRepo teamsRepo;
     private final UsersRepo usersRepo;
     private final TeamPermissions teamPermissions;
+    private final TeamRoleFinder roleFinder;
+
+    private TeamMembers member(Long teamId, Long userId) {
+        return teamMembersRepo.findByTeam_IdAndPlayer_Id(teamId, userId)
+                .orElseThrow(() -> new UserNotFoundException("This player isn't in the team"));
+    }
+
+    @Transactional
+    public ResponseEntity<Void> setMemberRole(Long teamId, Long userId, Long roleId) {
+        Teams team = teamsRepo.findById(teamId).orElseThrow(TeamsNotFoundException::new);
+        if (!teamPermissions.hasPermission(team))
+            throw new AccessDeniedException("Only the team owner can set playing roles");
+        member(teamId, userId).setRole(roleFinder.find(roleId, team.getSport()));
+        return ResponseEntity.noContent().build();
+    }
 
     @Transactional
     public void addPlayerToTeams(Teams team, List<Users> playersList) {
@@ -48,6 +63,9 @@ public class TeamMemberCommandService {
         boolean hasPermission = teamPermissions.hasPermission(team);
         if (!hasPermission)
             throw new AccessDeniedException("Only Team Admin can remove the player from teams ");
+        if (team.getTeamAdmin().getId().equals(request.getUserId()))
+            throw new IllegalArgumentException("The team owner can't be removed");
+
         long deleted = teamMembersRepo
                 .deleteByTeam_IdAndPlayer_Id(request.getTeamId(), request.getUserId());
 
@@ -63,8 +81,7 @@ public class TeamMemberCommandService {
         boolean hasPermission = teamPermissions.hasPermission(team);
         if (!hasPermission)
             throw new AccessDeniedException("Only Team Admin can do this ");
-        Users newAdmin = usersRepo.findById(request.getNewAdminId())
-                .orElseThrow(() -> new UserNotFoundException("User Not Found to assign admin"));
+        Users newAdmin = member(request.getTeamId(), request.getNewAdminId()).getPlayer();
         team.setTeamAdmin(newAdmin);
         teamsRepo.save(team);
         return ResponseEntity.ok().build();
@@ -112,14 +129,17 @@ public class TeamMemberCommandService {
     }
 
     @Transactional
-    public ResponseEntity<Void> exitFromTeam(ExitTeamRequest request) {
+    public ResponseEntity<Void> exitFromTeam(ExitTeamRequest request, Long currentUserId) {
+        if (!currentUserId.equals(request.getUserId()))
+            throw new AccessDeniedException("You can only leave a team yourself");
         Teams team = teamsRepo.findById(request.getTeamId())
                 .orElseThrow(() -> new TeamsNotFoundException("Team Not Found"));
-        if (team.getTeamAdmin().getId().equals(request.getUserId())) {
+        if (team.getTeamAdmin() != null && team.getTeamAdmin().getId().equals(request.getUserId())) {
             if (request.getNewAdminId() == null)
                 throw new IllegalArgumentException("Please provide new Admin Id to assign the team admin");
-            Users newAdmin = usersRepo.findById(request.getNewAdminId())
-                    .orElseThrow(() -> new UserNotFoundException("Enter an valid new Admin Id"));
+            if (request.getNewAdminId().equals(request.getUserId()))
+                throw new IllegalArgumentException("Choose another player as the new owner");
+            Users newAdmin = member(request.getTeamId(), request.getNewAdminId()).getPlayer();
             team.setTeamAdmin(newAdmin);
             teamsRepo.save(team);
         }

@@ -49,7 +49,8 @@ export const options: NextAuthOptions = {
         },
 
         async session({ token, session }) {
-            session.user = token.user;
+            // The backend sends the id as text at sign-in, but as a number everywhere else.
+            session.user = { ...token.user, id: Number(token.user.id) };
             return session;
         }
     }

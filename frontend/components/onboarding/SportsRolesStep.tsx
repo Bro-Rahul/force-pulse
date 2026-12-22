@@ -11,7 +11,8 @@ import toast from "react-hot-toast";
 import { completeOnboarding } from "@/app/(auth)/onboarding/actions";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { StepPanel, StepPanelFooter } from "@/components/onboarding/StepPanel";
-import { RoleGroup, sportIcon } from "@/components/sportsRoles/RoleGroup";
+import { RoleGroup } from "@/components/sportsRoles/RoleGroup";
+import { sportIcon } from "@/lib/sportIcon";
 import { ROUTES } from "@/constants/routes";
 import useOnBoarding from "@/context/useOnBoardingContext";
 import { descendantIds, pickedToIds, toggleRole } from "@/lib/sportsRolesTree";
@@ -98,7 +99,8 @@ export function SportsRolesStep({ sports }: { sports: SportsRoleNode[] }) {
       personalDetail: {
         username: personal.data.username.trim(),
         dateOfBirth: toIsoDate(personal.data.dateOfBirth),
-        gender: personal.data.gender,
+        // Backend enum is upper-case (MALE / FEMALE / OTHER).
+        gender: personal.data.gender.toUpperCase(),
       },
       locationDetail: {
         city: location.data.city.trim(),

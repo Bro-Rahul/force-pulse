@@ -9,7 +9,7 @@ import lombok.Data;
 @Data
 public class TeamRegisterationRequest {
 
-    @NotBlank
+    @NotNull
     private Long tournamentCategoryId;
 
     @NotBlank

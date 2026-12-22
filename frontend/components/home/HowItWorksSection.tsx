@@ -18,7 +18,7 @@ export function HowItWorksSection() {
           description="Launch your tournament or player auction in minutes."
           action={
             <Link
-              href={ROUTES.login}
+              href={ROUTES.organise}
               className={cn(buttonVariants({ variant: "secondary" }), "self-start md:self-auto")}
             >
               Start organising free

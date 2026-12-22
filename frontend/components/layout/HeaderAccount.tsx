@@ -16,7 +16,7 @@ const AVATAR_SIZE = "size-8 sm:size-10";
 
 function OrganiseLink() {
   return (
-    <Link href={ROUTES.login} className={cn(buttonVariants(), "hidden sm:inline-flex")}>
+    <Link href={ROUTES.organise} className={cn(buttonVariants(), "hidden sm:inline-flex")}>
       Organise tournament
     </Link>
   );

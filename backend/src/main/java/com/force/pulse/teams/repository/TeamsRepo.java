@@ -13,6 +13,8 @@ import com.force.pulse.teams.model.Teams;
 public interface TeamsRepo extends JpaRepository<Teams, Long> {
     boolean existsByName(String teamName);
 
+    Optional<Teams> findByInviteToken(String inviteToken);
+
     boolean existsBySlug(String slug);
 
     Optional<Teams> findBySlug(String slug);
@@ -28,13 +30,14 @@ public interface TeamsRepo extends JpaRepository<Teams, Long> {
                 t.teamBio,
                 t.address,
                 admin.username,
-                admin.id
+                admin.id,
+                t.sport
             )
             FROM TeamMembers tp
             JOIN tp.team t
             LEFT JOIN t.teamAdmin admin
             WHERE tp.player.id = :userId
-            ORDER BY t.name
+            ORDER BY t.sport, t.name
             """)
     List<TeamDetailsResponse> listTeamsForPlayer(@Param("userId") Long userId);
 }

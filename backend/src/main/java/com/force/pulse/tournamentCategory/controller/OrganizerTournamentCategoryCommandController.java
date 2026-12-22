@@ -36,7 +36,7 @@ public class OrganizerTournamentCategoryCommandController {
     @PatchMapping("/{categorySlug}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<TournamentCategoryResponse> updateTournamentCategoryDetail(
-            @RequestBody CreateTournamentCategoryRequest request,
+            @Valid @RequestBody CreateTournamentCategoryRequest request,
             @PathVariable String slug, @PathVariable String categorySlug) {
 
         return service.updateTournamentCategoryDetails(request, slug, categorySlug);

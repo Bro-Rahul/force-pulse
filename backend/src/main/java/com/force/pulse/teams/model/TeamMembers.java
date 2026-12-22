@@ -1,5 +1,6 @@
 package com.force.pulse.teams.model;
 
+import com.force.pulse.sportsRoles.model.SportsRoles;
 import com.force.pulse.users.model.Users;
 
 import jakarta.persistence.Entity;
@@ -41,5 +42,10 @@ public class TeamMembers {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "team_id", nullable = false)
     private Teams team;
+
+    /** Playing role in this team, e.g. goalkeeper. Null until the owner sets it. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "role_id")
+    private SportsRoles role;
 
 }

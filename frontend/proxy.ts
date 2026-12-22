@@ -15,11 +15,18 @@ const PROFILE_PREFIX = ROUTES.profile.root;
 const isProfilePath = (pathname: string) =>
   pathname === PROFILE_PREFIX || pathname.startsWith(`${PROFILE_PREFIX}/`);
 
+/** `/teams/join/<token>`: the token of the invite being opened, if any. */
+const inviteTokenIn = (pathname: string) => pathname.match(/^\/teams\/join\/([\w-]{1,64})$/)?.[1];
+
+/** Remembers an opened invite while its visitor signs in and onboards. */
+const INVITE_COOKIE = "team-invite";
+
 /**
  * Route guard, run before every page render:
  * - signed out              → /login is open, /onboarding and /profile go to /login
  * - signed in, not onboarded → everything goes to /onboarding (including /login)
  * - signed in, onboarded     → /login and /onboarding go home
+ * Someone who opens a team invite before they can join is sent back to it once they reach the home page.
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -32,15 +39,29 @@ export async function proxy(request: NextRequest) {
   const onOnboarding = isOnboardingPath(pathname);
   const onLogin = isLoginPath(pathname);
 
+  const invite = inviteTokenIn(pathname);
+  const rememberInvite = (response: NextResponse) => {
+    if (invite) response.cookies.set(INVITE_COOKIE, invite, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 });
+    return response;
+  };
+
   if (!user) {
-    return onOnboarding || isProfilePath(pathname) ? redirectTo(ROUTES.login) : NextResponse.next();
+    return rememberInvite(onOnboarding || isProfilePath(pathname) ? redirectTo(ROUTES.login) : NextResponse.next());
   }
 
   if (!user.profileCreated) {
-    return onOnboarding ? NextResponse.next() : redirectTo(ROUTES.onboarding.personalInfo);
+    return rememberInvite(onOnboarding ? NextResponse.next() : redirectTo(ROUTES.onboarding.personalInfo));
   }
 
-  return onOnboarding || onLogin ? redirectTo(ROUTES.home) : NextResponse.next();
+  const remembered = request.cookies.get(INVITE_COOKIE)?.value;
+  if (pathname === ROUTES.home && remembered) {
+    const joinPath = ROUTES.teams.join(remembered);
+    if (inviteTokenIn(joinPath)) return redirectTo(joinPath);
+  }
+  const response = onOnboarding || onLogin ? redirectTo(ROUTES.home) : NextResponse.next();
+  // Cleared on arrival, not on the redirect above, because a prefetch of the home page can trigger that.
+  if (invite && remembered) response.cookies.delete(INVITE_COOKIE);
+  return response;
 }
 
 export const config = {

@@ -18,7 +18,7 @@ import {
   type LocationDetailsValidatorType,
 } from "@/validators/profileValidators";
 
-const FORM = "flex flex-col gap-gutter-md bg-surface-container-low p-gutter-lg";
+const FORM = "flex flex-col gap-gutter-md";
 
 /** The three Stitch "Personal details" cards: account, location and guardian contact, each editable on its own. */
 export function PersonalDetailCards({ profile }: { profile: UserProfileType }) {
@@ -82,7 +82,7 @@ function AccountCard({ profile }: { profile: UserProfileType }) {
           <EditFormActions onCancel={cancel} saving={isSubmitting} />
         </form>
       ) : (
-        <dl className="grid grid-cols-1 gap-gutter-md p-gutter-lg sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-gutter-md sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           <DetailItem label="Username" value={account?.username} />
           <DetailItem label="Gender" value={account?.gender && <span className="capitalize">{account.gender.toLowerCase()}</span>} />
           <div className="flex min-w-0 flex-col gap-0.5 sm:col-span-2 lg:col-span-1 xl:col-span-2">
@@ -153,7 +153,7 @@ function LocationCard({ profile }: { profile: UserProfileType }) {
           <EditFormActions onCancel={cancel} saving={isSubmitting} />
         </form>
       ) : (
-        <dl className="grid grid-cols-2 gap-gutter-md p-gutter-lg sm:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-gutter-md sm:grid-cols-3">
           <DetailItem label="City" value={location?.city} />
           <DetailItem label="State" value={location?.state} />
           <DetailItem label="Pincode" value={location?.pinCode} mono />
@@ -210,7 +210,7 @@ function GuardianCard({ profile }: { profile: UserProfileType }) {
           <EditFormActions onCancel={cancel} saving={isSubmitting} />
         </form>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-gutter-md p-gutter-lg">
+        <div className="flex flex-wrap items-center justify-between gap-gutter-md">
           <dl>
             <DetailItem label="Emergency / guardian phone" value={profile.guardianContact} mono />
           </dl>

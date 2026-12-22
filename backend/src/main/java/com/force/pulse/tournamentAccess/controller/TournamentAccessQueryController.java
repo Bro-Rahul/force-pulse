@@ -12,12 +12,14 @@ import lombok.RequiredArgsConstructor;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
 @RestController
 @RequestMapping(ApiRoutes.ORGANISER_TOURNAMENT)
 @RequiredArgsConstructor
+@PreAuthorize("isAuthenticated()")
 @Tag(name = "Tournament Access Manager List", description = "List the user who have access to tournament")
 public class TournamentAccessQueryController {
 

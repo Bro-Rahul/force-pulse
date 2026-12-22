@@ -14,10 +14,11 @@ import com.force.pulse.users.model.Users;
 public interface TournamentMapper {
 
     @Mapping(target = "banner", source = "bannerURL")
+    @Mapping(target = "logo", source = "logoURL")
     @Mapping(target = "tournamentOrganizer", source = "user")
     @Mapping(target = "city", source = "request.city")
     @Mapping(target = "id", ignore = true)
-    public Tournaments toEntity(CreateNewTournamentRequest request, Users user, String bannerURL);
+    public Tournaments toEntity(CreateNewTournamentRequest request, Users user, String bannerURL, String logoURL);
 
     // The service sets the slug. Copying it here could flush a duplicate slug
     // before the service has checked that it is free.

@@ -1,13 +1,13 @@
 package com.force.pulse.tournamentCategory.controller;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
 
 import com.force.pulse.tournamentCategory.dto.TournamentCategoryResponse;
 import com.force.pulse.tournamentCategory.service.GeneralTournamentCategoryCommandService;
@@ -23,13 +23,14 @@ public class GeneralTournamentCategoryCommandController {
 
     private final GeneralTournamentCategoryCommandService service;
 
+    @PreAuthorize("isAuthenticated()")
     @PostMapping("/register")
     public ResponseEntity<Void> registerTournamentCategory(
             @PathVariable String tournamentSlug,
             @PathVariable String categorySlug,
-            @Valid @RequestPart("teamDetails") TournamentTeamRegisterationRequest request, MultipartFile teamBanner) {
+            @Valid @RequestBody TournamentTeamRegisterationRequest request) {
 
-        return service.registerTeamForTournament(tournamentSlug, categorySlug, request, teamBanner);
+        return service.registerTeamForTournament(tournamentSlug, categorySlug, request);
     }
 
     @GetMapping

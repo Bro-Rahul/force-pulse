@@ -67,6 +67,12 @@ public class OrganizerTournamentCategoryCommandService {
         return tournamentCategoryRepo.save(category);
     }
 
+    private void checkDivisionNameFree(Tournaments tournament, String divisionName) {
+        if (tournamentCategoryRepo.existsByTournament_IdAndDivisionName(tournament.getId(), divisionName))
+            throw new IllegalArgumentException("This tournament already has a division called " + divisionName
+                    + ". Choose another name.");
+    }
+
     @Transactional
     public ResponseEntity<Void> createTournamentCategory(
             CreateTournamentCategoryRequest request,
@@ -78,6 +84,9 @@ public class OrganizerTournamentCategoryCommandService {
         if (!hasPermission)
             throw new AccessDeniedException("Permission Deny");
         validator.validateSportMatch(request.getSelectedSports(), request.getAdditionalDetails());
+
+        request.setDivisionName(request.getDivisionName().trim());
+        checkDivisionNameFree(tournament, request.getDivisionName());
 
         TournamentCategory category = tournamentCategoryMapper.toEntity(request, tournament);
         saveWithUniqueSlug(category);
@@ -103,10 +112,12 @@ public class OrganizerTournamentCategoryCommandService {
                         () -> new TournamentCategoryNotFoundException(
                                 "No Such Tournament Category Found in this tournament"));
         String previousName = category.getDivisionName();
+        request.setDivisionName(request.getDivisionName().trim());
+        if (!request.getDivisionName().equals(previousName))
+            checkDivisionNameFree(tournament, request.getDivisionName());
         tournamentCategoryMapper.updateTournamentCategoryDetails(request, category);
 
-        boolean nameChanged = category.getDivisionName() != null
-                && !Objects.equals(previousName, category.getDivisionName());
+        boolean nameChanged = !Objects.equals(previousName, category.getDivisionName());
         category = nameChanged ? saveWithUniqueSlug(category) : tournamentCategoryRepo.save(category);
 
         return ResponseEntity.ok(tournamentCategoryRepo.findTournamentCategoryDetailBySlug(slug, category.getSlug())

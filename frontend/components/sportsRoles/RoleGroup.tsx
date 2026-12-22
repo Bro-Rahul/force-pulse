@@ -1,19 +1,9 @@
 "use client";
 
-import { CornerDownRight, Feather, Goal, Swords, Trophy, Volleyball, type LucideIcon } from "lucide-react";
+import { CornerDownRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { SportsRoleNode } from "@/types/sportsAndRolesTypes";
 
-const SPORT_ICONS: Record<string, LucideIcon> = {
-  cricket: Trophy,
-  football: Goal,
-  badminton: Feather,
-  kabaddi: Swords,
-  volleyball: Volleyball,
-};
-
-/** Nearest lucide icon for a sport name (Stitch uses Material `sports_*` symbols). */
-export const sportIcon = (name: string): LucideIcon => SPORT_ICONS[name.toLowerCase()] ?? Trophy;
 
 const ROLE_CHIP =
   "rounded-full border border-outline-variant bg-surface-container-lowest px-gutter-md py-1.5 type-label capitalize text-on-surface transition-state hover:bg-surface-variant focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-transparent aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container aria-pressed:hover:bg-gold-accent";

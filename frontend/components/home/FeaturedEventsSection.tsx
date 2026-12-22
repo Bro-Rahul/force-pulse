@@ -1,62 +1,68 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
 import { SectionHeading } from "@/components/home/SectionHeading";
-import { cn } from "@/lib/utils";
-import { FEATURED_EVENTS, Filter, FILTERS } from "@/constants/home";
+import { TournamentCard } from "@/components/tournaments/TournamentCard";
+import { ROUTES } from "@/constants/routes";
+import { SPORT_LABELS } from "@/constants/tournaments";
+import type { PublicTournamentType, SportType } from "@/types/tournaments/TournamentApiTypes";
 
-export function FeaturedEventsSection() {
-  const [filter, setFilter] = useState<Filter>("All sports");
-  const events =
-    filter === "All sports" ? FEATURED_EVENTS : FEATURED_EVENTS.filter((e) => e.sport === filter);
+type FeaturedEventsSectionProps = {
+  tournaments: PublicTournamentType[];
+  /** Shown instead of the cards when there are none (loading, empty or error message). */
+  children?: React.ReactNode;
+};
+
+/** Published tournaments, with a chip for each sport they include. */
+export function FeaturedEventsSection({ tournaments, children }: FeaturedEventsSectionProps) {
+  const [filter, setFilter] = useState<SportType | null>(null);
+  const sports = [...new Set(tournaments.flatMap((tournament) => tournament.sports))];
+  const shown = filter ? tournaments.filter((tournament) => tournament.sports.includes(filter)) : tournaments;
 
   return (
     <section id="tournaments" className="scroll-mt-20 border-b border-outline-variant bg-surface-container py-12">
       <div className="page-container flex flex-col gap-gutter-lg">
         <SectionHeading
-          title="Featured tournaments & auctions"
-          description="Explore active leagues, open registrations, and completed player auctions on Force Pulse."
+          title="Featured tournaments"
+          description="Being played now or coming up soon."
           action={
-            <div role="group" aria-label="Filter events by sport" className="flex flex-wrap items-center gap-gutter-sm">
-              {FILTERS.map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  aria-pressed={filter === f}
-                  onClick={() => setFilter(f)}
-                  className="chip"
-                >
-                  {f}
-                </button>
-              ))}
-            </div>
+            sports.length > 1 && (
+              <div role="group" aria-label="Filter tournaments by sport" className="flex flex-wrap items-center gap-gutter-sm">
+                {[null, ...sports].map((sport) => (
+                  <button
+                    key={sport ?? "all"}
+                    type="button"
+                    aria-pressed={filter === sport}
+                    onClick={() => setFilter(sport)}
+                    className="chip"
+                  >
+                    {sport ? SPORT_LABELS[sport] : "All sports"}
+                  </button>
+                ))}
+              </div>
+            )
           }
         />
 
-        <ul className="grid grid-cols-1 items-stretch gap-gutter-lg md:grid-cols-3" aria-live="polite">
-          {events.map((event) => (
-            <li key={event.title}>
-              <article className="flex h-full flex-col overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-card">
-                <header className="flex flex-col gap-gutter-xs border-b border-outline-variant bg-surface-variant p-gutter-lg">
-                  <div className="flex items-center justify-between gap-gutter-sm">
-                    <span className="badge bg-primary text-on-primary">{event.sport}</span>
-                    <span className={cn("badge", event.status.tone === "gold" ? "badge-gold" : "badge-success")}>
-                      {event.status.label}
-                    </span>
-                  </div>
-                  <h3 className="mt-1 type-title-lg text-on-surface">{event.title}</h3>
-                  <p className="type-body tabular-nums text-on-surface-variant">{event.meta}</p>
-                </header>
-                <p className="flex-1 p-gutter-lg type-body text-on-surface-variant">{event.description}</p>
-                <footer className="flex items-center justify-between gap-gutter-sm border-t border-outline-variant bg-surface-container-low px-gutter-lg py-gutter-md">
-                  <span className="type-mono text-primary">{event.stat}</span>
-                  <Button>{event.cta}</Button>
-                </footer>
-              </article>
-            </li>
-          ))}
-        </ul>
+        {tournaments.length > 0 && (
+          <Link href={ROUTES.tournaments} className="self-start type-label text-primary underline-offset-4 hover:underline">
+            See all tournaments
+          </Link>
+        )}
+        {tournaments.length > 0 ? (
+          <ul className="grid grid-cols-1 items-stretch gap-gutter-lg md:grid-cols-2 lg:grid-cols-3" aria-live="polite">
+            {shown.map((tournament) => (
+              <li key={tournament.id} className="grid">
+                <TournamentCard tournament={tournament} sports={tournament.sports} phase={tournament.phase} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="flex flex-col items-center gap-gutter-md rounded-xl border border-outline-variant bg-surface-container-lowest p-gutter-xl text-center">
+            {children}
+          </div>
+        )}
       </div>
     </section>
   );

@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Check, Medal, RotateCcw } from "lucide-react";
 import { updateSportsRoles } from "@/app/(root)/profile/actions";
 import { ProfileSectionCard } from "@/components/profile/ProfileSectionCard";
-import { RoleGroup, sportIcon } from "@/components/sportsRoles/RoleGroup";
+import { RoleGroup } from "@/components/sportsRoles/RoleGroup";
+import { sportIcon } from "@/lib/sportIcon";
 import { Button } from "@/components/ui/button";
 import { useSaveProfile } from "@/hooks/useSaveProfile";
 import { pickedRoleLabels, pickedToIds, toggleRole, type PickedSport } from "@/lib/sportsRolesTree";
@@ -60,7 +61,7 @@ export function SportsRolesEditor({ sports, saved }: SportsRolesEditorProps) {
       icon={Medal}
       description="Organisers use these to place you in the right tournaments and auction pools"
     >
-      <div className="flex flex-col gap-gutter-lg p-gutter-lg">
+      <div className="flex flex-col gap-gutter-lg">
         {/* Active sports summary (follows the picker live) */}
         <div className="flex flex-col gap-gutter-sm">
           <h3 className="type-eyebrow">Active sports &amp; roles on your profile</h3>
