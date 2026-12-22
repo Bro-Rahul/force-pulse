@@ -1,12 +1,12 @@
 import { Cast, Download, Feather, Gavel, Goal, ListOrdered, LucideIcon, Network, Share2, SlidersHorizontal, Swords, Trophy, UserCheck, Volleyball } from "lucide-react";
 import { ROUTES } from "./routes";
 
-/** Header links. Home and Teams are pages; the rest jump to a section of the home page (ids set in components/home). */
+/** Header links. Those with a hash jump to a section of the home page (ids set in components/home). */
 export const MAIN_NAV = [
   { label: "Home", href: ROUTES.home },
-  { label: "Tournaments", href: `${ROUTES.home}#tournaments` },
+  { label: "Tournaments", href: ROUTES.tournaments },
   { label: "Teams", href: ROUTES.teams.root },
-  { label: "Auctions", href: `${ROUTES.home}#services` },
+  { label: "Auctions", href: ROUTES.auctions.root },
   { label: "How it works", href: `${ROUTES.home}#how-it-works` },
   { label: "Sports", href: `${ROUTES.home}#sports` },
 ] as const;
@@ -81,55 +81,6 @@ export const SERVICES: { title: string; subtitle: string; description: string; i
 ];
 
 
-export type Sport = "Cricket" | "Football" | "Badminton";
-export type Filter = "All sports" | Sport;
-export type FeaturedEvent = {
-  title: string;
-  sport: Sport;
-  status: { label: string; tone: "gold" | "success" };
-  meta: string;
-  description: string;
-  stat: string;
-  cta: string;
-};
-
-export const FILTERS: Filter[] = ["All sports", "Cricket", "Football", "Badminton"];
-
-// Sample content from the Stitch design.
-export const FEATURED_EVENTS: FeaturedEvent[] = [
-  {
-    title: "Sanjeevni Cup Season 12",
-    sport: "Cricket",
-    status: { label: "Registration open", tone: "gold" },
-    meta: "Dec 20, 2026 · 6 Teams · Mumbai",
-    description:
-      "Community T20 league featuring a live player auction, 18 Lakh VC team purses, and full broadcast overlays.",
-    stat: "18L VC Purse",
-    cta: "View event",
-  },
-  {
-    title: "Metro 7v7 Corporate Shield",
-    sport: "Football",
-    status: { label: "Live brackets", tone: "success" },
-    meta: "Dec 14, 2026 · 12 Teams · Bengaluru",
-    description:
-      "Weekend 7-a-side turf championship with 3 group pools, automated quarterfinals, and live golden-boot standings.",
-    stat: "24 Matches",
-    cta: "View brackets",
-  },
-  {
-    title: "City Shuttle Open 2026",
-    sport: "Badminton",
-    status: { label: "Upcoming", tone: "gold" },
-    meta: "Dec 27, 2026 · 32 Players · Pune",
-    description:
-      "Men's & women's singles and mixed doubles knockout draw with court-by-court live match queue.",
-    stat: "4 Courts",
-    cta: "Register now",
-  },
-];
-
-
 export const STEPS: { title: string; description: string; icon: LucideIcon }[] = [
   {
     title: "Configure your sport",
@@ -159,8 +110,8 @@ export const FOOTER_COLUMNS = [
     title: "Explore",
     links: [
       { label: "Home", href: ROUTES.hash },
-      { label: "Browse tournaments", href: ROUTES.hash },
-      { label: "Player auctions", href: ROUTES.hash },
+      { label: "Browse tournaments", href: ROUTES.tournaments },
+      { label: "Player auctions", href: ROUTES.auctions.root },
       { label: "Supported sports", href: ROUTES.hash },
     ],
   },
@@ -168,7 +119,7 @@ export const FOOTER_COLUMNS = [
     title: "Organisers",
     links: [
       { label: "How it works", href: ROUTES.hash },
-      { label: "Organise a tournament", href: ROUTES.login },
+      { label: "Organise a tournament", href: ROUTES.organise },
       { label: "Sign in", href: ROUTES.login },
     ],
   },

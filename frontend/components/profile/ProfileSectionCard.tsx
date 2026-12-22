@@ -10,28 +10,33 @@ type ProfileSectionCardProps = {
   /** Shows the round pencil button; hidden while the section is being edited. */
   onEdit?: () => void;
   editLabel?: string;
+  /** Link or button on the right of the header. */
+  action?: React.ReactNode;
   children: React.ReactNode;
 };
 
-/** White profile card with a tinted header band (title + optional edit button), as in the Stitch profile screens. */
-export function ProfileSectionCard({ title, icon: Icon, description, onEdit, editLabel, children }: ProfileSectionCardProps) {
+/** White profile card: icon tile, title and an optional edit button or action above its content. */
+export function ProfileSectionCard({ title, icon: Icon, description, onEdit, editLabel, action, children }: ProfileSectionCardProps) {
   const headingId = useId();
 
   return (
     <section
       aria-labelledby={headingId}
-      className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-card"
+      className="flex flex-col gap-gutter-lg overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest p-gutter-lg shadow-card"
     >
-      <header className="flex items-center justify-between gap-gutter-sm border-b border-outline-variant bg-surface-variant px-gutter-lg py-gutter-md">
-        <div className="flex items-center gap-gutter-sm">
-          <Icon className="size-5 shrink-0 text-primary" aria-hidden />
-          <div>
+      <header className="flex items-center justify-between gap-gutter-sm">
+        <div className="flex min-w-0 items-center gap-gutter-sm">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-variant text-primary">
+            <Icon className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0">
             <h2 id={headingId} className="type-title-lg text-on-surface">
               {title}
             </h2>
             {description && <p className="text-label-sm text-on-surface-variant">{description}</p>}
           </div>
         </div>
+        {action}
         {onEdit && (
           <Button
             type="button"

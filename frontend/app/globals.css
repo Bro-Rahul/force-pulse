@@ -346,6 +346,17 @@
   transition-duration: 150ms;
   transition-timing-function: var(--ease-state-change);
 }
+
+/* SOLD / UNSOLD stamp on the auction overlay: lands, stays, and is gone after 3 seconds */
+@utility animate-auction-stamp {
+  animation: auction-stamp 3s var(--ease-surface-enter) both;
+}
+@keyframes auction-stamp {
+  0% { opacity: 0; transform: scale(2) rotate(-12deg); }
+  12% { opacity: 1; transform: scale(1) rotate(-6deg); }
+  88% { opacity: 1; transform: scale(1) rotate(-6deg); }
+  100% { opacity: 0; transform: scale(0.95) rotate(-6deg); }
+}
 
 /* ---------- Surfaces ---------- */
 
@@ -381,4 +392,12 @@
 }
 @utility badge-error {
   @apply bg-error-container text-on-error-container;
+}
+
+/* Team purses scrolling along the bottom of the auction's live layout */
+@utility animate-purse-ticker {
+  animation: purse-ticker 40s linear infinite;
+}
+@keyframes purse-ticker {
+  to { transform: translateX(-50%); }
 }

@@ -11,8 +11,8 @@ import com.force.pulse.teams.dto.TeamResponse;
 import com.force.pulse.teams.exception.TeamsNotFoundException;
 import com.force.pulse.teams.mapper.TeamMapper;
 import com.force.pulse.teams.model.Teams;
-import com.force.pulse.teams.model.TeamMembers;
-import com.force.pulse.users.model.Users;
+import com.force.pulse.teams.permission.TeamPermissions;
+import com.force.pulse.teams.repository.InvitedPlayerRepo;
 import com.force.pulse.teams.repository.TeamMembersRepo;
 import com.force.pulse.teams.repository.TeamsRepo;
 
@@ -26,6 +26,8 @@ public class TeamPlayerQueryService {
     private final TeamMapper teamMapper;
 
     private final TeamMembersRepo teamMembersRepo;
+    private final InvitedPlayerRepo invitedPlayerRepo;
+    private final TeamPermissions teamPermissions;
 
     @Transactional(readOnly = true)
     public ResponseEntity<List<TeamDetailsResponse>> listPlayerTeam(Long userId) {
@@ -38,11 +40,15 @@ public class TeamPlayerQueryService {
         Teams team = teamsRepo.findBySlug(teamSlug)
                 .orElseThrow(() -> new TeamsNotFoundException("Team Not Found"));
 
-        List<Users> players = teamMembersRepo.findByTeam_Id(team.getId())
-                .stream()
-                .map(TeamMembers::getPlayer)
-                .toList();
+        TeamResponse response = teamMapper.toTeamResponse(team, teamMembersRepo.findByTeam_Id(team.getId()));
+        boolean isOwner = teamPermissions.hasPermission(team);
+        if (isOwner)
+            response.setInviteToken(team.getInviteToken());
+        response.setInvitedPlayers(invitedPlayerRepo.findByTeam_IdOrderById(team.getId()).stream()
+                .map(player -> isOwner ? teamMapper.toInvitedPlayerDetail(player)
+                        : teamMapper.toPublicInvitedPlayerDetail(player))
+                .toList());
 
-        return ResponseEntity.ok(teamMapper.toTeamResponse(team, players));
+        return ResponseEntity.ok(response);
     }
 }

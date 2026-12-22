@@ -5,12 +5,14 @@ import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.force.pulse.tournamentAccess.model.TournamentPermission;
 import com.force.pulse.tournaments.dto.organizer.CreateNewTournamentRequest;
+import com.force.pulse.tournaments.dto.organizer.CreatedTournamentResponse;
+import com.force.pulse.tournaments.model.TournamentStatus;
+import com.force.pulse.tournamentCategory.repository.TournamentCategoryRepo;
 import com.force.pulse.tournaments.dto.organizer.TournamentBaseDetails;
 import com.force.pulse.tournaments.dto.organizer.TournamentPublicControlRequest;
 import com.force.pulse.tournaments.exception.FailToCreateTournamentException;
@@ -45,6 +47,7 @@ public class OrganizeTournamentCommandService {
     private final TournamentPermissionManager permissionManager;
     private final FileStorageService fileService;
     private final UsersRepo usersRepo;
+    private final TournamentCategoryRepo categoryRepo;
 
     /**
      * Sets the slug and saves the tournament. If another tournament already has
@@ -75,24 +78,26 @@ public class OrganizeTournamentCommandService {
     }
 
     @Transactional
-    public ResponseEntity<Void> createTournament(CreateNewTournamentRequest request, Long userId,
-            MultipartFile bannerImage) {
+    public ResponseEntity<CreatedTournamentResponse> createTournament(CreateNewTournamentRequest request, Long userId,
+            MultipartFile bannerImage, MultipartFile logoImage) {
         try {
             Users user = usersRepo.findById(userId).orElseThrow(() -> new UserNotFoundException("No Such User Exits "));
             String path = fileService.store(bannerImage, mediaPaths.tournamentBannerPath());
+            String logoPath = logoImage == null || logoImage.isEmpty() ? null
+                    : fileService.store(logoImage, mediaPaths.tournamentBannerPath());
             // A slug typed by the organizer is cleaned up too, because it is used in URLs
             boolean hasCustomSlug = request.getSlug() != null && !request.getSlug().isBlank();
             String slug = slugify.slugify(hasCustomSlug ? request.getSlug() : request.getName());
 
             Tournaments tournament = saveWithUniqueSlug(
-                    tournamentMapper.toEntity(request, user, path), slug);
+                    tournamentMapper.toEntity(request, user, path, logoPath), slug);
             providedFacilitiesCommandService.setTournamentFacilities(request.getFacilities(), tournament);
             accessControlService.createAccessControlForTournament(tournament, user);
 
-            return ResponseEntity.status(201).build();
+            return ResponseEntity.status(201).body(new CreatedTournamentResponse(tournament.getId()));
         } catch (IOException e) {
-            log.error("Failed to store tournament banner", e);
-            throw new FailToCreateTournamentException("Can't create the tournament unable to save image banner");
+            log.error("Failed to store tournament images", e);
+            throw new FailToCreateTournamentException("Can't create the tournament unable to save its images");
         }
     }
 
@@ -124,8 +129,30 @@ public class OrganizeTournamentCommandService {
     }
 
     @Transactional
+    public ResponseEntity<Void> updateTournamentLogo(String slug, MultipartFile logoImage) {
+        Tournaments tournament = tournamentRepo.findBySlug(slug)
+                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
+        if (!permissionManager.hasPermission(tournament, TournamentPermission.EDIT))
+            throw new AccessDeniedException("You don't have permission to edit this tournament");
+
+        String previousLogo = tournament.getLogo();
+        try {
+            tournament.setLogo(fileService.store(logoImage, mediaPaths.tournamentBannerPath()));
+        } catch (IOException e) {
+            log.error("Failed to store the logo for tournament {}", slug, e);
+            throw new IllegalArgumentException("Can't upload the logo right now");
+        }
+        try {
+            fileService.delete(previousLogo);
+        } catch (IOException | SecurityException e) {
+            log.warn("Could not delete old logo {} for tournament {}", previousLogo, slug, e);
+        }
+        return ResponseEntity.noContent().build();
+    }
+
     // The slug only changes when the name changes. The response has the current
     // slug, which the client must use for its next requests.
+    @Transactional
     public ResponseEntity<TournamentBaseDetails> updateTournamentBaseDetails(String slug,
             TournamentBaseDetails tournamentBaseDetails) {
         Tournaments tournaments = tournamentRepo.findBySlug(slug)
@@ -145,18 +172,53 @@ public class OrganizeTournamentCommandService {
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found ")));
     }
 
+    /** LIVE puts the tournament on the public list; DRAFT takes it off again. */
+    @Transactional
+    public ResponseEntity<Void> updateTournamentStatus(String slug, TournamentStatus status) {
+        tournamentRepo.save(changeStatus(slug, status));
+        return ResponseEntity.noContent().build();
+    }
+
     @Transactional
     public ResponseEntity<Void> updatePublicControl(String slug, TournamentPublicControlRequest request) {
-        Tournaments tournament = tournamentRepo.findBySlug(slug)
-                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
-        boolean hasPermission = permissionManager.hasPermission(tournament, TournamentPermission.TOURNAMENT_ADMIN);
-        if (!hasPermission)
-            throw new AccessDeniedException("Permission Deny only Tournament Admin can edit this");
-        tournament.setTournamentStatus(request.getStatus());
+        Tournaments tournament = changeStatus(slug, request.getStatus());
         tournament.setAcceptRegistrations(request.isAcceptRegistrations());
         tournamentRepo.save(tournament);
         return ResponseEntity.ok().build();
-
     }
 
+    private Tournaments changeStatus(String slug, TournamentStatus status) {
+        Tournaments tournament = tournamentRepo.findBySlug(slug)
+                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
+
+        if (!permissionManager.hasPermission(tournament, TournamentPermission.TOURNAMENT_ADMIN)) {
+            throw new AccessDeniedException("Only a tournament admin can publish or unpublish this tournament");
+        }
+        if (status == TournamentStatus.DELETED || tournament.getTournamentStatus() == TournamentStatus.DELETED) {
+            throw new IllegalArgumentException("A tournament can only be changed between draft and live");
+        }
+        // Teams register for a category, so nobody could enter a tournament without one.
+        if (status == TournamentStatus.LIVE && !categoryRepo.existsByTournament_Id(tournament.getId())) {
+            throw new IllegalArgumentException("Add at least one category before publishing");
+        }
+        tournament.setTournamentStatus(status);
+        return tournament;
+    }
+
+    @Transactional
+    public ResponseEntity<Void> deleteTournament(String slug) {
+        Tournaments tournament = tournamentRepo.findBySlug(slug)
+                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
+
+        if (!permissionManager.hasPermission(tournament, TournamentPermission.TOURNAMENT_ADMIN)) {
+            throw new AccessDeniedException("Only a tournament admin can delete this tournament");
+        }
+        if (tournament.getTournamentStatus() != TournamentStatus.DELETED) {
+            tournament.setTournamentStatus(TournamentStatus.DELETED);
+            // Slugs are unique, so free this one for a new tournament with the same name.
+            tournament.setSlug("deleted-" + tournament.getId());
+            tournamentRepo.save(tournament);
+        }
+        return ResponseEntity.noContent().build();
+    }
 }

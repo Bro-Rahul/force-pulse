@@ -16,6 +16,6 @@ public interface TeamMembersRepo extends JpaRepository<TeamMembers, Long> {
 
     long deleteByTeam_IdAndPlayer_Id(Long teamId, Long userId);
 
-    @EntityGraph(attributePaths = "player")
+    @EntityGraph(attributePaths = { "player", "role" })
     List<TeamMembers> findByTeam_Id(Long teamId);
 }

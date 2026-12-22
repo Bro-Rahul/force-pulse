@@ -43,6 +43,14 @@ public class Tournaments {
 
     private String banner;
 
+    private String logo;
+
+    /** Who teams contact. Filled in from the organiser's account, but they can change it. */
+    private String organiserName;
+
+    /** Ten digits, without the country code. */
+    private String organiserPhone;
+
     @Column(columnDefinition = "text")
     private String description;
 

@@ -8,6 +8,8 @@ import org.mapstruct.Mapping;
 import com.force.pulse.teams.dto.CreateNewTeamRequest;
 import com.force.pulse.teams.dto.TeamResponse;
 import com.force.pulse.teams.model.Teams;
+import com.force.pulse.teams.model.InvitedPlayer;
+import com.force.pulse.teams.model.TeamMembers;
 import com.force.pulse.users.model.Users;
 
 @Mapper(componentModel = "spring")
@@ -31,8 +33,25 @@ public interface TeamMapper {
     @Mapping(target = "adminId", source = "team.teamAdmin.id")
     @Mapping(target = "teamPlayers", source = "players")
     @Mapping(target = "teamId", source = "team.id")
-    public TeamResponse toTeamResponse(Teams team, List<Users> players);
+    @Mapping(target = "sport", source = "team.sport")
+    @Mapping(target = "inviteToken", ignore = true)
+    @Mapping(target = "invitedPlayers", ignore = true)
+    public TeamResponse toTeamResponse(Teams team, List<TeamMembers> players);
 
-    @Mapping(target = "avatar", source = "avatarUrl")
-    public TeamResponse.PlayerDetail toPlayerDetail(Users player);
+    @Mapping(target = "id", source = "player.id")
+    @Mapping(target = "username", source = "player.username")
+    @Mapping(target = "avatar", source = "player.avatarUrl")
+    @Mapping(target = "roleId", source = "role.id")
+    @Mapping(target = "roleName", source = "role.name")
+    public TeamResponse.PlayerDetail toPlayerDetail(TeamMembers member);
+
+    @Mapping(target = "roleId", source = "role.id")
+    @Mapping(target = "roleName", source = "role.name")
+    public TeamResponse.InvitedPlayerDetail toInvitedPlayerDetail(InvitedPlayer player);
+
+    @Mapping(target = "roleId", source = "role.id")
+    @Mapping(target = "roleName", source = "role.name")
+    @Mapping(target = "phoneNumber", ignore = true)
+    @Mapping(target = "inviteToken", ignore = true)
+    public TeamResponse.InvitedPlayerDetail toPublicInvitedPlayerDetail(InvitedPlayer player);
 }

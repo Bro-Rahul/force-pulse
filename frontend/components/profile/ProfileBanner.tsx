@@ -1,76 +1,69 @@
-import { Mail, Phone } from "lucide-react";
-import { getMyProfile, requireSessionUser } from "@/app/(root)/profile/data";
+import { MapPin } from "lucide-react";
+import { getMyProfile, getMySportsRoles, getSportsTree, requireSessionUser } from "@/app/(root)/profile/data";
+import { getMyTeams, getMyTournaments } from "@/app/(root)/teams/data";
+import { CoverCard, CoverStats } from "@/components/common/CoverCard";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { placeOf } from "@/lib/profile";
+import { pickedFromIds } from "@/lib/sportsRolesTree";
 
-const AVATAR = "size-20 border-2 border-secondary-container sm:size-24";
+const AVATAR = "size-24 border-4 border-surface-container-lowest shadow-card sm:size-28";
 
-/** Forest-green profile header (Stitch "Player Profile Header Banner"). Reads the session, so render inside <Suspense>. */
+/** Player card: photo, name, place, and counts of sports, teams and tournaments. Render inside <Suspense>. */
 export async function ProfileBanner() {
-  const [user, profile] = await Promise.all([requireSessionUser(), getMyProfile()]);
+  const [user, profile, sports, mine, teams, tournaments] = await Promise.all([
+    requireSessionUser(),
+    getMyProfile(),
+    getSportsTree(),
+    getMySportsRoles(),
+    getMyTeams(),
+    getMyTournaments(),
+  ]);
   const account = profile.accountDetails;
-  const location = profile.locationDetail;
   const name = account?.username || user.username || user.email;
   const role = account?.userRole ?? user.userRole;
-  const place = [location?.city, location?.state].filter(Boolean).join(", ");
-  const email = account?.email || user.email;
-  const phone = account?.phoneNumber;
+  const place = placeOf(profile);
+  const stats = [
+    { label: "Sports", value: pickedFromIds((mine ?? []).map((row) => row.id), sports).length },
+    { label: "Teams", value: teams.length },
+    { label: "Tournaments", value: tournaments.length },
+  ];
 
   return (
-    <section aria-label="Player profile" className="border-b border-primary-container bg-primary text-on-primary">
-      <div className="page-container flex flex-col justify-between gap-gutter-lg py-gutter-xl md:flex-row md:items-center">
-        <div className="flex min-w-0 items-center gap-gutter-md sm:gap-gutter-lg">
-          <UserAvatar name={name} src={user.avatarUrl} size="lg" className={AVATAR} />
-          <div className="flex min-w-0 flex-col gap-gutter-xs">
-            <div className="flex flex-wrap items-center gap-gutter-sm">
-              <h1 className="type-headline-lg break-words text-on-primary">{name}</h1>
-              {role && <span className="badge badge-gold">{role}</span>}
-            </div>
-            {place && <p className="type-body text-on-primary/80">{place}</p>}
+    <CoverCard>
+      <div className="flex min-w-0 flex-col items-center gap-gutter-md text-center sm:flex-row sm:text-left">
+        <UserAvatar name={name} src={user.avatarUrl} className={AVATAR} />
+        <div className="flex min-w-0 flex-col items-center gap-gutter-xs sm:items-start">
+          <h1 className="type-headline-lg wrap-break-word text-on-surface">{name}</h1>
+          <div className="flex flex-wrap items-center justify-center gap-gutter-sm">
+            {role && <span className="badge badge-gold capitalize">{role.toLowerCase()}</span>}
+            {place && (
+              <span className="flex items-center gap-gutter-xs type-body text-on-surface-variant">
+                <MapPin className="size-4 shrink-0" aria-hidden />
+                {place}
+              </span>
+            )}
           </div>
         </div>
-
-        <dl className="flex flex-wrap items-center gap-x-gutter-lg gap-y-gutter-sm rounded-xl border border-inverse-primary/25 bg-primary-container px-gutter-lg py-gutter-md text-on-primary-container">
-          <div className="flex min-w-0 flex-col">
-            <dt className="flex items-center gap-1 text-label-sm text-on-primary-container/80">
-              <Mail className="size-3.5" aria-hidden />
-              Email
-            </dt>
-            <dd className="truncate type-mono">{email}</dd>
-          </div>
-          <div className="hidden h-8 w-px bg-inverse-primary/25 sm:block" aria-hidden />
-          <div className="flex flex-col">
-            <dt className="flex items-center gap-1 text-label-sm text-on-primary-container/80">
-              <Phone className="size-3.5" aria-hidden />
-              Phone
-            </dt>
-            <dd className="type-mono">{phone || "Not added"}</dd>
-          </div>
-        </dl>
       </div>
-    </section>
+      <CoverStats stats={stats} />
+    </CoverCard>
   );
 }
 
 export function ProfileBannerSkeleton() {
   return (
-    <section
-      role="status"
-      aria-busy="true"
-      aria-label="Loading profile"
-      className="border-b border-primary-container bg-primary text-on-primary"
-    >
-      <span className="sr-only">Loading your profile…</span>
-      <div className="page-container flex flex-col justify-between gap-gutter-lg py-gutter-xl md:flex-row md:items-center">
-        <div className="flex items-center gap-gutter-md sm:gap-gutter-lg">
-          <Skeleton className="size-20 shrink-0 rounded-full bg-primary-container motion-reduce:animate-none sm:size-24" />
-          <div className="flex flex-col gap-gutter-sm">
-            <Skeleton className="h-9 w-56 max-w-[50vw] bg-primary-container motion-reduce:animate-none" />
-            <Skeleton className="h-5 w-40 bg-primary-container motion-reduce:animate-none" />
+    <div role="status" aria-busy="true" aria-label="Loading profile">
+      <CoverCard>
+        <div className="flex flex-col items-center gap-gutter-md sm:flex-row">
+          <Skeleton className="size-24 shrink-0 rounded-full motion-reduce:animate-none sm:size-28" />
+          <div className="flex flex-col items-center gap-gutter-sm sm:items-start">
+            <Skeleton className="h-9 w-56 max-w-[60vw] motion-reduce:animate-none" />
+            <Skeleton className="h-5 w-40 motion-reduce:animate-none" />
           </div>
         </div>
-        <Skeleton className="h-18 w-full rounded-xl bg-primary-container motion-reduce:animate-none md:w-80" />
-      </div>
-    </section>
+        <Skeleton className="h-20 w-full rounded-xl motion-reduce:animate-none md:w-72" />
+      </CoverCard>
+    </div>
   );
 }

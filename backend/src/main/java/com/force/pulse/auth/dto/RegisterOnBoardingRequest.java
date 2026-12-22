@@ -34,7 +34,7 @@ public class RegisterOnBoardingRequest {
         @IsMinorAge
         private LocalDate dateOfBirth;
 
-        @NotBlank
+        @NotNull
         private UserGender gender;
 
     }

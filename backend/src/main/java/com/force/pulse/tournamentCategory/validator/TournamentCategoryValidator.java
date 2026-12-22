@@ -20,6 +20,11 @@ public class TournamentCategoryValidator {
                 break;
             case CRICKET:
                 cricketValidator.validate(details);
+                break;
+            case BADMINTON:
+            case PICKLEBALL:
+                // No sport-specific fields yet.
+                break;
             default:
                 throw new IllegalArgumentException("Validator is not added for this sports ");
         }

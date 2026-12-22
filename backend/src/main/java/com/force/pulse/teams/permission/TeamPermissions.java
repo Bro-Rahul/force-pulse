@@ -12,9 +12,10 @@ public class TeamPermissions {
 
     public boolean hasPermission(Teams team) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        CustomUserDetails customUserDetails = (CustomUserDetails) authentication.getPrincipal();
+        if (authentication == null || !(authentication.getPrincipal() instanceof CustomUserDetails user))
+            return false;
 
-        return customUserDetails != null && team.getTeamAdmin().getId().equals(customUserDetails.getUserId());
+        return team.getTeamAdmin() != null && team.getTeamAdmin().getId().equals(user.getUserId());
 
     }
 

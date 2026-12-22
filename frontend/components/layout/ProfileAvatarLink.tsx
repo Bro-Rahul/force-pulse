@@ -12,7 +12,7 @@ export function ProfileAvatarLink({ name, avatarUrl, className }: { name: string
 
   return (
     <Link
-      href={ROUTES.profile.personalDetail}
+      href={ROUTES.profile.root}
       aria-label="Your profile"
       aria-current={isActiveLink(ROUTES.profile.root, pathname) ? "page" : undefined}
       className="shrink-0 rounded-full ring-offset-2 ring-offset-surface-container-lowest transition-state hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[current=page]:ring-2 aria-[current=page]:ring-primary"

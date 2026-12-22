@@ -1,5 +1,8 @@
 package com.force.pulse.tournamentTeam.model;
 
+import com.force.pulse.sportsRoles.model.SportsRoles;
+import com.force.pulse.teams.model.InvitedPlayer;
+import com.force.pulse.teams.service.PhoneNumbers;
 import com.force.pulse.users.model.Users;
 
 import jakarta.persistence.Entity;
@@ -33,6 +36,25 @@ public class TournamentTeamMember {
     private TournamentTeams tournamentTeam;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "player_id", nullable = false)
+    @JoinColumn(name = "player_id")
     private Users player;
+
+    /** Set instead of player for someone the owner added who has no account. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "invited_player_id")
+    private InvitedPlayer invitedPlayer;
+
+    /** The role this player takes in this tournament. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "role_id")
+    private SportsRoles role;
+
+    public String playerName() {
+        return player != null ? player.getUsername() : invitedPlayer.getName();
+    }
+
+    /** Ten digits, or null when the player has given no number. */
+    public String playerPhone() {
+        return PhoneNumbers.lastTenDigits(player != null ? player.getPhoneNumber() : invitedPlayer.getPhoneNumber());
+    }
 }

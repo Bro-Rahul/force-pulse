@@ -22,7 +22,7 @@ public class PlayerRegisterationRequest {
     @NotBlank
     private String username;
 
-    @NotBlank
+    @NotNull
     private UserGender gender;
 
     @NotNull

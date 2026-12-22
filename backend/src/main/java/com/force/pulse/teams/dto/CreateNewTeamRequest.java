@@ -1,5 +1,7 @@
 package com.force.pulse.teams.dto;
 
+import com.force.pulse.tournamentCategory.model.AvailableSports;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -15,11 +17,10 @@ public class CreateNewTeamRequest {
     @NotNull
     private String name;
 
-    @NotBlank
     @NotNull
+    private AvailableSports sport;
+
     private String teamBio;
 
-    @NotNull
-    @NotBlank
     private String address;
 }

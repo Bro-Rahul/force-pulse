@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.force.pulse.teams.dto.CreateNewTeamRequest;
+import com.force.pulse.teams.dto.TeamSlugResponse;
 import com.force.pulse.teams.service.TeamCommandService;
 
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,14 +29,14 @@ public class TeamCommandController {
     private final TeamCommandService service;
 
     @PostMapping
-    public ResponseEntity<Void> createNewTeam(@Valid @RequestPart("teamRequest") CreateNewTeamRequest teamRequest,
+    public ResponseEntity<TeamSlugResponse> createNewTeam(@Valid @RequestPart("teamRequest") CreateNewTeamRequest teamRequest,
             @RequestPart(required = false) MultipartFile teamBanner) {
 
         return service.createNewTeam(teamRequest, teamBanner);
     }
 
     @PatchMapping("/{teamId}/team-detail")
-    public ResponseEntity<Void> updateTeamDetails(
+    public ResponseEntity<TeamSlugResponse> updateTeamDetails(
             @PathVariable Long teamId,
             @Valid @RequestBody CreateNewTeamRequest updateRequest) {
         return service.updateTeamName(teamId, updateRequest);

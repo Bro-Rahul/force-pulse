@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.force.pulse.teams.dto.CreateNewTeamRequest;
+import com.force.pulse.teams.dto.TeamSlugResponse;
 import com.force.pulse.teams.exception.TeamAlreadyExistsException;
 import com.force.pulse.teams.exception.TeamsNotFoundException;
 import com.force.pulse.users.exception.UserNotFoundException;
@@ -70,8 +71,13 @@ public class TeamCommandService {
         return teamsRepo.save(team);
     }
 
+    /** Home ground and bio are optional, but their columns are NOT NULL. */
+    private static String textOrEmpty(String value) {
+        return value == null ? "" : value.trim();
+    }
+
     @Transactional
-    public ResponseEntity<Void> createNewTeam(CreateNewTeamRequest teamRequest, MultipartFile teamBanner) {
+    public ResponseEntity<TeamSlugResponse> createNewTeam(CreateNewTeamRequest teamRequest, MultipartFile teamBanner) {
         boolean teamNameTaken = teamsRepo.existsByName(teamRequest.getName());
         if (teamNameTaken)
             throw new TeamAlreadyExistsException("Team name is already taken ");
@@ -80,6 +86,8 @@ public class TeamCommandService {
         Users user = usersRepo.findById(authentication.getUserId())
                 .orElseThrow(() -> new UserNotFoundException("User Not Found for team Admin "));
         Teams team = teamMapper.toEntity(teamRequest, user);
+        team.setAddress(textOrEmpty(teamRequest.getAddress()));
+        team.setTeamBio(textOrEmpty(teamRequest.getTeamBio()));
 
         if (teamBanner != null && !teamBanner.isEmpty()) {
             try {
@@ -92,12 +100,12 @@ public class TeamCommandService {
 
         Teams savedTeam = saveWithUniqueSlug(team, teamRequest.getName());
         // The admin is also a member, so the team shows up in their GET /teams list.
-        teamMembersRepo.save(new TeamMembers(null, user, savedTeam));
-        return ResponseEntity.status(201).build();
+        teamMembersRepo.save(new TeamMembers(null, user, savedTeam, null));
+        return ResponseEntity.status(201).body(new TeamSlugResponse(savedTeam.getSlug()));
     }
 
     @Transactional
-    public ResponseEntity<Void> updateTeamName(Long teamId, CreateNewTeamRequest updateRequest) {
+    public ResponseEntity<TeamSlugResponse> updateTeamName(Long teamId, CreateNewTeamRequest updateRequest) {
         Teams team = teamsRepo.findById(teamId).orElseThrow(() -> new TeamsNotFoundException("Team Not Found"));
         boolean hasPermission = teamPermissions.hasPermission(team);
         if (!hasPermission)
@@ -109,12 +117,15 @@ public class TeamCommandService {
         if (nameChanged && teamsRepo.existsByName(updateRequest.getName()))
             throw new TeamAlreadyExistsException("Team name is already taken Can't rename it");
 
+        // Roles and tournament entries belong to the sport, so it can be set once but not changed.
+        if (team.getSport() != null && team.getSport() != updateRequest.getSport())
+            throw new IllegalArgumentException("A team's sport can't be changed. Create another team instead.");
+        team.setSport(updateRequest.getSport());
         team.setName(updateRequest.getName());
-        team.setTeamBio(updateRequest.getTeamBio());
-        team.setAddress(updateRequest.getAddress());
-        saveWithUniqueSlug(team, updateRequest.getName());
-
-        return ResponseEntity.ok().build();
+        team.setTeamBio(textOrEmpty(updateRequest.getTeamBio()));
+        team.setAddress(textOrEmpty(updateRequest.getAddress()));
+        Teams savedTeam = saveWithUniqueSlug(team, updateRequest.getName());
+        return ResponseEntity.ok(new TeamSlugResponse(savedTeam.getSlug()));
 
     }
 

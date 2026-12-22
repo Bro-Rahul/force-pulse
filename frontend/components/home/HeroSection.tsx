@@ -28,7 +28,7 @@ export function HeroSection() {
 
           <div className="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
             <Link
-              href={ROUTES.login}
+              href={ROUTES.organise}
               className={cn(
                 buttonVariants({ variant: "secondary", size: "lg" }),
                 "focus-visible:ring-secondary-container/50",
@@ -38,7 +38,7 @@ export function HeroSection() {
               Organise a tournament
             </Link>
             <Link
-              href={"#"}
+              href={ROUTES.tournaments}
               className={cn(
                 buttonVariants({ size: "lg" }),
                 "border-inverse-primary/40 bg-primary-container text-on-primary hover:bg-surface-container-lowest hover:text-primary",

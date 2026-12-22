@@ -60,7 +60,7 @@ public class OrganizerTournamentCategoryCommandService {
             throw new AccessDeniedException("Permission Deny");
 
         validator.validateSportMatch(request.getSelectedSports(), request.getAdditionalDetails());
-        TournamentCategory category = categoryRepo.findById(categoryId).orElseThrow(
+        TournamentCategory category = categoryRepo.findByIdAndTournament_Id(categoryId, tournament.getId()).orElseThrow(
                 () -> new TournamentCategoryNotFoundException(
                         "No Such Tournament Category Found in this tournament"));
         tournamentCategoryMapper.updateTournamentCategoryDetails(request, category);
@@ -76,7 +76,11 @@ public class OrganizerTournamentCategoryCommandService {
         boolean hasPermission = permissions.hasPermission(tournament, TournamentPermission.EDIT);
         if (!hasPermission)
             throw new AccessDeniedException("Permission Deny");
-        tournamentCategoryRepo.deleteById(categoryId);
+        // Permission was checked for this tournament only, so the category must belong to it.
+        TournamentCategory category = categoryRepo.findByIdAndTournament_Id(categoryId, tournament.getId()).orElseThrow(
+                () -> new TournamentCategoryNotFoundException(
+                        "No Such Tournament Category Found in this tournament"));
+        tournamentCategoryRepo.delete(category);
         return ResponseEntity.ok().build();
     }
 

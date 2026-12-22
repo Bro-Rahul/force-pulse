@@ -2,7 +2,6 @@ package com.force.pulse.tournamentCategory.service;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
 import com.force.pulse.tournamentTeam.dto.TournamentTeamRegisterationRequest;
 import com.force.pulse.tournamentTeam.service.TournamentTeamCommandService;
@@ -17,12 +16,10 @@ public class GeneralTournamentCategoryCommandService {
 
     public ResponseEntity<Void> registerTeamForTournament(
             Long tournamentCategoryId,
-            TournamentTeamRegisterationRequest teamRegisterationRequest,
-            MultipartFile teamBaner) {
+            TournamentTeamRegisterationRequest teamRegisterationRequest) {
 
         return tournamentTeamCommandService.registerTeamForTournamentCategory(tournamentCategoryId,
-                teamRegisterationRequest,
-                teamBaner);
+                teamRegisterationRequest);
 
     }
 }

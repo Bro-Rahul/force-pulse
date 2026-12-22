@@ -7,8 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import com.force.pulse.tournaments.dto.organizer.TournamentBaseDetails;
 import com.force.pulse.tournaments.dto.organizer.TournamentDetailsResponse;
+import com.force.pulse.tournaments.dto.organizer.TournamentBaseDetails;
 import com.force.pulse.tournaments.dto.organizer.TournamentPublicControlResponse;
 import com.force.pulse.tournaments.model.Tournaments;
 
@@ -31,11 +31,13 @@ public interface TournamentRepo extends JpaRepository<Tournaments, Long> {
                 t.city,
                 t.venue,
                 t.gameRules,
-                t.termsAndConditions
+                t.termsAndConditions,
+                t.organiserName,
+                t.organiserPhone
             )
             FROM Tournaments t
             WHERE t.slug = :slug
-                """)
+            """)
     Optional<TournamentBaseDetails> findTournamentBaseDetailBySlug(@Param("slug") String slug);
 
     // Public page: drafts and deleted tournaments are not returned
@@ -50,7 +52,9 @@ public interface TournamentRepo extends JpaRepository<Tournaments, Long> {
                 t.city,
                 t.venue,
                 t.gameRules,
-                t.termsAndConditions
+                t.termsAndConditions,
+                t.organiserName,
+                t.organiserPhone
             )
             FROM Tournaments t
             WHERE t.slug = :slug
@@ -60,6 +64,7 @@ public interface TournamentRepo extends JpaRepository<Tournaments, Long> {
 
     @Query("""
             SELECT new com.force.pulse.tournaments.dto.organizer.TournamentDetailsResponse(
+                t.id,
                 t.name,
                 t.description,
                 t.slug,
@@ -68,7 +73,10 @@ public interface TournamentRepo extends JpaRepository<Tournaments, Long> {
                 t.startDate,
                 t.endDate,
                 t.city,
-                t.venue
+                t.venue,
+                t.logo,
+                t.organiserName,
+                t.organiserPhone
             )
             FROM Tournaments t
             WHERE t.tournamentStatus = LIVE
@@ -77,6 +85,7 @@ public interface TournamentRepo extends JpaRepository<Tournaments, Long> {
 
     @Query("""
             SELECT new com.force.pulse.tournaments.dto.organizer.TournamentDetailsResponse(
+                t.id,
                 t.name,
                 t.description,
                 t.slug,
@@ -85,11 +94,15 @@ public interface TournamentRepo extends JpaRepository<Tournaments, Long> {
                 t.startDate,
                 t.endDate,
                 t.city,
-                t.venue
+                t.venue,
+                t.logo,
+                t.organiserName,
+                t.organiserPhone
             )
             FROM TournamentAccessControl ac
             JOIN ac.tournament t
-            WHERE ac.user.id = :userId
+            WHERE ac.user.id = :userId AND t.tournamentStatus <> DELETED
+            ORDER BY t.id DESC
             """)
     List<TournamentDetailsResponse> listAllTournamentsManagedByUser(
             @Param("userId") Long userId);

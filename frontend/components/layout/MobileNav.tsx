@@ -93,7 +93,7 @@ export function MobileNav({
         <div className="flex shrink-0 flex-col gap-gutter-sm border-t border-outline-variant bg-surface-container-low p-gutter-md pb-[max(--spacing(4),env(safe-area-inset-bottom))]">
           {account && (
             <Link
-              href={ROUTES.profile.personalDetail}
+              href={ROUTES.profile.root}
               onClick={close}
               aria-label={`Your profile: ${account.name}`}
               aria-current={isActiveLink(ROUTES.profile.root, pathname) ? "page" : undefined}
@@ -107,7 +107,7 @@ export function MobileNav({
             </Link>
           )}
           <Link
-            href={ROUTES.login}
+            href={ROUTES.organise}
             onClick={close}
             className={cn(buttonVariants({ size: "lg" }), "w-full")}
           >
