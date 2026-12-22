@@ -3,8 +3,8 @@ import { HeroSection } from "@/components/home/HeroSection";
 import { HowItWorksSection } from "@/components/home/HowItWorksSection";
 import { ServicesSection } from "@/components/home/ServicesSection";
 import { SportsSection } from "@/components/home/SportsSection";
+export default async function HomePage() {
 
-export default function HomePage() {
   return (
     <>
       <HeroSection />

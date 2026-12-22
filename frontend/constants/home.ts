@@ -1,10 +1,11 @@
 import { Cast, Download, Feather, Gavel, Goal, ListOrdered, LucideIcon, Network, Share2, SlidersHorizontal, Swords, Trophy, UserCheck, Volleyball } from "lucide-react";
 import { ROUTES } from "./routes";
 
-/** Header links. Everything but Home jumps to a section of the home page (ids set in components/home). */
+/** Header links. Home and Teams are pages; the rest jump to a section of the home page (ids set in components/home). */
 export const MAIN_NAV = [
   { label: "Home", href: ROUTES.home },
   { label: "Tournaments", href: `${ROUTES.home}#tournaments` },
+  { label: "Teams", href: ROUTES.teams.root },
   { label: "Auctions", href: `${ROUTES.home}#services` },
   { label: "How it works", href: `${ROUTES.home}#how-it-works` },
   { label: "Sports", href: `${ROUTES.home}#sports` },

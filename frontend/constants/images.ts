@@ -2,6 +2,9 @@ import logoImage from "@/public/images/force-pulse-logo.png"
 import auctionScreenImage from "@/public/images/auction-screen.jpg"
 import heroScreenImage from "@/public/images/hero-stadium.jpg"
 import avatarPlaceholderImage from "@/public/images/avatar-placeholder.jpg"
+import mumbaiStrikersBanner from "@/public/images/teams/mumbai-strikers.jpg"
+import powaiDynamosBanner from "@/public/images/teams/powai-dynamos.jpg"
+import worliAcesBanner from "@/public/images/teams/worli-aces.jpg"
 
 
 export const images = {
@@ -20,5 +23,10 @@ export const images = {
     avatarPlaceholderImage: {
         src: avatarPlaceholderImage,
         alt: "Google account avatar"
-    }
+    },
+    teamBanners: {
+        mumbaiStrikers: mumbaiStrikersBanner,
+        powaiDynamos: powaiDynamosBanner,
+        worliAces: worliAcesBanner,
+    },
 }

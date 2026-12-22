@@ -127,8 +127,6 @@ function LocationCard({ profile }: { profile: UserProfileType }) {
     if (ok) setEditing(false);
   };
 
-  console.log(profile);
-
   return (
     <ProfileSectionCard
       title="Location"

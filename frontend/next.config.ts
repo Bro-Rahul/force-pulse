@@ -6,6 +6,11 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.*.*"],
   experimental: {
     agentFeedback: true,
+    // Create team sends its banner through a Server Action (default limit 1 MB). The banner itself is capped
+    // at 1 MB in the form, matching Spring's default multipart limit; this leaves room for the other fields.
+    serverActions: {
+      bodySizeLimit: "2mb",
+    },
   },
   cacheComponents: true,
   partialPrefetching: true,

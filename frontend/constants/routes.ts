@@ -11,5 +11,9 @@ export const ROUTES = {
     personalDetail: "/profile/personal-detail",
     sportsRoles: "/profile/sports-roles",
   },
+  teams: {
+    root: "/teams",
+    detail: (teamSlug: string) => `/teams/${teamSlug}`,
+  },
   hash: "#"
 } as const;
