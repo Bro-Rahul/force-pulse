@@ -7,6 +7,7 @@ import { BANNER_TYPES, MAX_BANNER_BYTES, SPORT_LABELS } from "@/constants/tourna
 import { isBackendTokenExpired } from "@/lib/backendToken";
 import { ApiError } from "@/repository/apiErrors";
 import {
+  addMember,
   createTeam,
   deleteTeam,
   enterTournament,
@@ -18,6 +19,7 @@ import {
   resetInviteLink,
   setInvitedPlayerRole,
   setMemberRole,
+  transferTeam,
   updateTeam,
   updateTeamLogo,
   withdrawEntry,
@@ -178,3 +180,15 @@ export async function joinTeamAction(inviteToken: string): Promise<TeamSlugResul
   const result = await call((token) => joinTeam(inviteToken, token));
   return result.ok ? { ok: true, slug: result.data.slug } : result;
 }
+
+/** Adds someone who already has an account to the team. */
+export async function addMemberAction(teamId: number, formData: FormData): Promise<TeamActionResult> {
+  const email = String(formData.get("email") ?? "").trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return invalid({ email: "Enter a valid email address" });
+  const result = await change((token) => addMember(teamId, email, token));
+  if (result.ok || (result.code !== "USER_NOT_FOUND" && result.code !== "TEAM_PLAYER_ALREADY_IN_TEAM")) return result;
+  return { ...result, errors: { email: result.message } };
+}
+
+export const transferTeamAction = async (teamId: number, newAdminId: number) =>
+  change((token) => transferTeam(teamId, newAdminId, token));

@@ -17,6 +17,8 @@ export const ROUTES = {
     join: (inviteToken: string) => `/teams/join/${inviteToken}`,
   },
   tournaments: "/tournaments",
+  tournamentDetail: (tournamentSlug: string) => `/tournaments/${tournamentSlug}`,
+  tournamentRegister: (tournamentSlug: string, categorySlug: string) => `/tournaments/${tournamentSlug}/${categorySlug}`,
   auctions: {
     root: "/auctions",
     detail: (auctionId: number) => `/auctions/${auctionId}`,
@@ -28,5 +30,6 @@ export const ROUTES = {
   },
   organise: "/organise",
   organiseDetail: (tournamentId: number) => `/organise/${tournamentId}`,
+  adminSportsRoles: "/admin/sports-roles",
   hash: "#"
 } as const;

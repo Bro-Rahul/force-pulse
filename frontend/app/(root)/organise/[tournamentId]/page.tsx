@@ -3,7 +3,15 @@ import { Suspense } from "react";
 import { ManageTournament } from "@/components/tournaments/ManageTournament";
 import { SPORT_LABELS } from "@/constants/tournaments";
 import type { SportType } from "@/types/tournaments/TournamentApiTypes";
-import { getEditableDetails, getManagedTournament, getTournamentCategories, getTournamentEntries } from "../data";
+import { requireSessionUser } from "../../profile/data";
+import {
+  getAcceptsRegistrations,
+  getEditableDetails,
+  getManagedTournament,
+  getTournamentCategories,
+  getTournamentEntries,
+  getTournamentManagers,
+} from "../data";
 
 export const metadata: Metadata = {
   title: "Manage tournament · Force Pulse",
@@ -20,10 +28,13 @@ const SPORTS = Object.keys(SPORT_LABELS) as SportType[];
 async function Manage({ params, searchParams }: PageProps<"/organise/[tournamentId]">) {
   const { game } = await searchParams;
   const tournament = await getManagedTournament((await params).tournamentId);
-  const [categories, details, entries] = await Promise.all([
+  const [categories, details, entries, managers, acceptsRegistrations, user] = await Promise.all([
     getTournamentCategories(tournament.slug),
     getEditableDetails(tournament.slug),
     getTournamentEntries(tournament.slug),
+    getTournamentManagers(tournament.slug),
+    getAcceptsRegistrations(tournament.slug),
+    requireSessionUser(),
   ]);
   return (
     <ManageTournament
@@ -31,6 +42,9 @@ async function Manage({ params, searchParams }: PageProps<"/organise/[tournament
       categories={categories}
       details={details}
       entries={entries}
+      managers={managers}
+      acceptsRegistrations={acceptsRegistrations}
+      currentUserId={user.id}
       defaultSport={SPORTS.find((sport) => sport === game)}
     />
   );

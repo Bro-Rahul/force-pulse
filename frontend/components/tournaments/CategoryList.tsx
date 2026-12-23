@@ -1,25 +1,27 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { deleteCategoryAction } from "@/app/(root)/organise/actions";
 import { Button } from "@/components/ui/button";
 import { AGE_LABELS, FORMAT_LABELS, GENDER_LABELS, SPORT_LABELS } from "@/constants/tournaments";
 import type { TournamentCategoryType } from "@/types/tournaments/TournamentApiTypes";
+import { CategoryForm } from "./CategoryForm";
 
-/** "20 overs · T20", "11v11 · 90 minutes", or nothing for sports without extra fields. */
-function sportDetails({ additionalDetails }: TournamentCategoryType): string {
+/** "T20 · 20 overs", "11v11 · 90 minutes", or nothing for sports without extra fields. */
+export function sportDetails({ additionalDetails }: TournamentCategoryType): string {
   const sport = additionalDetails?.sport;
   if (!sport) return "";
   if ("overs" in sport) return `${sport.cricketFormate} · ${sport.overs} overs`;
   return `${sport.teamVariation} · ${sport.matchDuration} minutes`;
 }
 
-type CategoryListProps = { slug: string; categories: TournamentCategoryType[] };
+type CategoryListProps = { slug: string; categories: TournamentCategoryType[]; canEdit: boolean };
 
 /** The tournament's categories. Removing one asks for a second click, since its team entries go with it. */
-export function CategoryList({ slug, categories }: CategoryListProps) {
+export function CategoryList({ slug, categories, canEdit }: CategoryListProps) {
+  const [editing, setEditing] = useState<number | null>(null);
   const [confirming, setConfirming] = useState<number | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -49,6 +51,14 @@ export function CategoryList({ slug, categories }: CategoryListProps) {
       {categories.map((category) => {
         const details = sportDetails(category);
         const title = [SPORT_LABELS[category.selectedSports], category.divisionName].filter(Boolean).join(" · ");
+        if (editing === category.id) {
+          return (
+            <li key={category.id}>
+              <h3 className="px-gutter-lg pt-gutter-lg type-title-md wrap-break-word text-on-surface">Edit {title}</h3>
+              <CategoryForm slug={slug} category={category} onClose={() => setEditing(null)} />
+            </li>
+          );
+        }
         return (
           <li
             key={category.id}
@@ -71,7 +81,7 @@ export function CategoryList({ slug, categories }: CategoryListProps) {
                 substitutes
               </p>
             </div>
-            {confirming === category.id ? (
+            {!canEdit ? null : confirming === category.id ? (
               <div className="flex shrink-0 flex-wrap items-center gap-gutter-sm">
                 <span className="text-label-sm text-on-surface-variant">Removes its team entries too.</span>
                 <Button type="button" variant="outline" disabled={pending} onClick={() => setConfirming(null)}>
@@ -82,17 +92,28 @@ export function CategoryList({ slug, categories }: CategoryListProps) {
                 </Button>
               </div>
             ) : (
-              <Button
-                type="button"
-                variant="ghost"
-                className="shrink-0 self-start sm:self-auto"
-                aria-label={`Remove ${title}`}
-                disabled={pending}
-                onClick={() => setConfirming(category.id)}
-              >
-                <Trash2 aria-hidden />
-                Remove
-              </Button>
+              <div className="flex shrink-0 gap-gutter-xs">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  aria-label={`Edit ${title}`}
+                  disabled={pending}
+                  onClick={() => setEditing(category.id)}
+                >
+                  <Pencil aria-hidden />
+                  Edit
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  aria-label={`Remove ${title}`}
+                  disabled={pending}
+                  onClick={() => setConfirming(category.id)}
+                >
+                  <Trash2 aria-hidden />
+                  Remove
+                </Button>
+              </div>
             )}
           </li>
         );

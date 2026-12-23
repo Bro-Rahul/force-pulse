@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, CirclePlus, ListChecks, Pencil, Trash2, Users } from "lucide-react";
+import { ArrowLeft, CirclePlus, ListChecks, Pencil, ShieldCheck, Trash2, Users } from "lucide-react";
 import { CountBadge, TeamSectionCard } from "@/components/teams/TeamSectionCard";
 import { TeamLogo } from "@/components/teams/TeamVisuals";
 import { ROUTES } from "@/constants/routes";
@@ -9,14 +9,17 @@ import type {
   SportType,
   TournamentCategoryType,
   TournamentDetailsType,
+  TournamentManagerType,
   TournamentSummaryType,
 } from "@/types/tournaments/TournamentApiTypes";
 import { CategoryList } from "./CategoryList";
-import { CreateCategoryForm } from "./CreateCategoryForm";
+import { CategoryForm } from "./CategoryForm";
 import { DeleteTournament } from "./DeleteTournament";
 import { EditTournamentForm } from "./EditTournamentForm";
 import { EnteredTeams } from "./EnteredTeams";
+import { ManageAccess } from "./ManageAccess";
 import { PublishControl } from "./PublishControl";
+import { RegistrationControl } from "./RegistrationControl";
 import { TournamentStatusBadge } from "./TournamentStatusBadge";
 
 type ManageTournamentProps = {
@@ -26,12 +29,28 @@ type ManageTournamentProps = {
   details: TournamentDetailsType | null;
   /** Null when this manager may not see the teams. */
   entries: TournamentEntryType[] | null;
+  /** Null when this manager isn't an admin. */
+  managers: TournamentManagerType[] | null;
+  currentUserId: number;
+  acceptsRegistrations: boolean;
   /** Already chosen in the "Add a category" form. */
   defaultSport?: SportType;
 };
 
-/** One tournament for its organiser: status and publish button, its categories, its details, and delete. */
-export function ManageTournament({ tournament, categories, details, entries, defaultSport }: ManageTournamentProps) {
+/** One tournament for its managers: its categories, teams and details. Admins also publish, manage access and delete. */
+export function ManageTournament({
+  tournament,
+  categories,
+  details,
+  entries,
+  managers,
+  currentUserId,
+  acceptsRegistrations,
+  defaultSport,
+}: ManageTournamentProps) {
+  // Only admins get the managers list, and only they may publish or delete.
+  const isAdmin = managers !== null;
+  const canEdit = details !== null;
   const place = [tournament.venue, tournament.city].filter(Boolean).join(", ");
 
   return (
@@ -69,11 +88,18 @@ export function ManageTournament({ tournament, categories, details, entries, def
               </a>
             )}
           </div>
-          <PublishControl
-            slug={tournament.slug}
-            status={tournament.tournamentStatus}
-            hasCategories={categories.length > 0}
-          />
+          {isAdmin && (
+            <div className="flex shrink-0 flex-col gap-gutter-sm md:items-end">
+              <PublishControl
+                slug={tournament.slug}
+                status={tournament.tournamentStatus}
+                hasCategories={categories.length > 0}
+              />
+              {tournament.tournamentStatus === "LIVE" && (
+                <RegistrationControl slug={tournament.slug} open={acceptsRegistrations} />
+              )}
+            </div>
+          )}
         </div>
       </section>
 
@@ -85,7 +111,7 @@ export function ManageTournament({ tournament, categories, details, entries, def
             description="Each category is one competition that teams can enter, e.g. men's under-19 cricket."
             badge={<CountBadge>{categories.length}</CountBadge>}
           >
-            <CategoryList slug={tournament.slug} categories={categories} />
+            <CategoryList slug={tournament.slug} categories={categories} canEdit={canEdit} />
           </TeamSectionCard>
 
           {entries && (
@@ -94,9 +120,11 @@ export function ManageTournament({ tournament, categories, details, entries, def
             </TeamSectionCard>
           )}
 
-          <TeamSectionCard title="Add a category" icon={CirclePlus} description="Fields marked * are required.">
-            <CreateCategoryForm slug={tournament.slug} defaultSport={defaultSport} />
-          </TeamSectionCard>
+          {canEdit && (
+            <TeamSectionCard title="Add a category" icon={CirclePlus} description="Fields marked * are required.">
+              <CategoryForm slug={tournament.slug} defaultSport={defaultSport} />
+            </TeamSectionCard>
+          )}
 
           {details && (
             <div id="edit-details" className="scroll-mt-24">
@@ -110,13 +138,26 @@ export function ManageTournament({ tournament, categories, details, entries, def
             </div>
           )}
 
-          <TeamSectionCard
-            title="Delete tournament"
-            icon={Trash2}
-            description="Removes it from the home page and from every manager's list."
-          >
-            <DeleteTournament slug={tournament.slug} name={tournament.name} />
-          </TeamSectionCard>
+          {managers && (
+            <TeamSectionCard
+              title="Manage access"
+              icon={ShieldCheck}
+              description="Choose who can help run this tournament, and what they can do."
+              badge={<CountBadge>{managers.length}</CountBadge>}
+            >
+              <ManageAccess slug={tournament.slug} managers={managers} currentUserId={currentUserId} />
+            </TeamSectionCard>
+          )}
+
+          {isAdmin && (
+            <TeamSectionCard
+              title="Delete tournament"
+              icon={Trash2}
+              description="Removes it from the home page and from every manager's list."
+            >
+              <DeleteTournament slug={tournament.slug} name={tournament.name} />
+            </TeamSectionCard>
+          )}
         </div>
       </div>
     </>

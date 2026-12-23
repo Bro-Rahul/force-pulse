@@ -28,7 +28,7 @@ export function PublishControl({ slug, status, hasCategories }: PublishControlPr
       try {
         const result = await setTournamentStatusAction(slug, isLive ? "DRAFT" : "LIVE");
         if (!result.ok) toast.error(result.message);
-        else toast.success(isLive ? "Moved back to draft." : "Published. Everyone can see it on the home page.");
+        else toast.success(isLive ? "Moved back to draft." : "Published. Everyone can see it, and teams can register.");
       } catch {
         toast.error("Something went wrong. Please try again.");
       }

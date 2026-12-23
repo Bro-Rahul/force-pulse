@@ -3,7 +3,13 @@ import { notFound } from "next/navigation";
 import { requireSessionUser } from "@/app/(root)/profile/data";
 import { ApiError } from "@/repository/apiErrors";
 import { listTournamentEntries } from "@/repository/teams/teams.repo";
-import { getTournamentDetails, listCategories, listManagedTournaments } from "@/repository/tournaments/tournaments.repo";
+import {
+  getPublicControl,
+  getTournamentDetails,
+  listCategories,
+  listManagedTournaments,
+  listTournamentManagers,
+} from "@/repository/tournaments/tournaments.repo";
 
 /** Server-only loaders. They read the session cookie, so render them inside <Suspense>. */
 
@@ -39,5 +45,21 @@ export const getTournamentEntries = cache(async (slug: string) => {
     throw err;
   }
 });
+
+/** Everyone who can manage the tournament, or null for a manager who isn't an admin. */
+export const getTournamentManagers = cache(async (slug: string) => {
+  const { token } = await requireSessionUser();
+  try {
+    return (await listTournamentManagers(slug, token)) ?? [];
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 403) return null;
+    throw err;
+  }
+});
+
+/** Whether teams may register right now. */
+export const getAcceptsRegistrations = cache(
+  async (slug: string) => (await getPublicControl(slug, (await requireSessionUser()).token)).acceptRegistrations,
+);
 
 export const getTournamentCategories = cache(async (slug: string) => (await listCategories(slug)) ?? []);

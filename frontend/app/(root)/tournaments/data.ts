@@ -1,10 +1,18 @@
 import { cache } from "react";
+import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getServerSession } from "next-auth";
 import { options } from "@/app/api/auth/[...nextauth]/options";
 import { isBackendTokenExpired } from "@/lib/backendToken";
 import { todayInIndia, tournamentPhase } from "@/lib/tournaments";
-import { listCategories, listLiveTournaments } from "@/repository/tournaments/tournaments.repo";
+import { ApiError } from "@/repository/apiErrors";
+import {
+  getLiveCategory,
+  getLiveTournament,
+  getPublicControl,
+  listCategories,
+  listLiveTournaments,
+} from "@/repository/tournaments/tournaments.repo";
 import type { PublicTournamentType } from "@/types/tournaments/TournamentApiTypes";
 
 /**
@@ -32,4 +40,37 @@ export const getPublicTournaments = cache(async (): Promise<PublicTournamentType
   } catch {
     return null;
   }
+});
+
+/** The signed-in visitor, or undefined when they're signed out. */
+export const getVisitor = cache(async () => {
+  await connection();
+  const user = (await getServerSession(options))?.user;
+  return user?.token && !isBackendTokenExpired(user.token) ? user : undefined;
+});
+
+async function orNotFound<T>(request: Promise<T>): Promise<T> {
+  try {
+    return await request;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) notFound();
+    throw err;
+  }
+}
+
+/** One published tournament; drafts and unknown slugs render the not-found page. */
+export const getTournament = cache(async (slug: string) => {
+  const visitor = await getVisitor();
+  return orNotFound(getLiveTournament(slug, visitor?.token));
+});
+
+export const getTournamentCategory = cache(async (slug: string, categorySlug: string) => {
+  await connection();
+  return orNotFound(getLiveCategory(slug, categorySlug));
+});
+
+/** Whether teams may register. Only signed-in visitors can be told, so it's undefined for the rest. */
+export const getRegistrationsOpen = cache(async (slug: string) => {
+  const visitor = await getVisitor();
+  return visitor && (await getPublicControl(slug, visitor.token)).acceptRegistrations;
 });

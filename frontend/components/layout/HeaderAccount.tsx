@@ -14,6 +14,8 @@ import { connection } from "next/server";
 // Avatar shrinks a step below `sm` so the header fits a 360px screen.
 const AVATAR_SIZE = "size-8 sm:size-10";
 
+const ADMIN_ITEM = { label: "Admin", href: ROUTES.adminSportsRoles };
+
 function OrganiseLink() {
   return (
     <Link href={ROUTES.organise} className={cn(buttonVariants(), "hidden sm:inline-flex")}>
@@ -62,15 +64,21 @@ export async function HeaderAccount({ current }: { current?: "login" }) {
   }
 
   const name = user.username || user.email;
+  const isAdmin = user.userRole === "ADMIN";
 
   return (
     <>
+      {isAdmin && (
+        <Link href={ADMIN_ITEM.href} className={cn(buttonVariants({ variant: "ghost" }), "hidden text-primary lg:inline-flex")}>
+          {ADMIN_ITEM.label}
+        </Link>
+      )}
       <OrganiseLink />
       <ProfileAvatarLink name={name} avatarUrl={user.avatarUrl} className={AVATAR_SIZE} />
       {/* Below `sm`, sign out lives at the bottom of the mobile menu instead. */}
       <SignOutButton className="hidden sm:inline-flex" />
       <MobileNav
-        items={MAIN_NAV}
+        items={isAdmin ? [...MAIN_NAV, ADMIN_ITEM] : MAIN_NAV}
         account={{ name, email: user.email, avatarUrl: user.avatarUrl }}
       />
     </>

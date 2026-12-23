@@ -88,13 +88,13 @@ export function TournamentCard({ tournament, sports = [], phase, manage }: Tourn
             </li>
           )}
         </ul>
-        {!manage && phase !== "past" && (
+        {!manage && (
           <Link
-            href={ROUTES.teams.root}
-            aria-label={`Enter your team in ${tournament.name}`}
+            href={ROUTES.tournamentDetail(tournament.slug)}
+            aria-label={`${phase === "past" ? "View" : "View and register for"} ${tournament.name}`}
             className={buttonVariants({ variant: "outline" })}
           >
-            Enter your team
+            {phase === "past" ? "View tournament" : "View & register"}
             <ArrowRight aria-hidden />
           </Link>
         )}

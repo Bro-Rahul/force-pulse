@@ -4,6 +4,7 @@ import { pluralise } from "@/lib/teams";
 import { categorySummary } from "@/lib/tournaments";
 import type { TournamentEntryType } from "@/types/teams/TeamApiTypes";
 import type { TournamentCategoryType } from "@/types/tournaments/TournamentApiTypes";
+import { RemoveEntry } from "./RemoveEntry";
 
 type EnteredTeamsProps = { categories: TournamentCategoryType[]; entries: TournamentEntryType[] };
 
@@ -31,9 +32,12 @@ export function EnteredTeams({ categories, entries }: EnteredTeamsProps) {
           <ul className="divide-y divide-outline-variant">
             {teams.map((entry) => (
               <li key={entry.id} className="flex flex-col gap-gutter-sm p-gutter-lg">
-                <div className="flex items-center gap-gutter-sm">
+                <div className="flex flex-wrap items-center gap-gutter-sm">
                   <TeamLogo name={entry.teamName} logo={entry.teamBanner} />
                   <h4 className="min-w-0 type-title-md wrap-break-word text-on-surface">{entry.teamName}</h4>
+                  <div className="ml-auto">
+                    <RemoveEntry entryId={entry.id} teamName={entry.teamName} />
+                  </div>
                 </div>
                 <EntryPlayers players={entry.players} showUnchecked />
                 {entry.players.some((player) => player.id === null) && (

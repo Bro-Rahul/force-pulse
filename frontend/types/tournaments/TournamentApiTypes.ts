@@ -1,4 +1,4 @@
-import type { AGE_LABELS, FORMAT_LABELS, GENDER_LABELS, SPORT_LABELS } from "@/constants/tournaments";
+import type { AGE_LABELS, FORMAT_LABELS, GENDER_LABELS, PERMISSIONS, SPORT_LABELS } from "@/constants/tournaments";
 
 /** Body of the `tournamentDetails` part of `POST /organize/tournaments/create` (backend `CreateNewTournamentRequest`). */
 export type CreateTournamentRequestType = {
@@ -91,3 +91,32 @@ export type TournamentCategoryType = Omit<CreateCategoryRequestType, "divisionNa
   /** Null only for categories made before division names were required. */
   divisionName: string | null;
 };
+
+export type TournamentPermissionType = keyof typeof PERMISSIONS;
+
+/** One row of `GET /organize/tournaments/{slug}/access-control` (backend `TournamentManagersResponse`). */
+export type TournamentManagerType = {
+  id: number;
+  username: string | null;
+  email: string;
+  /** Google photo URL. */
+  profile: string | null;
+  roles: TournamentPermissionType[];
+};
+
+/** `GET /tournaments/{slug}`: a published tournament (public). */
+export type PublicTournamentDetailsType = TournamentDetailsType & { slug: string; banner: string | null };
+
+/** `GET /organize/tournaments/{slug}/public-detail`. */
+export type PublicControlType = { acceptRegistrations: boolean; tournamentStatus: TournamentStatusType };
+
+export type RegisterPlayerType = {
+  email: string;
+  username: string;
+  gender: "MALE" | "FEMALE" | "OTHER" | "";
+  /** "yyyy-mm-dd". */
+  dateOfBirth: string;
+};
+
+/** Body of `POST /tournaments/{slug}/{category}/register-team` (backend `TeamRegisterationRequest`). */
+export type RegisterTeamRequestType = { teamName: string; playersList: RegisterPlayerType[] };

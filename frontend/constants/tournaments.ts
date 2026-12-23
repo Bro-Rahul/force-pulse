@@ -51,3 +51,10 @@ export const GAME_BANNERS: Record<string, string> = {
 /** Turns a label map into options for `SelectField`. */
 export const labelOptions = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
+
+/** What each backend `TournamentPermission` is called and allows. */
+export const PERMISSIONS = {
+  TOURNAMENT_ADMIN: { label: "Admin", description: "Full control: publish, delete and manage access" },
+  EDIT: { label: "Editor", description: "Edit details and categories, and see the teams" },
+  SCORER: { label: "Scorer", description: "Open the tournament, without editing it" },
+} as const;

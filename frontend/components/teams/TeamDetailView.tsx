@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, MapPin, Pencil, Trash2, Trophy, UserPlus, Users } from "lucide-react";
+import { ArrowLeft, KeyRound, Mail, MapPin, Pencil, Trash2, Trophy, UserPlus, Users } from "lucide-react";
 import type { OpenCategory } from "@/app/(root)/teams/data";
 import { CoverCard, CoverStats } from "@/components/common/CoverCard";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -7,6 +7,7 @@ import { ROUTES } from "@/constants/routes";
 import { SPORT_LABELS } from "@/constants/tournaments";
 import type { RoleOption } from "@/lib/teams";
 import type { TeamDetailType, TournamentEntryType } from "@/types/teams/TeamApiTypes";
+import { AddMemberByEmail } from "./AddMemberByEmail";
 import { DeleteTeam } from "./DeleteTeam";
 import { EditTeamForm } from "./EditTeamForm";
 import { EnterTournamentForm } from "./EnterTournamentForm";
@@ -16,6 +17,7 @@ import { CountBadge, TeamSectionCard } from "./TeamSectionCard";
 import { TeamSquad } from "./TeamSquad";
 import { TeamTabs } from "./TeamTabs";
 import { TeamLogo } from "./TeamVisuals";
+import { TransferTeam } from "./TransferTeam";
 
 type TeamDetailViewProps = {
   team: TeamDetailType;
@@ -90,7 +92,7 @@ export function TeamDetailView({ team, currentUserId, roles, entries, openCatego
           squad:
             isOwner && team.inviteToken ? (
               <div className="grid grid-cols-1 items-start gap-gutter-lg lg:grid-cols-12">
-                <div className="min-w-0 lg:col-span-4">
+                <div className="flex min-w-0 flex-col gap-gutter-lg lg:col-span-4">
                   <TeamSectionCard title="Add players" icon={UserPlus} description="They're in the team straight away.">
                     <InvitePlayers
                       teamId={team.teamId}
@@ -99,6 +101,9 @@ export function TeamDetailView({ team, currentUserId, roles, entries, openCatego
                       inviteToken={team.inviteToken}
                       roles={roles}
                     />
+                  </TeamSectionCard>
+                  <TeamSectionCard title="Add by email" icon={Mail} description="For players who already have an account.">
+                    <AddMemberByEmail teamId={team.teamId} />
                   </TeamSectionCard>
                 </div>
                 <div className="min-w-0 lg:col-span-8">{squadCard}</div>
@@ -144,6 +149,16 @@ export function TeamDetailView({ team, currentUserId, roles, entries, openCatego
               )}
               <TeamSectionCard title="Edit team" icon={Pencil} description="Fields marked * are required.">
                 <EditTeamForm team={team} />
+              </TeamSectionCard>
+              <TeamSectionCard
+                title="Change owner"
+                icon={KeyRound}
+                description="You'll stay in the team, but only the new owner can manage it."
+              >
+                <TransferTeam
+                  teamId={team.teamId}
+                  members={team.teamPlayers.filter((player) => player.id !== currentUserId)}
+                />
               </TeamSectionCard>
               <TeamSectionCard title="Delete team" icon={Trash2}>
                 <DeleteTeam teamId={team.teamId} name={team.teamName} entryCount={entries.length} />

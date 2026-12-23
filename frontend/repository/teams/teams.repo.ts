@@ -94,3 +94,11 @@ export const enterTournament = (
     api.post<void>(`/tournaments/${tournamentSlug}/${categorySlug}/register`, { teamId, players }, { token });
 
 export const withdrawEntry = (entryId: number, token: string) => api.delete(`/tournament-team/${entryId}`, { token });
+
+/** Adds someone who already has an account. */
+export const addMember = (teamId: number, email: string, token: string) =>
+    api.patch<void>("/teams/add-member", { teamId, email }, { token });
+
+/** The new owner must be a member. The old one stays in the team. */
+export const transferTeam = (teamId: number, newAdminId: number, token: string) =>
+    api.patch<void>("/teams/transfer-admin", { teamId, newAdminId }, { token });

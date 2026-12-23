@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { CirclePlus, LoaderCircle } from "lucide-react";
+import { CirclePlus, LoaderCircle, Save } from "lucide-react";
 import toast from "react-hot-toast";
-import { createCategoryAction } from "@/app/(root)/organise/actions";
+import { saveCategoryAction } from "@/app/(root)/organise/actions";
 import { SelectField, TextField } from "@/components/onboarding/FormField";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,20 +15,28 @@ import {
   SPORT_LABELS,
   labelOptions,
 } from "@/constants/tournaments";
-import type { SportType } from "@/types/tournaments/TournamentApiTypes";
+import type { SportType, TournamentCategoryType } from "@/types/tournaments/TournamentApiTypes";
 
-type CreateCategoryFormProps = {
+type CategoryFormProps = {
   slug: string;
   /** The game chosen when the tournament was created. */
   defaultSport?: SportType | "";
+  /** The category being edited; without it the form adds a new one. */
+  category?: TournamentCategoryType;
+  /** Called after saving an edit, or cancelling it. */
+  onClose?: () => void;
 };
 
-/** "Add a category" form. Cricket and football ask for extra match details, which the backend requires. */
-export function CreateCategoryForm({ slug, defaultSport = "" }: CreateCategoryFormProps) {
+/** Adds or edits a category. Cricket and football ask for extra match details, which the backend requires. */
+export function CategoryForm({ slug, defaultSport = "", category, onClose }: CategoryFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
-  const [sport, setSport] = useState<string>(defaultSport);
+  const [sport, setSport] = useState<string>(category?.selectedSports ?? defaultSport);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
+
+  const match = category?.additionalDetails?.sport;
+  const cricket = match && "overs" in match ? match : undefined;
+  const football = match && "matchDuration" in match ? match : undefined;
 
   function clearError(field: string) {
     setErrors((current) => {
@@ -44,7 +52,7 @@ export function CreateCategoryForm({ slug, defaultSport = "" }: CreateCategoryFo
     const data = new FormData(event.currentTarget);
     startTransition(async () => {
       try {
-        const result = await createCategoryAction(slug, data);
+        const result = await saveCategoryAction(slug, category?.slug ?? null, data);
         if (!result.ok) {
           setErrors(result.errors ?? {});
           toast.error(result.message);
@@ -55,6 +63,11 @@ export function CreateCategoryForm({ slug, defaultSport = "" }: CreateCategoryFo
         return;
       }
       setErrors({});
+      if (category) {
+        toast.success("Category saved.");
+        onClose?.();
+        return;
+      }
       setSport(defaultSport);
       formRef.current?.reset();
       toast.success("Category added.");
@@ -70,19 +83,31 @@ export function CreateCategoryForm({ slug, defaultSport = "" }: CreateCategoryFo
       aria-busy={pending}
       className="grid grid-cols-1 gap-gutter-md p-gutter-lg sm:grid-cols-2 lg:grid-cols-3"
     >
-      <SelectField
-        label="Sport"
-        name="selectedSports"
-        required
-        placeholder="Choose a sport"
-        options={labelOptions(SPORT_LABELS)}
-        value={sport}
-        onChange={(event) => setSport(event.target.value)}
-        error={errors.selectedSports}
-      />
+      {category ? (
+        // The teams already in play this sport.
+        <div className="flex flex-col gap-1.5">
+          <span className="type-label text-on-surface">Sport</span>
+          <p className="py-2.5 type-body text-on-surface-variant">
+            {SPORT_LABELS[category.selectedSports]} (can&apos;t be changed)
+          </p>
+          <input type="hidden" name="selectedSports" value={category.selectedSports} />
+        </div>
+      ) : (
+        <SelectField
+          label="Sport"
+          name="selectedSports"
+          required
+          placeholder="Choose a sport"
+          options={labelOptions(SPORT_LABELS)}
+          value={sport}
+          onChange={(event) => setSport(event.target.value)}
+          error={errors.selectedSports}
+        />
+      )}
       <SelectField
         label="Format"
         name="format"
+        defaultValue={category?.format ?? ""}
         required
         placeholder="Choose a format"
         options={labelOptions(FORMAT_LABELS)}
@@ -91,6 +116,7 @@ export function CreateCategoryForm({ slug, defaultSport = "" }: CreateCategoryFo
       <TextField
         label="Division name"
         name="divisionName"
+        defaultValue={category?.divisionName ?? undefined}
         required
         maxLength={255}
         placeholder="e.g. Open or Division A"
@@ -99,6 +125,7 @@ export function CreateCategoryForm({ slug, defaultSport = "" }: CreateCategoryFo
       <SelectField
         label="Gender"
         name="genderFormat"
+        defaultValue={category?.genderFormat ?? ""}
         required
         placeholder="Who can play?"
         options={labelOptions(GENDER_LABELS)}
@@ -107,6 +134,7 @@ export function CreateCategoryForm({ slug, defaultSport = "" }: CreateCategoryFo
       <SelectField
         label="Age group"
         name="ageFormat"
+        defaultValue={category?.ageFormat ?? ""}
         required
         placeholder="Choose an age group"
         options={labelOptions(AGE_LABELS)}
@@ -115,6 +143,7 @@ export function CreateCategoryForm({ slug, defaultSport = "" }: CreateCategoryFo
       <TextField
         label="Number of teams"
         name="totalTeams"
+        defaultValue={category?.totalTeams}
         type="number"
         inputMode="numeric"
         min={2}
@@ -126,6 +155,7 @@ export function CreateCategoryForm({ slug, defaultSport = "" }: CreateCategoryFo
       <TextField
         label="Players per team"
         name="playersPerTeam"
+        defaultValue={category?.playersPerTeam}
         type="number"
         inputMode="numeric"
         min={1}
@@ -137,6 +167,7 @@ export function CreateCategoryForm({ slug, defaultSport = "" }: CreateCategoryFo
       <TextField
         label="Substitutes allowed"
         name="substitutesAllow"
+        defaultValue={category?.substitutesAllow}
         type="number"
         inputMode="numeric"
         min={0}
@@ -151,6 +182,7 @@ export function CreateCategoryForm({ slug, defaultSport = "" }: CreateCategoryFo
           <SelectField
             label="Cricket format"
             name="cricketFormate"
+            defaultValue={cricket?.cricketFormate ?? ""}
             required
             placeholder="Choose a match type"
             options={CRICKET_FORMATS}
@@ -159,6 +191,7 @@ export function CreateCategoryForm({ slug, defaultSport = "" }: CreateCategoryFo
           <TextField
             label="Overs per innings"
             name="overs"
+            defaultValue={cricket?.overs}
             type="number"
             inputMode="numeric"
             min={1}
@@ -174,6 +207,7 @@ export function CreateCategoryForm({ slug, defaultSport = "" }: CreateCategoryFo
           <SelectField
             label="Team variation"
             name="teamVariation"
+            defaultValue={football?.teamVariation ?? ""}
             required
             placeholder="Choose a team size"
             options={FOOTBALL_VARIATIONS}
@@ -182,6 +216,7 @@ export function CreateCategoryForm({ slug, defaultSport = "" }: CreateCategoryFo
           <TextField
             label="Match length (minutes)"
             name="matchDuration"
+            defaultValue={football?.matchDuration}
             type="number"
             inputMode="numeric"
             min={1}
@@ -193,14 +228,21 @@ export function CreateCategoryForm({ slug, defaultSport = "" }: CreateCategoryFo
         </>
       )}
 
-      <div className="col-span-full flex justify-end border-t border-outline-variant pt-gutter-md">
+      <div className="col-span-full flex flex-wrap justify-end gap-gutter-sm border-t border-outline-variant pt-gutter-md">
+        {category && (
+          <Button type="button" variant="outline" size="lg" disabled={pending} onClick={onClose}>
+            Cancel
+          </Button>
+        )}
         <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={pending}>
           {pending ? (
             <LoaderCircle className="animate-spin motion-reduce:animate-none" aria-hidden />
+          ) : category ? (
+            <Save aria-hidden />
           ) : (
             <CirclePlus aria-hidden />
           )}
-          {pending ? "Adding…" : "Add category"}
+          {category ? (pending ? "Saving…" : "Save category") : pending ? "Adding…" : "Add category"}
         </Button>
       </div>
     </form>

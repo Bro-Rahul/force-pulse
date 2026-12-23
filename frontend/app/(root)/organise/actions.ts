@@ -10,6 +10,7 @@ import {
   GENDER_LABELS,
   MAX_BANNER_BYTES,
   MULTIPLE_GAMES,
+  PERMISSIONS,
   SPORT_LABELS,
   TOURNAMENT_FACILITIES,
 } from "@/constants/tournaments";
@@ -17,16 +18,21 @@ import { isBackendTokenExpired } from "@/lib/backendToken";
 import { todayInIndia } from "@/lib/tournaments";
 import { ApiError } from "@/repository/apiErrors";
 import {
+  addTournamentManager,
   createCategory,
   createTournament,
   deleteCategory,
   deleteTournament,
+  editTournamentPermission,
+  removeTournamentManager,
+  setPublicControl,
   setTournamentStatus,
+  updateCategory,
   updateTournamentBanner,
   updateTournamentDetails,
   updateTournamentLogo,
 } from "@/repository/tournaments/tournaments.repo";
-import type { CreateCategoryRequestType } from "@/types/tournaments/TournamentApiTypes";
+import type { CreateCategoryRequestType, TournamentPermissionType } from "@/types/tournaments/TournamentApiTypes";
 import { indianMobileRegex } from "@/validators/onBoardingValidators";
 
 type ActionFailure = { ok: false; code: string; message: string; errors?: Record<string, string> };
@@ -163,8 +169,8 @@ export async function createTournamentAction(
 const isKeyOf = <T extends object>(labels: T, value: string): value is Extract<keyof T, string> =>
   Object.hasOwn(labels, value);
 
-/** POST /organize/tournaments/{slug}/categories. */
-export async function createCategoryAction(slug: string, formData: FormData): Promise<TournamentActionResult> {
+/** Reads and checks the category form, for adding and editing. */
+function readCategory(formData: FormData): { ok: true; payload: CreateCategoryRequestType } | ActionFailure {
   const text = (key: string) => String(formData.get(key) ?? "").trim();
   const errors: Record<string, string> = {};
   const wholeNumber = (key: string, min: number, max: number) => {
@@ -209,28 +215,42 @@ export async function createCategoryAction(slug: string, formData: FormData): Pr
     !isKeyOf(AGE_LABELS, ageFormat) ||
     Object.keys(errors).length > 0
   ) {
-    return { ok: false, code: "VALIDATION_ERROR", message: "Check the highlighted fields", errors };
+    return invalid(errors);
   }
+  return {
+    ok: true,
+    payload: {
+      selectedSports,
+      format,
+      genderFormat,
+      ageFormat,
+      divisionName,
+      totalTeams,
+      playersPerTeam,
+      substitutesAllow,
+      additionalDetails,
+    },
+  };
+}
 
+/** Adds a category, or saves an existing one when `categorySlug` is given. */
+export async function saveCategoryAction(
+  slug: string,
+  categorySlug: string | null,
+  formData: FormData,
+): Promise<TournamentActionResult> {
+  const category = readCategory(formData);
+  if (!category.ok) return category;
   const token = await backendToken();
   if (!token) return SESSION_EXPIRED;
   try {
-    await createCategory(
-      slug,
-      {
-        selectedSports,
-        format,
-        genderFormat,
-        ageFormat,
-        divisionName,
-        totalTeams,
-        playersPerTeam,
-        substitutesAllow,
-        additionalDetails,
-      },
-      token,
-    );
+    if (categorySlug === null) await createCategory(slug, category.payload, token);
+    else await updateCategory(slug, categorySlug, category.payload, token);
   } catch (err) {
+    // The only rule checked when saving: the limit can't be below the number of teams already in.
+    if (err instanceof ApiError && err.code === "CATEGORY_RULE_FORMATE_VIOLATED") {
+      return { ...toFailure(err), errors: { totalTeams: err.message } };
+    }
     return toFailure(err);
   }
   refresh();
@@ -307,7 +327,7 @@ export async function deleteTournamentAction(slug: string): Promise<TournamentAc
   return { ok: true };
 }
 
-/** Publishes (LIVE) or unpublishes (DRAFT) a tournament. */
+/** Publishes (LIVE), which also opens registrations, or unpublishes (DRAFT) a tournament. */
 export async function setTournamentStatusAction(
   slug: string,
   status: "DRAFT" | "LIVE",
@@ -315,7 +335,78 @@ export async function setTournamentStatusAction(
   const token = await backendToken();
   if (!token) return SESSION_EXPIRED;
   try {
-    await setTournamentStatus(slug, status, token);
+    if (status === "LIVE") await setPublicControl(slug, { status, acceptRegistrations: true }, token);
+    else await setTournamentStatus(slug, status, token);
+  } catch (err) {
+    return toFailure(err);
+  }
+  refresh();
+  return { ok: true };
+}
+
+/** Gives the person with this email access to the tournament. */
+export async function addManagerAction(slug: string, formData: FormData): Promise<TournamentActionResult> {
+  const email = String(formData.get("email") ?? "").trim();
+  const permission = String(formData.get("permission") ?? "");
+  const errors: Record<string, string> = {};
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Enter a valid email address";
+  if (!isKeyOf(PERMISSIONS, permission)) {
+    errors.permission = "Choose what they can do";
+    return invalid(errors);
+  }
+  if (errors.email) return invalid(errors);
+
+  const token = await backendToken();
+  if (!token) return SESSION_EXPIRED;
+  try {
+    await addTournamentManager(slug, { email, permission }, token);
+  } catch (err) {
+    if (err instanceof ApiError && err.code === "USER_NOT_FOUND") {
+      return { ...toFailure(err), errors: { email: err.message } };
+    }
+    return toFailure(err);
+  }
+  refresh();
+  return { ok: true };
+}
+
+/** Adds or removes one permission of someone who already has access. */
+export async function setPermissionAction(
+  slug: string,
+  userId: number,
+  permission: TournamentPermissionType,
+  allowed: boolean,
+): Promise<TournamentActionResult> {
+  const token = await backendToken();
+  if (!token) return SESSION_EXPIRED;
+  try {
+    await editTournamentPermission(slug, { userId, permission, action: allowed ? "ADD" : "REMOVE" }, token);
+  } catch (err) {
+    return toFailure(err);
+  }
+  refresh();
+  return { ok: true };
+}
+
+/** Takes away all of someone's access to the tournament. */
+export async function removeManagerAction(slug: string, userId: number): Promise<TournamentActionResult> {
+  const token = await backendToken();
+  if (!token) return SESSION_EXPIRED;
+  try {
+    await removeTournamentManager(slug, userId, token);
+  } catch (err) {
+    return toFailure(err);
+  }
+  refresh();
+  return { ok: true };
+}
+
+/** Opens or closes registrations of a published tournament. */
+export async function setRegistrationsAction(slug: string, open: boolean): Promise<TournamentActionResult> {
+  const token = await backendToken();
+  if (!token) return SESSION_EXPIRED;
+  try {
+    await setPublicControl(slug, { status: "LIVE", acceptRegistrations: open }, token);
   } catch (err) {
     return toFailure(err);
   }
