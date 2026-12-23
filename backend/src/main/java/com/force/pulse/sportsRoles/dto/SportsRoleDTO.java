@@ -15,6 +15,6 @@ public class SportsRoleDTO {
     /** Parent name. Used when creating a role; null for a top-level sport. */
     public String parent;
 
-    /** Read-only: the parent's id when listing (names can repeat across sports, ids can't). */
+    /** The parent's id (names can repeat across sports, ids can't). When creating, it is used instead of parent. */
     public Long parentId;
 }

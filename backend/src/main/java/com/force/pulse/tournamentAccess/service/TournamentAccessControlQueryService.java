@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import com.force.pulse.tournamentAccess.dto.ManagerDetailsResponse;
 import com.force.pulse.tournamentAccess.dto.TournamentManagersResponse;
@@ -13,6 +14,9 @@ import com.force.pulse.tournaments.exception.TournamentNotFoundException;
 import com.force.pulse.users.mapper.UsersMapper;
 import com.force.pulse.tournamentAccess.model.TournamentAccessControl;
 import com.force.pulse.tournamentAccess.repository.TournamentAccessControlRepo;
+import com.force.pulse.tournamentAccess.model.TournamentPermission;
+import com.force.pulse.tournaments.model.Tournaments;
+import com.force.pulse.tournaments.permission.TournamentPermissionManager;
 import com.force.pulse.tournaments.repository.TournamentRepo;
 import com.force.pulse.users.repository.UsersRepo;
 
@@ -24,12 +28,16 @@ public class TournamentAccessControlQueryService {
 
     private final TournamentAccessControlRepo tournamentAccessControlRepo;
     private final TournamentRepo tournamentRepo;
+    private final TournamentPermissionManager permissionManager;
     private final UsersRepo usersRepo;
     private final UsersMapper usersMapper;
 
     public ResponseEntity<List<TournamentManagersResponse>> getTournamentManagerList(String slug) {
-        if (!tournamentRepo.existsBySlug(slug)) {
-            throw new TournamentNotFoundException("No Such Tournament Exits!");
+        Tournaments tournament = tournamentRepo.findBySlug(slug)
+                .orElseThrow(() -> new TournamentNotFoundException("No Such Tournament Exits!"));
+        // The list includes email addresses.
+        if (!permissionManager.hasPermission(tournament, TournamentPermission.TOURNAMENT_ADMIN)) {
+            throw new AccessDeniedException("Only a tournament admin can see who has access");
         }
         List<TournamentAccessControl> accessList = tournamentAccessControlRepo.findByTournament_Slug(slug);
 

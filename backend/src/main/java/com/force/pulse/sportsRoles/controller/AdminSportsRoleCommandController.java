@@ -2,6 +2,7 @@ package com.force.pulse.sportsRoles.controller;
 
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,7 +24,7 @@ import java.util.List;
 @RequestMapping(ApiRoutes.ADMIN_SPORTS_ROLES)
 @RequiredArgsConstructor
 @Tag(name = "Sports Roles To Add Sports Roles", description = "this api is mark to remove as schema chage and now can i add the custome facility")
-// @PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAuthority('ADMIN')")
 public class AdminSportsRoleCommandController {
 
     private final AdminSportsRolesCommandService service;

@@ -93,33 +93,19 @@ public class TeamMemberCommandService {
         Teams team = teamsRepo.findById(request.getTeamId()).orElseThrow(TeamsNotFoundException::new);
         boolean hasPermission = teamPermissions.hasPermission(team);
         if (!hasPermission)
-            throw new AccessDeniedException("Only Team Admin can remove the player from teams ");
+            throw new AccessDeniedException("Only the team owner can add players");
 
-        TeamMembers newTeamPlayer = null;
-        if (request.getUserId() != null) {
-            newTeamPlayer = teamMembersRepo.findByTeam_IdAndPlayer_Id(request.getTeamId(), request.getUserId())
-                    .orElse(null);
-        }
-        if (request.getEmail() != null && newTeamPlayer == null) {
-            newTeamPlayer = teamMembersRepo.findByTeam_IdAndPlayer_Email(request.getTeamId(), request.getEmail())
-                    .orElse(null);
-        }
-        if (newTeamPlayer != null) {
-            throw new TeamMemberAlreadyExitsInTeamException();
-        }
-
-        Users user = null;
-
-        if (request.getUserId() != null) {
+        Users user;
+        if (request.getEmail() != null)
+            user = usersRepo.findFirstByEmailIgnoreCase(request.getEmail().trim())
+                    .orElseThrow(() -> new UserNotFoundException("No account uses this email"));
+        else if (request.getUserId() != null)
             user = usersRepo.findById(request.getUserId())
                     .orElseThrow(() -> new UserNotFoundException("User Not Found with the provided id"));
-
-        }
-
-        if (request.getEmail() != null) {
-            user = usersRepo.findByEmail(request.getEmail())
-                    .orElseThrow(() -> new UserNotFoundException("User Not found with the provided email"));
-        }
+        else
+            throw new IllegalArgumentException("Enter the player's email address");
+        if (teamMembersRepo.findByTeam_IdAndPlayer_Id(team.getId(), user.getId()).isPresent())
+            throw new TeamMemberAlreadyExitsInTeamException("This player is already in the team");
 
         TeamMembers player = new TeamMembers();
         player.setPlayer(user);

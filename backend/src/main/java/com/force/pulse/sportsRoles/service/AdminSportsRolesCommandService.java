@@ -31,8 +31,10 @@ public class AdminSportsRolesCommandService {
         SportsRoles sportsRole = new SportsRoles();
         sportsRole.setName(normalizedName);
 
-        if (reqDto.parent != null && !reqDto.parent.isBlank()) {
-            SportsRoles parentRole = sportsRolesRepo.findByNameIgnoreCase(reqDto.parent.trim())
+        if (reqDto.parentId != null || reqDto.parent != null && !reqDto.parent.isBlank()) {
+            // Names can repeat (football and pickleball both have a "defender"), so the id is safer.
+            SportsRoles parentRole = (reqDto.parentId != null ? sportsRolesRepo.findById(reqDto.parentId)
+                    : sportsRolesRepo.findByNameIgnoreCase(reqDto.parent.trim()))
                     .orElseThrow(() -> new SportRolesNotFoundException("No Such Roles or Sports Exists"));
 
             if (sportsRolesRepo.existsByNameIgnoreCaseAndParentRole(normalizedName, parentRole)) {

@@ -6,6 +6,8 @@ import org.springframework.stereotype.Service;
 import com.force.pulse.tournamentCategory.dto.TournamentCategoryResponse;
 import com.force.pulse.tournamentCategory.exception.TournamentCategoryNotFoundException;
 import com.force.pulse.tournamentCategory.repository.TournamentCategoryRepo;
+import com.force.pulse.tournamentTeam.dto.TeamRegisterationRequest;
+import com.force.pulse.tournamentTeam.dto.TeamRegisterationResponse;
 import com.force.pulse.tournamentTeam.dto.TournamentTeamRegisterationRequest;
 import com.force.pulse.tournamentTeam.service.TournamentTeamCommandService;
 
@@ -26,6 +28,11 @@ public class GeneralTournamentCategoryCommandService {
 
         return tournamentTeamCommandService.registerTeamForTournamentCategory(tournamentSlug, categorySlug,
                 teamRegisterationRequest);
+    }
+
+    public ResponseEntity<TeamRegisterationResponse> registerNewTeam(String tournamentSlug, String categorySlug,
+            TeamRegisterationRequest request) {
+        return tournamentTeamCommandService.registerNewTeam(tournamentSlug, categorySlug, request);
     }
 
     /** Only categories of published tournaments are public. */

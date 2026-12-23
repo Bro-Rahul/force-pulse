@@ -12,6 +12,8 @@ import com.force.pulse.tournamentCategory.dto.CreateTournamentCategoryRequest;
 import com.force.pulse.tournamentCategory.dto.TournamentCategoryResponse;
 import com.force.pulse.tournaments.exception.TournamentNotFoundException;
 import com.force.pulse.tournamentCategory.exception.TournamentCategoryNotFoundException;
+import com.force.pulse.tournamentCategory.exception.TournamentCategoryRulesViolationException;
+import com.force.pulse.tournamentTeam.repository.TournamentTeamRepo;
 import com.force.pulse.tournamentCategory.mapper.TournamentCategoryMapper;
 import com.force.pulse.tournamentCategory.model.TournamentCategory;
 import com.force.pulse.tournaments.model.Tournaments;
@@ -32,6 +34,7 @@ public class OrganizerTournamentCategoryCommandService {
     private final TournamentCategoryRepo tournamentCategoryRepo;
     private final TournamentPermissionManager permissions;
     private final TournamentRepo tournamentRepo;
+    private final TournamentTeamRepo tournamentTeamRepo;
     private final TournamentCategoryMapper tournamentCategoryMapper;
     private final TournamentCategoryValidator validator;
     private final Slugify slugify;
@@ -73,6 +76,17 @@ public class OrganizerTournamentCategoryCommandService {
                     + ". Choose another name.");
     }
 
+    /** The limit can't go below the number of teams already in. */
+    private void checkTeamsFit(TournamentCategory category, int totalTeams) {
+        long registered = tournamentTeamRepo.countByTournamentCategory_Id(category.getId());
+        if (totalTeams >= registered)
+            return;
+        long extra = registered - totalTeams;
+        throw new TournamentCategoryRulesViolationException("This category already has " + registered
+                + " teams. Remove at least " + extra + (extra == 1 ? " team" : " teams")
+                + " from it before lowering the limit to " + totalTeams + ".");
+    }
+
     @Transactional
     public ResponseEntity<Void> createTournamentCategory(
             CreateTournamentCategoryRequest request,
@@ -107,10 +121,12 @@ public class OrganizerTournamentCategoryCommandService {
             throw new AccessDeniedException("Permission Deny");
 
         validator.validateSportMatch(request.getSelectedSports(), request.getAdditionalDetails());
-        TournamentCategory category = tournamentCategoryRepo.findByTournament_SlugAndSlug(slug, categorySlug)
+        // Locked, so no team can register between counting the teams and saving the new limit.
+        TournamentCategory category = tournamentCategoryRepo.findBySlugsForUpdate(slug, categorySlug)
                 .orElseThrow(
                         () -> new TournamentCategoryNotFoundException(
                                 "No Such Tournament Category Found in this tournament"));
+        checkTeamsFit(category, request.getTotalTeams());
         String previousName = category.getDivisionName();
         request.setDivisionName(request.getDivisionName().trim());
         if (!request.getDivisionName().equals(previousName))

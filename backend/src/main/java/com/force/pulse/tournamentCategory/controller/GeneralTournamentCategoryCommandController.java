@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.force.pulse.tournamentCategory.dto.TournamentCategoryResponse;
 import com.force.pulse.tournamentCategory.service.GeneralTournamentCategoryCommandService;
+import com.force.pulse.tournamentTeam.dto.TeamRegisterationRequest;
+import com.force.pulse.tournamentTeam.dto.TeamRegisterationResponse;
 import com.force.pulse.tournamentTeam.dto.TournamentTeamRegisterationRequest;
 
 import jakarta.validation.Valid;
@@ -23,6 +25,17 @@ public class GeneralTournamentCategoryCommandController {
 
     private final GeneralTournamentCategoryCommandService service;
 
+    /** For people without a team yet: creates the team and its players, and enters it in this category. */
+    @PreAuthorize("isAuthenticated()")
+    @PostMapping("/register-team")
+    public ResponseEntity<TeamRegisterationResponse> registerNewTeam(
+            @PathVariable String tournamentSlug,
+            @PathVariable String categorySlug,
+            @Valid @RequestBody TeamRegisterationRequest request) {
+        return service.registerNewTeam(tournamentSlug, categorySlug, request);
+    }
+
+    /** Enters a team that already exists. */
     @PreAuthorize("isAuthenticated()")
     @PostMapping("/register")
     public ResponseEntity<Void> registerTournamentCategory(

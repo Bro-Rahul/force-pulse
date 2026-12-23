@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -27,6 +28,8 @@ import lombok.Setter;
 import com.force.pulse.tournamentAccess.model.TournamentAccessControl;
 import com.force.pulse.tournamentCategory.model.TournamentCategory;
 
+// Only changed columns are written, so saving an edit can't undo a registration added to tournamentsData meanwhile.
+@DynamicUpdate
 @Entity
 @Setter
 @Getter
