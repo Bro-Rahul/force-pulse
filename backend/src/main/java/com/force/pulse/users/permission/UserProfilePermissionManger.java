@@ -10,7 +10,7 @@ import com.force.pulse.users.model.Users;
 @Component
 public class UserProfilePermissionManger {
 
-    public boolean checkPermission(Users user) {
+    public boolean hasPermission(Users user) {
 
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 

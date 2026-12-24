@@ -1,6 +1,6 @@
 package com.force.pulse.auctions.model;
 
-import com.force.pulse.tournamentCategory.model.AvailableSports;
+import com.force.pulse.common.model.AvailableSports;
 import com.force.pulse.tournaments.model.Tournaments;
 import com.force.pulse.users.model.Users;
 import jakarta.persistence.Column;

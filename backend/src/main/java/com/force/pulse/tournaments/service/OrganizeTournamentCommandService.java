@@ -1,6 +1,7 @@
 package com.force.pulse.tournaments.service;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
@@ -12,9 +13,14 @@ import com.force.pulse.tournamentAccess.model.TournamentPermission;
 import com.force.pulse.tournaments.dto.organizer.CreateNewTournamentRequest;
 import com.force.pulse.tournaments.dto.organizer.CreatedTournamentResponse;
 import com.force.pulse.tournaments.model.TournamentStatus;
-import com.force.pulse.tournamentCategory.repository.TournamentCategoryRepo;
+import com.force.pulse.tournamentTeam.exception.TournamentRulesViolationException;
+import com.force.pulse.tournamentTeam.repository.TournamentTeamRepo;
+import com.force.pulse.tournaments.dto.sport.SportSpecificDetails;
+import com.force.pulse.tournaments.dto.sport.TournamentSportDetails;
+import com.force.pulse.tournaments.model.TournamentMetaDetail;
+import com.force.pulse.tournaments.model.TournamentMetaDetail.Facility;
+import com.force.pulse.tournaments.validator.TournamentSportValidator;
 import com.force.pulse.tournaments.dto.organizer.TournamentBaseDetails;
-import com.force.pulse.tournaments.dto.organizer.TournamentPublicControlRequest;
 import com.force.pulse.tournaments.exception.FailToCreateTournamentException;
 import com.force.pulse.tournaments.exception.TournamentNotFoundException;
 import com.force.pulse.users.exception.UserNotFoundException;
@@ -24,7 +30,6 @@ import com.force.pulse.users.model.Users;
 import com.force.pulse.tournaments.permission.TournamentPermissionManager;
 import com.force.pulse.tournaments.repository.TournamentRepo;
 import com.force.pulse.users.repository.UsersRepo;
-import com.force.pulse.facilities.ForceProvidedFacilitiesCommandService;
 import com.force.pulse.common.constants.MediaPaths;
 import com.force.pulse.common.storage.FileStorageService;
 import com.force.pulse.tournamentAccess.service.TournamentAccessCommandService;
@@ -32,6 +37,8 @@ import com.github.slugify.Slugify;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 @Slf4j
 @Service
@@ -41,13 +48,14 @@ public class OrganizeTournamentCommandService {
     private final MediaPaths mediaPaths;
     private final Slugify slugify;
     private final TournamentRepo tournamentRepo;
-    private final ForceProvidedFacilitiesCommandService providedFacilitiesCommandService;
     private final TournamentMapper tournamentMapper;
     private final TournamentAccessCommandService accessControlService;
     private final TournamentPermissionManager permissionManager;
     private final FileStorageService fileService;
     private final UsersRepo usersRepo;
-    private final TournamentCategoryRepo categoryRepo;
+    private final TournamentTeamRepo tournamentTeamRepo;
+    private final TournamentSportValidator sportValidator;
+    private final ObjectMapper objectMapper;
 
     /**
      * Sets the slug and saves the tournament. If another tournament already has
@@ -80,6 +88,7 @@ public class OrganizeTournamentCommandService {
     @Transactional
     public ResponseEntity<CreatedTournamentResponse> createTournament(CreateNewTournamentRequest request, Long userId,
             MultipartFile bannerImage, MultipartFile logoImage) {
+        checkSportRules(request.getSportDetail());
         try {
             Users user = usersRepo.findById(userId).orElseThrow(() -> new UserNotFoundException("No Such User Exits "));
             String path = fileService.store(bannerImage, mediaPaths.tournamentBannerPath());
@@ -89,9 +98,10 @@ public class OrganizeTournamentCommandService {
             boolean hasCustomSlug = request.getSlug() != null && !request.getSlug().isBlank();
             String slug = slugify.slugify(hasCustomSlug ? request.getSlug() : request.getName());
 
-            Tournaments tournament = saveWithUniqueSlug(
-                    tournamentMapper.toEntity(request, user, path, logoPath), slug);
-            providedFacilitiesCommandService.setTournamentFacilities(request.getFacilities(), tournament);
+            Tournaments tournament = tournamentMapper.toEntity(request, user, path, logoPath);
+            tournamentMapper.updateSportDetails(request.getSportDetail(), tournament);
+            tournament.setMetaDetail(new TournamentMetaDetail(request.getFacilities()));
+            tournament = saveWithUniqueSlug(tournament, slug);
             accessControlService.createAccessControlForTournament(tournament, user);
 
             return ResponseEntity.status(201).body(new CreatedTournamentResponse(tournament.getId()));
@@ -172,34 +182,73 @@ public class OrganizeTournamentCommandService {
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found ")));
     }
 
-    /** LIVE puts the tournament on the public list; DRAFT takes it off again. */
+    @Transactional
+    public ResponseEntity<TournamentSportDetails> updateSportDetails(String slug, TournamentSportDetails request) {
+        checkSportRules(request);
+        // Locked, so no team can register between counting the teams and saving the new limit.
+        Tournaments tournament = tournamentRepo.findBySlugForUpdate(slug)
+                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
+        checkCanEdit(tournament);
+        if (tournament.isFinished())
+            throw new IllegalArgumentException("This tournament has finished, so its rules can't be changed");
+
+        long registered = tournamentTeamRepo.countByTournament_Id(tournament.getId());
+        if (registered > 0 && request.sport() != tournament.getSport())
+            throw new TournamentRulesViolationException("Teams have already registered, so the sport can't be changed");
+        if (request.totalTeams() < registered)
+            throw new TournamentRulesViolationException("This tournament already has " + registered
+                    + " teams, so the limit can't be " + request.totalTeams());
+        tournamentMapper.updateSportDetails(request, tournament);
+        return ResponseEntity.ok(tournamentMapper.toSportDetails(tournament));
+    }
+
+    @Transactional
+    public ResponseEntity<Void> updateFacilities(String slug, List<Facility> facilities) {
+        Tournaments tournament = tournamentRepo.findBySlug(slug)
+                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
+        checkCanEdit(tournament);
+        tournament.setMetaDetail(new TournamentMetaDetail(facilities));
+        return ResponseEntity.noContent().build();
+    }
+
+    private void checkCanEdit(Tournaments tournament) {
+        if (!permissionManager.hasPermission(tournament, TournamentPermission.EDIT))
+            throw new AccessDeniedException("You don't have permission to edit this tournament");
+    }
+
+    private void checkSportRules(TournamentSportDetails details) {
+        SportSpecificDetails specific;
+        try {
+            specific = objectMapper.convertValue(details.additionalDetails(), SportSpecificDetails.class);
+        } catch (JacksonException e) {
+            throw new IllegalArgumentException("Invalid sport details: " + e.getOriginalMessage());
+        }
+        sportValidator.validateSportMatch(details.sport(), specific);
+    }
+
+    /** Everyone sees DRAFT as upcoming, LIVE as live and COMPLETED as past. COMPLETED also freezes its teams. */
     @Transactional
     public ResponseEntity<Void> updateTournamentStatus(String slug, TournamentStatus status) {
         tournamentRepo.save(changeStatus(slug, status));
         return ResponseEntity.noContent().build();
     }
 
-    @Transactional
-    public ResponseEntity<Void> updatePublicControl(String slug, TournamentPublicControlRequest request) {
-        Tournaments tournament = changeStatus(slug, request.getStatus());
-        tournament.setAcceptRegistrations(request.isAcceptRegistrations());
-        tournamentRepo.save(tournament);
-        return ResponseEntity.ok().build();
-    }
-
     private Tournaments changeStatus(String slug, TournamentStatus status) {
-        Tournaments tournament = tournamentRepo.findBySlug(slug)
+        Tournaments tournament = tournamentRepo.findBySlugForUpdate(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
 
         if (!permissionManager.hasPermission(tournament, TournamentPermission.TOURNAMENT_ADMIN)) {
-            throw new AccessDeniedException("Only a tournament admin can publish or unpublish this tournament");
+            throw new AccessDeniedException("Only a tournament admin can change the status of this tournament");
         }
-        if (status == TournamentStatus.DELETED || tournament.getTournamentStatus() == TournamentStatus.DELETED) {
-            throw new IllegalArgumentException("A tournament can only be changed between draft and live");
+        TournamentStatus current = tournament.getTournamentStatus();
+        if (status == TournamentStatus.DELETED || current == TournamentStatus.DELETED) {
+            throw new IllegalArgumentException("Use delete to remove a tournament. A deleted one can't be changed.");
         }
-        // Teams register for a category, so nobody could enter a tournament without one.
-        if (status == TournamentStatus.LIVE && !categoryRepo.existsByTournament_Id(tournament.getId())) {
-            throw new IllegalArgumentException("Add at least one category before publishing");
+        if (current == TournamentStatus.COMPLETED && status != current) {
+            throw new IllegalArgumentException("This tournament has finished, so it can't be changed");
+        }
+        if (status == TournamentStatus.COMPLETED && current == TournamentStatus.DRAFT) {
+            throw new IllegalArgumentException("Make the tournament live before finishing it");
         }
         tournament.setTournamentStatus(status);
         return tournament;

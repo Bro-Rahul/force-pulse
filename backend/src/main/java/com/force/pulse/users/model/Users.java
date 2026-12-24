@@ -44,6 +44,7 @@ public class Users {
 
     private String googleId;
 
+    /** Always in lower case. */
     @Column(unique = true, nullable = false)
     private String email;
 
@@ -73,6 +74,8 @@ public class Users {
 
     private boolean profileCreated;
 
+    /** Ten digits, without the country code. Null until the player completes their profile. */
+    @Column(unique = true)
     private String phoneNumber;
 
     private String guardianContact;

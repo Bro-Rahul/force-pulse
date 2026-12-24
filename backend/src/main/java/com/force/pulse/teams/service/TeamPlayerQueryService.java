@@ -43,7 +43,7 @@ public class TeamPlayerQueryService {
         TeamResponse response = teamMapper.toTeamResponse(team, teamMembersRepo.findByTeam_Id(team.getId()));
         boolean isOwner = teamPermissions.hasPermission(team);
         if (isOwner)
-            response.setInviteToken(team.getInviteToken());
+            response.setTeamCode(team.getTeamCode());
         response.setInvitedPlayers(invitedPlayerRepo.findByTeam_IdOrderById(team.getId()).stream()
                 .map(player -> isOwner ? teamMapper.toInvitedPlayerDetail(player)
                         : teamMapper.toPublicInvitedPlayerDetail(player))

@@ -3,7 +3,7 @@ package com.force.pulse.auctions.model;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.force.pulse.tournamentCategory.model.AvailableSports;
+import com.force.pulse.common.model.AvailableSports;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

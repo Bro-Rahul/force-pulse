@@ -34,7 +34,7 @@ public interface TeamMapper {
     @Mapping(target = "teamPlayers", source = "players")
     @Mapping(target = "teamId", source = "team.id")
     @Mapping(target = "sport", source = "team.sport")
-    @Mapping(target = "inviteToken", ignore = true)
+    @Mapping(target = "teamCode", ignore = true)
     @Mapping(target = "invitedPlayers", ignore = true)
     public TeamResponse toTeamResponse(Teams team, List<TeamMembers> players);
 

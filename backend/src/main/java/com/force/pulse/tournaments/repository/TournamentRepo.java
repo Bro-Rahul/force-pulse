@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -13,31 +13,21 @@ import com.force.pulse.tournaments.dto.organizer.TournamentBaseDetails;
 import com.force.pulse.tournaments.dto.organizer.TournamentPublicControlResponse;
 import com.force.pulse.tournaments.model.Tournaments;
 
+import jakarta.persistence.LockModeType;
+
 public interface TournamentRepo extends JpaRepository<Tournaments, Long> {
 
     Optional<Tournaments> findBySlug(String slug);
 
-    /** Adds one team to tournamentsData.registrations in place, so teams registering together don't overwrite each other. */
-    @Modifying(flushAutomatically = true)
-    @Query(nativeQuery = true, value = """
-            UPDATE tournaments
-            SET tournaments_data = COALESCE(tournaments_data, CAST('{}' AS jsonb)) || jsonb_build_object(
-                'registrations',
-                COALESCE(tournaments_data -> 'registrations', CAST('{}' AS jsonb))
-                    || jsonb_build_object(CAST(:tournamentTeamId AS text), CAST(:registration AS jsonb)))
-            WHERE id = :tournamentId
-            """)
-    void saveRegistrationData(@Param("tournamentId") Long tournamentId,
-            @Param("tournamentTeamId") Long tournamentTeamId, @Param("registration") String registration);
+    /** Locks the tournament until the transaction ends, so its teams can't change meanwhile. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Tournaments t WHERE t.slug = :slug")
+    Optional<Tournaments> findBySlugForUpdate(@Param("slug") String slug);
 
-    @Modifying(flushAutomatically = true)
-    @Query(nativeQuery = true, value = """
-            UPDATE tournaments
-            SET tournaments_data = tournaments_data #- ARRAY['registrations', CAST(:tournamentTeamId AS text)]
-            WHERE id = :tournamentId
-            """)
-    void removeRegistrationData(@Param("tournamentId") Long tournamentId,
-            @Param("tournamentTeamId") Long tournamentTeamId);
+    /** The tournament a tournament team is in, locked like findBySlugForUpdate. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Tournaments t WHERE t.id = (SELECT e.tournament.id FROM TournamentTeams e WHERE e.id = :id)")
+    Optional<Tournaments> findByTournamentTeamForUpdate(@Param("id") Long tournamentTeamId);
 
     boolean existsBySlug(String slug);
 
@@ -54,36 +44,20 @@ public interface TournamentRepo extends JpaRepository<Tournaments, Long> {
                 t.city,
                 t.venue,
                 t.gameRules,
-                t.termsAndConditions,
-                t.organiserName,
-                t.organiserPhone
+                t.termsAndConditions
             )
             FROM Tournaments t
             WHERE t.slug = :slug
             """)
     Optional<TournamentBaseDetails> findTournamentBaseDetailBySlug(@Param("slug") String slug);
 
-    // Public page: drafts and deleted tournaments are not returned
+    // Public page: everything except deleted tournaments. A draft is an upcoming one.
     @Query("""
-            SELECT new com.force.pulse.tournaments.dto.organizer.TournamentBaseDetails(
-                t.name,
-                t.banner,
-                t.slug,
-                t.description,
-                t.startDate,
-                t.endDate,
-                t.city,
-                t.venue,
-                t.gameRules,
-                t.termsAndConditions,
-                t.organiserName,
-                t.organiserPhone
-            )
-            FROM Tournaments t
+            SELECT t FROM Tournaments t
             WHERE t.slug = :slug
-            AND t.tournamentStatus = LIVE
+            AND t.tournamentStatus <> DELETED
             """)
-    Optional<TournamentBaseDetails> findLiveTournamentBySlug(@Param("slug") String slug);
+    Optional<Tournaments> findPublicTournamentBySlug(@Param("slug") String slug);
 
     @Query("""
             SELECT new com.force.pulse.tournaments.dto.organizer.TournamentDetailsResponse(
@@ -98,13 +72,12 @@ public interface TournamentRepo extends JpaRepository<Tournaments, Long> {
                 t.city,
                 t.venue,
                 t.logo,
-                t.organiserName,
-                t.organiserPhone
+                t.sport
             )
             FROM Tournaments t
-            WHERE t.tournamentStatus = LIVE
+            WHERE t.tournamentStatus <> DELETED
             """)
-    List<TournamentDetailsResponse> listAllTournamentAvailable();
+    List<TournamentDetailsResponse> listPublicTournaments();
 
     @Query("""
             SELECT new com.force.pulse.tournaments.dto.organizer.TournamentDetailsResponse(
@@ -119,8 +92,7 @@ public interface TournamentRepo extends JpaRepository<Tournaments, Long> {
                 t.city,
                 t.venue,
                 t.logo,
-                t.organiserName,
-                t.organiserPhone
+                t.sport
             )
             FROM TournamentAccessControl ac
             JOIN ac.tournament t
@@ -132,7 +104,6 @@ public interface TournamentRepo extends JpaRepository<Tournaments, Long> {
 
     @Query("""
             SELECT new com.force.pulse.tournaments.dto.organizer.TournamentPublicControlResponse(
-               t.acceptRegistrations,
                t.tournamentStatus
             )
             FROM Tournaments t

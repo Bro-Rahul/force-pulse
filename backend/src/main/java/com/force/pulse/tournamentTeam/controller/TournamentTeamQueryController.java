@@ -30,4 +30,25 @@ public class TournamentTeamQueryController {
     public ResponseEntity<List<TournamentEntryResponse>> listTournamentEntries(@PathVariable String slug) {
         return service.listTournamentEntries(slug);
     }
+
+    /** Every team in a published or finished tournament. Open to everyone. */
+    @GetMapping(ApiRoutes.TOURNAMENTS + "/{slug}/teams")
+    @PreAuthorize("permitAll()")
+    public ResponseEntity<List<TournamentEntryResponse>> listPublicTeams(@PathVariable String slug) {
+        return service.listPublicTeams(slug);
+    }
+
+    @GetMapping(ApiRoutes.TOURNAMENTS + "/{slug}/teams/{tournamentTeamId}")
+    @PreAuthorize("permitAll()")
+    public ResponseEntity<TournamentEntryResponse> getPublicTeam(@PathVariable String slug,
+            @PathVariable Long tournamentTeamId) {
+        return service.getPublicTeam(slug, tournamentTeamId);
+    }
+
+    /** Open to signed-out visitors, so they can see which team a code is for before they sign in. */
+    @GetMapping("/tournament-team/join/{joinCode}")
+    @PreAuthorize("permitAll()")
+    public ResponseEntity<TournamentEntryResponse> getTeamToJoin(@PathVariable String joinCode) {
+        return service.getTeamToJoin(joinCode);
+    }
 }

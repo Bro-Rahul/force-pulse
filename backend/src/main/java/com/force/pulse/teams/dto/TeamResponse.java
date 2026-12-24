@@ -2,7 +2,7 @@ package com.force.pulse.teams.dto;
 
 import java.util.List;
 
-import com.force.pulse.tournamentCategory.model.AvailableSports;
+import com.force.pulse.common.model.AvailableSports;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -48,7 +48,8 @@ public class TeamResponse {
     private AvailableSports sport;
 
     /** Only sent to the team owner. */
-    private String inviteToken;
+    private String teamCode;
+
     private List<InvitedPlayerDetail> invitedPlayers;
 
 }

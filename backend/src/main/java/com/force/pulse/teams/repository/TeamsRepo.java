@@ -11,9 +11,9 @@ import com.force.pulse.teams.dto.TeamDetailsResponse;
 import com.force.pulse.teams.model.Teams;
 
 public interface TeamsRepo extends JpaRepository<Teams, Long> {
-    boolean existsByName(String teamName);
+    Optional<Teams> findByTeamCode(String teamCode);
 
-    Optional<Teams> findByInviteToken(String inviteToken);
+    boolean existsByBanner(String banner);
 
     boolean existsBySlug(String slug);
 

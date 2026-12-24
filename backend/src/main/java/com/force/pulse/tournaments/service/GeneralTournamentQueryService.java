@@ -7,6 +7,10 @@ import org.springframework.stereotype.Service;
 
 import com.force.pulse.tournaments.dto.organizer.TournamentBaseDetails;
 import com.force.pulse.tournaments.dto.organizer.TournamentDetailsResponse;
+import com.force.pulse.tournaments.dto.organizer.TournamentPublicDetail;
+import com.force.pulse.tournaments.mapper.TournamentMapper;
+import com.force.pulse.tournaments.model.Tournaments;
+import com.force.pulse.tournamentTeam.repository.TournamentTeamRepo;
 import com.force.pulse.tournaments.exception.TournamentNotFoundException;
 import com.force.pulse.tournaments.repository.TournamentRepo;
 
@@ -17,17 +21,21 @@ import lombok.RequiredArgsConstructor;
 public class GeneralTournamentQueryService {
 
     private final TournamentRepo tournamentRepo;
+    private final TournamentTeamRepo tournamentTeamRepo;
+    private final TournamentMapper tournamentMapper;
 
-    /** Only signed-in users get the organisers' phone numbers. */
-    public ResponseEntity<List<TournamentDetailsResponse>> getAllLiveTournaments(boolean signedIn) {
-        List<TournamentDetailsResponse> tournaments = tournamentRepo.listAllTournamentAvailable();
-        return ResponseEntity.ok(signedIn ? tournaments
-                : tournaments.stream().map(TournamentDetailsResponse::withoutPhone).toList());
+    public ResponseEntity<List<TournamentDetailsResponse>> listPublicTournaments() {
+        return ResponseEntity.ok(tournamentRepo.listPublicTournaments());
     }
 
-    public ResponseEntity<TournamentBaseDetails> getLiveTournament(String slug, boolean signedIn) {
-        TournamentBaseDetails tournament = tournamentRepo.findLiveTournamentBySlug(slug)
+    public ResponseEntity<TournamentPublicDetail> getPublicTournament(String slug) {
+        Tournaments tournament = tournamentRepo.findPublicTournamentBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
-        return ResponseEntity.ok(signedIn ? tournament : tournament.withoutPhone());
+        TournamentBaseDetails details = tournamentRepo.findTournamentBaseDetailBySlug(slug)
+                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
+        return ResponseEntity.ok(new TournamentPublicDetail(details,
+                tournament.getTournamentStatus(),
+                tournamentTeamRepo.countByTournament_Id(tournament.getId()),
+                tournamentMapper.toSportDetails(tournament), tournament.getMetaDetail().facilities()));
     }
 }

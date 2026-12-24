@@ -13,6 +13,8 @@ public interface UsersRepo extends JpaRepository<Users, Long> {
 
     Optional<Users> findByEmail(String email);
 
+    boolean existsByPhoneNumberAndIdNot(String phoneNumber, Long id);
+
     Optional<Users> findFirstByEmailIgnoreCase(String email);
 
     @Query("""
@@ -29,8 +31,5 @@ public interface UsersRepo extends JpaRepository<Users, Long> {
 
     List<Users> findByEmailIn(List<String> emailList);
 
-    /** Whatever the case the accounts' emails were saved in. The given emails must be in lower case. */
-    @Query("SELECT u FROM Users u WHERE LOWER(u.email) IN :emails ORDER BY u.id")
-    List<Users> findByLowerCaseEmailIn(@Param("emails") List<String> emails);
 
 }

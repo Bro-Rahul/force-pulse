@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import com.force.pulse.users.dto.EditUserProfileRequest;
 import com.force.pulse.sportsRoles.dto.AddSportsRoleRequest;
 import com.force.pulse.users.exception.UserNotFoundException;
+import com.force.pulse.common.validation.PhoneNumbers;
 import com.force.pulse.users.model.Users;
 import com.force.pulse.users.permission.UserProfilePermissionManger;
 import com.force.pulse.users.repository.UsersRepo;
@@ -26,7 +27,7 @@ public class UserProfileCommandService {
     @Transactional
     public ResponseEntity<Void> addPlayerSports(Long userId, AddSportsRoleRequest request) {
         Users user = repo.findById(userId).orElseThrow(() -> new UserNotFoundException("User not found."));
-        boolean hasPermission = permissionManger.checkPermission(user);
+        boolean hasPermission = permissionManger.hasPermission(user);
         if (!hasPermission)
             throw new AccessDeniedException("Your Don't have the permission  ");
 
@@ -41,14 +42,18 @@ public class UserProfileCommandService {
 
         if (request.getUsername() != null)
             user.setUsername(request.getUsername());
-        boolean hasPermission = permissionManger.checkPermission(user);
+        boolean hasPermission = permissionManger.hasPermission(user);
         if (!hasPermission)
             throw new AccessDeniedException("Your Don't have the permission  ");
 
         if (request.getGuardianContact() != null)
             user.setGuardianContact(request.getGuardianContact());
-        if (request.getPhoneNumber() != null)
-            user.setPhoneNumber(request.getPhoneNumber());
+        if (request.getPhoneNumber() != null) {
+            String phone = PhoneNumbers.require(request.getPhoneNumber());
+            if (repo.existsByPhoneNumberAndIdNot(phone, userId))
+                throw new IllegalArgumentException("Another account already uses this phone number");
+            user.setPhoneNumber(phone);
+        }
 
         if (request.getLocationDetail() != null) {
             user.setCity(request.getLocationDetail().getCity());

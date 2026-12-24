@@ -4,7 +4,7 @@ import org.springframework.stereotype.Component;
 
 import com.force.pulse.sportsRoles.model.SportsRoles;
 import com.force.pulse.sportsRoles.repository.SportsRolesRepo;
-import com.force.pulse.tournamentCategory.model.AvailableSports;
+import com.force.pulse.common.model.AvailableSports;
 
 import lombok.RequiredArgsConstructor;
 
@@ -19,8 +19,6 @@ public class TeamRoleFinder {
     public SportsRoles find(Long roleId, AvailableSports sport) {
         if (roleId == null)
             return null;
-        if (sport == null)
-            throw new IllegalArgumentException("Choose the team's sport before giving players a role");
         SportsRoles role = sportsRolesRepo.findById(roleId)
                 .orElseThrow(() -> new IllegalArgumentException("That playing role doesn't exist"));
         SportsRoles root = role;

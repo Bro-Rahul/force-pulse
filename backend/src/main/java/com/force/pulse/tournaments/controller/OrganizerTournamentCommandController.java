@@ -1,5 +1,7 @@
 package com.force.pulse.tournaments.controller;
 
+import java.util.List;
+
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
@@ -8,22 +10,25 @@ import org.springframework.web.multipart.MultipartFile;
 import com.force.pulse.common.constants.ApiRoutes;
 import com.force.pulse.tournaments.dto.organizer.CreateNewTournamentRequest;
 import com.force.pulse.tournaments.dto.organizer.CreatedTournamentResponse;
-import com.force.pulse.tournaments.dto.organizer.TournamentPublicControlRequest;
 import com.force.pulse.tournaments.dto.organizer.UpdateTournamentStatusRequest;
 import com.force.pulse.tournaments.dto.organizer.TournamentBaseDetails;
+import com.force.pulse.tournaments.dto.sport.TournamentSportDetails;
+import com.force.pulse.tournaments.model.TournamentMetaDetail.Facility;
 import com.force.pulse.auth.security.CustomUserDetails;
 import com.force.pulse.tournaments.service.OrganizeTournamentCommandService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
@@ -40,9 +45,8 @@ public class OrganizerTournamentCommandController {
             @RequestPart("bannerImage") MultipartFile bannerImage,
             @RequestPart(name = "logoImage", required = false) MultipartFile logoImage,
             @Valid @RequestPart("tournamentDetails") CreateNewTournamentRequest request,
-            Authentication authentication) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-        CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
         return service.createTournament(request, userDetails.getUserId(), bannerImage, logoImage);
     }
 
@@ -53,6 +57,22 @@ public class OrganizerTournamentCommandController {
         return service.updateTournamentBaseDetails(slug, baseDetails);
     }
 
+    /** Sets the sport, format and number of teams. */
+    @PatchMapping("/{slug}/sport-detail")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<TournamentSportDetails> updateSportDetails(@PathVariable String slug,
+            @Valid @RequestBody TournamentSportDetails request) {
+        return service.updateSportDetails(slug, request);
+    }
+
+    /** Replaces the whole list. */
+    @PutMapping("/{slug}/facilities")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> updateFacilities(@PathVariable String slug,
+            @RequestBody List<@NotNull @Valid Facility> facilities) {
+        return service.updateFacilities(slug, facilities);
+    }
+
     /** Hides the tournament everywhere (status DELETED); the record is kept. */
     @DeleteMapping("/{slug}")
     @PreAuthorize("isAuthenticated()")
@@ -60,7 +80,10 @@ public class OrganizerTournamentCommandController {
         return service.deleteTournament(slug);
     }
 
-    /** Publishes (LIVE) or unpublishes (DRAFT) a tournament. */
+    /**
+     * Makes a tournament live (LIVE), upcoming again (DRAFT) or finished (COMPLETED).
+     * Finishing can't be undone.
+     */
     @PatchMapping("/{slug}/status")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> updateTournamentStatus(
@@ -82,13 +105,5 @@ public class OrganizerTournamentCommandController {
             @RequestPart MultipartFile bannerImage) {
 
         return service.updateTournamentBanner(slug, bannerImage);
-    }
-
-    /** Sets the status and whether teams may register, together. */
-    @PatchMapping("/{slug}/update-status")
-    public ResponseEntity<Void> updatePublicControl(
-            @PathVariable String slug,
-            @Valid @RequestBody TournamentPublicControlRequest request) {
-        return service.updatePublicControl(slug, request);
     }
 }

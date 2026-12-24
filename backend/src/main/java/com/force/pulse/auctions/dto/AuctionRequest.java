@@ -1,7 +1,7 @@
 package com.force.pulse.auctions.dto;
 
 import com.force.pulse.auctions.model.BidStep;
-import com.force.pulse.tournamentCategory.model.AvailableSports;
+import com.force.pulse.common.model.AvailableSports;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;

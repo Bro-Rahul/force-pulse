@@ -1,292 +1,370 @@
 package com.force.pulse.tournamentTeam.service;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.List;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import com.force.pulse.teams.model.InvitedPlayer;
-import com.force.pulse.users.model.Users;
-import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import com.force.pulse.common.constants.MediaPaths;
+import com.force.pulse.common.storage.FileStorageService;
+import com.force.pulse.common.validation.PhoneNumbers;
+import com.force.pulse.sportsRoles.model.SportsRoles;
 import com.force.pulse.teams.exception.TeamsNotFoundException;
+import com.force.pulse.teams.model.InvitedPlayer;
 import com.force.pulse.teams.model.TeamMembers;
 import com.force.pulse.teams.model.Teams;
 import com.force.pulse.teams.permission.TeamPermissions;
 import com.force.pulse.teams.repository.InvitedPlayerRepo;
 import com.force.pulse.teams.repository.TeamMembersRepo;
 import com.force.pulse.teams.repository.TeamsRepo;
-import com.force.pulse.teams.dto.CreateNewTeamRequest;
-import com.force.pulse.teams.service.TeamCommandService;
-import com.force.pulse.teams.service.TeamMemberCommandService;
+import com.force.pulse.teams.service.TeamBanners;
+import com.force.pulse.teams.service.TeamCodes;
 import com.force.pulse.teams.service.TeamRoleFinder;
-import com.force.pulse.tournamentCategory.exception.TournamentCategoryNotFoundException;
-import com.force.pulse.tournamentCategory.exception.TournamentCategoryRulesViolationException;
-import com.force.pulse.tournamentCategory.model.TeamRegisterationStatus;
-import com.force.pulse.tournamentCategory.model.TournamentCategory;
-import com.force.pulse.tournamentCategory.repository.TournamentCategoryRepo;
-import com.force.pulse.tournamentTeam.dto.PlayerRegisterationRequest;
-import com.force.pulse.tournamentTeam.dto.RegisteredTeamData;
-import com.force.pulse.tournamentTeam.dto.TeamRegisterationRequest;
-import com.force.pulse.tournamentTeam.dto.TeamRegisterationResponse;
-import com.force.pulse.tournamentTeam.dto.TournamentTeamRegisterationRequest;
-import com.force.pulse.tournamentTeam.dto.TournamentTeamRegisterationRequest.EntryPlayer;
+import com.force.pulse.tournamentAccess.model.TournamentPermission;
+import com.force.pulse.tournamentTeam.dto.AddTeamByCodeRequest;
+import com.force.pulse.tournamentTeam.dto.JoinCodeResponse;
+import com.force.pulse.tournamentTeam.dto.TournamentEntryResponse;
+import com.force.pulse.tournamentTeam.dto.UpdateLineUpRequest.EntryPlayer;
+import com.force.pulse.tournamentTeam.dto.UpdateLineUpRequest;
+import com.force.pulse.tournamentTeam.dto.TournamentTeamDetailsRequest;
+import com.force.pulse.tournamentTeam.exception.TournamentRulesViolationException;
 import com.force.pulse.tournamentTeam.model.TournamentTeamMember;
 import com.force.pulse.tournamentTeam.model.TournamentTeams;
 import com.force.pulse.tournamentTeam.repository.TournamentTeamMemberRepo;
 import com.force.pulse.tournamentTeam.repository.TournamentTeamRepo;
-import com.force.pulse.tournamentTeam.validator.TeamRegisterationValidator;
-import com.force.pulse.tournamentTeam.validator.TournamentTeamValidator;
+import com.force.pulse.tournaments.exception.TournamentNotFoundException;
 import com.force.pulse.tournaments.model.TournamentStatus;
 import com.force.pulse.tournaments.model.Tournaments;
 import com.force.pulse.tournaments.permission.TournamentPermissionManager;
 import com.force.pulse.tournaments.repository.TournamentRepo;
-import com.force.pulse.tournamentAccess.model.TournamentPermission;
-import com.force.pulse.users.mapper.UsersMapper;
+import com.force.pulse.users.exception.UserNotFoundException;
+import com.force.pulse.users.model.Users;
 import com.force.pulse.users.repository.UsersRepo;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import tools.jackson.databind.ObjectMapper;
 
+/**
+ * Organisers adding teams to tournaments, players joining them, and changing a tournament's copy of a team. Every method locks the
+ * tournament first, so two teams can't take the last place or the same player, and nothing changes while the
+ * tournament is being finished.
+ */
 @Service
 @RequiredArgsConstructor
 public class TournamentTeamCommandService {
 
-    private final TournamentTeamValidator tournamentTeamValidator;
+    private final TournamentTeamQueryService queryService;
     private final TeamsRepo teamsRepo;
     private final TeamMembersRepo teamMembersRepo;
     private final TeamPermissions teamPermissions;
     private final TournamentPermissionManager tournamentPermissions;
     private final TeamRoleFinder roleFinder;
-    private final TournamentCategoryRepo tournamentCategoryRepo;
     private final TournamentTeamRepo tournamentTeamRepo;
     private final TournamentTeamMemberRepo tournamentTeamMemberRepo;
     private final InvitedPlayerRepo invitedPlayerRepo;
-    private final TeamRegisterationValidator teamRegisterationValidator;
-    private final TeamCommandService teamCommandService;
-    private final TeamMemberCommandService teamMemberCommandService;
+    private final TeamBanners teamBanners;
+    private final FileStorageService fileService;
+    private final MediaPaths mediaPaths;
     private final UsersRepo usersRepo;
-    private final UsersMapper usersMapper;
     private final TournamentRepo tournamentRepo;
-    private final ObjectMapper objectMapper;
 
+    /** The organiser makes a team that exists only in this tournament. Its players are added to its line-up. */
     @Transactional
-    public ResponseEntity<Void> registerTeamForTournamentCategory(String tournamentSlug, String categorySlug,
-            TournamentTeamRegisterationRequest request) {
-        Teams team = teamsRepo.findById(request.teamId()).orElseThrow(TeamsNotFoundException::new);
-        if (!teamPermissions.hasPermission(team))
-            throw new AccessDeniedException("Only the team owner can enter this team");
-
-        // Locked, so two teams can't both take the last place.
-        TournamentCategory category = tournamentCategoryRepo.findBySlugsForUpdate(tournamentSlug, categorySlug)
-                .orElseThrow(() -> new TournamentCategoryNotFoundException("This category no longer exists"));
-        checkOpen(category);
-        checkCanEnter(category, team);
-
-        List<TournamentTeamMember> lineUp = lineUp(team, request.players());
-        List<Users> withAccount = lineUp.stream().map(TournamentTeamMember::getPlayer).filter(Objects::nonNull)
-                .toList();
-        tournamentTeamValidator.validateLineUp(category, withAccount, lineUp.size() - withAccount.size());
-        checkNotEnteredElsewhere(category.getId(), lineUp);
-        enter(team, category, lineUp, Map.of());
-        return ResponseEntity.status(201).build();
+    public ResponseEntity<TournamentEntryResponse> addNewTeam(String tournamentSlug,
+            TournamentTeamDetailsRequest request) {
+        Tournaments tournament = managedTournament(tournamentSlug);
+        TournamentTeams entry = new TournamentTeams(tournament, request.name().trim());
+        checkNameFree(tournament, entry.getName());
+        entry.setTeamBio(request.teamBio());
+        entry.setAddress(request.address());
+        return ResponseEntity.status(201).body(queryService.toResponse(enter(entry, List.of()), true));
     }
 
     /**
-     * Registers a new team: creates accounts for players who have none, creates the team with the signed-in
-     * user as its owner, and enters it in the category. If any step fails, nothing is saved.
+     * The organiser adds an existing team by its code. Its admin can then manage the tournament team, and is
+     * its first player unless they already play for another team here.
      */
     @Transactional
-    public ResponseEntity<TeamRegisterationResponse> registerNewTeam(String tournamentSlug, String categorySlug,
-            TeamRegisterationRequest request) {
-        // Locked, so two teams can't both take the last place.
-        TournamentCategory category = tournamentCategoryRepo.findBySlugsForUpdate(tournamentSlug, categorySlug)
-                .orElseThrow(() -> new TournamentCategoryNotFoundException("This category no longer exists"));
-        checkOpen(category);
+    public ResponseEntity<TournamentEntryResponse> addTeamByCode(String tournamentSlug,
+            AddTeamByCodeRequest request) {
+        Tournaments tournament = managedTournament(tournamentSlug);
+        Teams team = teamsRepo.findByTeamCode(TeamCodes.normalise(request.teamCode()))
+                .orElseThrow(() -> new TeamsNotFoundException("No team has this code"));
+        TournamentTeams entry = copyOf(team, tournament, request.name());
 
-        List<PlayerRegisterationRequest> players = request.getPlayersList();
-        players.forEach(player -> {
-            player.setEmail(player.getEmail().trim().toLowerCase(Locale.ROOT));
-            player.setUsername(player.getUsername().trim());
-        });
-        Map<String, Users> accounts = usersRepo
-                .findByLowerCaseEmailIn(players.stream().map(PlayerRegisterationRequest::getEmail).toList()).stream()
-                .collect(Collectors.toMap(user -> user.getEmail().toLowerCase(Locale.ROOT), Function.identity(),
-                        (first, other) -> first));
-        // What players said about themselves counts, not what someone else typed to get them into a category.
-        Set<String> differentGender = new HashSet<>();
-        Set<String> differentBirthDate = new HashSet<>();
-        for (PlayerRegisterationRequest player : players) {
-            Users account = accounts.get(player.getEmail());
-            if (account != null && account.getGender() != null) {
-                if (account.getGender() != player.getGender())
-                    differentGender.add(player.getEmail());
-                player.setGender(account.getGender());
-            }
-            if (account != null && account.getDateOfBirth() != null) {
-                if (!account.getDateOfBirth().equals(player.getDateOfBirth()))
-                    differentBirthDate.add(player.getEmail());
-                player.setDateOfBirth(account.getDateOfBirth());
-            }
-        }
-        teamRegisterationValidator.validateTeamRegisterationForTournamentCategory(category, players, differentGender,
-                differentBirthDate);
-
-        Map<Long, PlayerRegisterationRequest> submitted = new HashMap<>();
-        List<Users> squad = new ArrayList<>();
-        for (PlayerRegisterationRequest player : players) {
-            Users user = accounts.get(player.getEmail());
-            if (user == null)
-                user = usersRepo.save(usersMapper.toNewUser(player));
-            squad.add(user);
-            submitted.put(user.getId(), player);
-        }
-        List<TournamentTeamMember> lineUp = new ArrayList<>(squad.stream()
-                .map(user -> new TournamentTeamMember(null, null, user, null, null)).toList());
-        checkNotEnteredElsewhere(category.getId(), lineUp);
-
-        Teams team = teamCommandService.createNewTeam(
-                new CreateNewTeamRequest(request.getTeamName().trim(), category.getSelectedSports(), null, null), null);
-        // The owner is already a member.
-        teamMemberCommandService.addPlayerToTeams(team, squad.stream()
-                .filter(user -> !user.getId().equals(team.getTeamAdmin().getId())).toList());
-
-        TournamentTeams entry = enter(team, category, lineUp, submitted);
-        return ResponseEntity.status(201)
-                .body(new TeamRegisterationResponse(entry.getId(), team.getId(), team.getSlug()));
-    }
-
-    /** Saves the entry, and a copy of its details in the tournament's data. */
-    private TournamentTeams enter(Teams team, TournamentCategory category, List<TournamentTeamMember> lineUp,
-            Map<Long, PlayerRegisterationRequest> submitted) {
-
-        TournamentTeams entry = new TournamentTeams();
-        entry.setTeam(team);
-        entry.setTournament(category.getTournament());
-        entry.setTournamentCategory(category);
-        // There is no payment or approval step, so an accepted entry is complete.
-        entry.setStatus(TeamRegisterationStatus.COMPLETED);
-        for (TournamentTeamMember member : lineUp) {
-            member.setTournamentTeam(entry);
-            entry.getMembers().add(member);
-        }
-        tournamentTeamRepo.save(entry);
-
-        var players = lineUp.stream()
-                .map(member -> registeredPlayer(member,
-                        member.getPlayer() == null ? null : submitted.get(member.getPlayer().getId())))
-                .toList();
-        var data = new RegisteredTeamData(entry.getId(), team.getId(), team.getName(), category.getId(),
-                category.getSlug(), category.getDivisionName(), category.getSelectedSports(),
-                team.getTeamAdmin().getId(), LocalDateTime.now(), players);
-        tournamentRepo.saveRegistrationData(category.getTournament().getId(), entry.getId(),
-                objectMapper.writeValueAsString(data));
-        return entry;
-    }
-
-    /** `submitted` is what the registration form said about them; null when an existing team enters. */
-    private RegisteredTeamData.Player registeredPlayer(TournamentTeamMember member,
-            PlayerRegisterationRequest submitted) {
-        Users user = member.getPlayer();
-        String role = member.getRole() == null ? null : member.getRole().getName();
-        if (user == null)
-            return new RegisteredTeamData.Player(null, member.getInvitedPlayer().getId(), member.playerName(), null,
-                    member.playerPhone(), null, null, role, null);
-        return new RegisteredTeamData.Player(user.getId(), null, member.playerName(), user.getEmail(),
-                member.playerPhone(), submitted == null ? user.getGender() : submitted.getGender(),
-                submitted == null ? user.getDateOfBirth() : submitted.getDateOfBirth(), role,
-                submitted == null ? null : submitted.getPlayerAdditionalDetails());
-    }
-
-    /** The chosen players, who must all be in the team's squad. */
-    private List<TournamentTeamMember> lineUp(Teams team, List<EntryPlayer> chosen) {
-        Map<Long, Users> members = teamMembersRepo.findByTeam_Id(team.getId()).stream()
-                .map(TeamMembers::getPlayer).collect(Collectors.toMap(Users::getId, Function.identity()));
-        Map<Long, InvitedPlayer> added = invitedPlayerRepo.findByTeam_IdOrderById(team.getId()).stream()
-                .collect(Collectors.toMap(InvitedPlayer::getId, Function.identity()));
-
-        Set<Object> seen = new HashSet<>();
         List<TournamentTeamMember> lineUp = new ArrayList<>();
-        for (EntryPlayer choice : chosen) {
-            if ((choice.playerId() == null) == (choice.invitedPlayerId() == null))
-                throw new IllegalArgumentException("Choose each player from the team");
-            Users member = choice.playerId() == null ? null : members.get(choice.playerId());
-            InvitedPlayer addedPlayer = choice.invitedPlayerId() == null ? null : added.get(choice.invitedPlayerId());
-            if (member == null && addedPlayer == null)
-                throw new IllegalArgumentException("Every player must be in the team first");
-            if (!seen.add(member != null ? member : addedPlayer))
-                throw new IllegalArgumentException("A player was chosen twice");
-            lineUp.add(new TournamentTeamMember(null, null, member, addedPlayer,
-                    roleFinder.find(choice.roleId(), team.getSport())));
+        Users admin = team.getTeamAdmin();
+        if (admin != null) {
+            SportsRoles role = teamMembersRepo.findByTeam_IdAndPlayer_Id(team.getId(), admin.getId())
+                    .map(TeamMembers::getRole).orElse(null);
+            TournamentTeamMember member = new TournamentTeamMember(admin, role);
+            if (enteredElsewhere(tournament, null, List.of(member)).isEmpty())
+                lineUp.add(member);
         }
-        return lineUp;
+        return ResponseEntity.status(201).body(queryService.toResponse(enter(entry, lineUp), true));
     }
 
-    /**
-     * One person plays for one team per category. Players without an account are
-     * recognised by their number.
-     */
-    private void checkNotEnteredElsewhere(Long categoryId, List<TournamentTeamMember> lineUp) {
-        Set<Long> ids = new HashSet<>();
-        Set<String> phones = new HashSet<>();
-        for (TournamentTeamMember entered : tournamentTeamMemberRepo
-                .findByTournamentTeam_TournamentCategory_Id(categoryId)) {
-            if (entered.getPlayer() != null)
-                ids.add(entered.getPlayer().getId());
-            if (entered.playerPhone() != null)
-                phones.add(entered.playerPhone());
+    @Transactional
+    public ResponseEntity<Void> updateDetails(Long tournamentTeamId, TournamentTeamDetailsRequest request) {
+        TournamentTeams entry = editableEntry(tournamentTeamId);
+        String name = request.name().trim();
+        if (tournamentTeamRepo.existsByTournament_IdAndNameIgnoreCaseAndIdNot(entry.getTournament().getId(), name,
+                tournamentTeamId))
+            throw nameTaken(name);
+        entry.setName(name);
+        entry.setTeamBio(request.teamBio());
+        entry.setAddress(request.address());
+        return ResponseEntity.noContent().build();
+    }
+
+    @Transactional
+    public ResponseEntity<Void> updateBanner(Long tournamentTeamId, MultipartFile banner) {
+        TournamentTeams entry = editableEntry(tournamentTeamId);
+        String previous = entry.getBanner();
+        try {
+            entry.setBanner(fileService.store(banner, mediaPaths.teamBannerPath()));
+        } catch (IOException e) {
+            throw new IllegalArgumentException("Can't upload the banner right now");
         }
-        String alreadyEntered = lineUp.stream()
-                .filter(member -> member.getPlayer() != null && ids.contains(member.getPlayer().getId())
-                        || member.playerPhone() != null && phones.contains(member.playerPhone()))
-                .map(TournamentTeamMember::playerName)
-                .collect(Collectors.joining(", "));
-        if (!alreadyEntered.isEmpty())
-            throw new TournamentCategoryRulesViolationException(
-                    "Already playing for another team in this category: " + alreadyEntered + ".");
+        tournamentTeamRepo.flush();
+        teamBanners.deleteIfUnused(previous);
+        return ResponseEntity.noContent().build();
     }
 
-    private void checkOpen(TournamentCategory category) {
-        Tournaments tournament = category.getTournament();
-        if (tournament.getTournamentStatus() != TournamentStatus.LIVE)
-            throw new IllegalArgumentException("This tournament isn't open for entries");
-        if (tournament.getEndDate() != null && tournament.getEndDate().toLocalDate().isBefore(LocalDate.now()))
-            throw new IllegalArgumentException("This tournament has finished");
-        if (!Boolean.TRUE.equals(tournament.getAcceptRegistrations()))
-            throw new IllegalArgumentException("This tournament isn't taking registrations right now");
-        if (tournamentTeamRepo.countByTournamentCategory_Id(category.getId()) >= category.getTotalTeams())
-            throw new TournamentCategoryRulesViolationException("This category is full");
+    @Transactional
+    public ResponseEntity<Void> updateLineUp(Long tournamentTeamId, UpdateLineUpRequest request) {
+        TournamentTeams entry = editableEntry(tournamentTeamId);
+        List<TournamentTeamMember> current = entry.getMembers();
+        List<TournamentTeamMember> lineUp = lineUp(entry.getTournament(), entry.getTeam(), request.players(), current);
+        checkLineUp(entry.getTournament(), entry, lineUp);
+
+        current.removeIf(member -> !lineUp.contains(member));
+        // Someone may leave and come back under the same number, so the old rows have to go first.
+        tournamentTeamRepo.flush();
+        lineUp.stream().filter(member -> member.getId() == null).forEach(entry::addMember);
+        return ResponseEntity.noContent().build();
     }
 
-    private void checkCanEnter(TournamentCategory category, Teams team) {
-        if (team.getSport() != category.getSelectedSports())
-            throw new TournamentCategoryRulesViolationException(
-                    "This category is for " + category.getSelectedSports().name().toLowerCase() + " teams");
-        if (tournamentTeamRepo.existsByTournamentCategoryIdAndTeamId(category.getId(), team.getId()))
-            throw new IllegalArgumentException("Your team has already entered this category");
+    /** A player joins the team that has this code. */
+    @Transactional
+    public ResponseEntity<TournamentEntryResponse> join(String joinCode, Long userId) {
+        Long tournamentTeamId = tournamentTeamRepo.findIdByJoinCode(TeamCodes.normalise(joinCode))
+                .orElseThrow(() -> new TeamsNotFoundException("No tournament team has this code"));
+        TournamentTeams entry = lockedEntry(tournamentTeamId);
+        checkNotFinished(entry.getTournament());
+        Users user = usersRepo.findById(userId).orElseThrow(() -> new UserNotFoundException("User not found"));
+        // Without a number, we couldn't tell that another team already added them by name.
+        if (user.getPhoneNumber() == null)
+            throw new IllegalArgumentException("Add your phone number to your profile before joining");
+
+        List<TournamentTeamMember> players = entry.getMembers();
+        boolean alreadyIn = players.stream()
+                .anyMatch(member -> member.getPlayer() != null && member.getPlayer().getId().equals(userId));
+        if (!alreadyIn) {
+            TournamentTeamMember joining = new TournamentTeamMember(user, null);
+            checkNotEnteredElsewhere(entry.getTournament(), entry, List.of(joining));
+            // If this team already added them by name and number, that place becomes theirs.
+            players.stream()
+                    .filter(member -> member.getPlayer() == null
+                            && joining.getPhoneNumber().equals(member.getPhoneNumber()))
+                    .findFirst()
+                    .ifPresentOrElse(member -> {
+                        member.setInvitedPlayer(null);
+                        member.setPlayer(user);
+                    }, () -> entry.addMember(joining));
+            tournamentTeamRepo.flush();
+        }
+        return ResponseEntity.ok(queryService.toResponse(entry, false));
+    }
+
+    /** Gives the tournament team a new code, so the old one stops working. */
+    @Transactional
+    public ResponseEntity<JoinCodeResponse> resetJoinCode(Long tournamentTeamId) {
+        TournamentTeams entry = editableEntry(tournamentTeamId);
+        entry.setJoinCode(TeamCodes.random());
+        return ResponseEntity.ok(new JoinCodeResponse(entry.getJoinCode()));
     }
 
     /** Takes the team out of the tournament, which frees its place. For the team's owner and the tournament's managers. */
     @Transactional
     public ResponseEntity<Void> withdraw(Long tournamentTeamId) {
-        TournamentTeams entry = tournamentTeamRepo.findById(tournamentTeamId)
-                .orElseThrow(() -> new TeamsNotFoundException("This entry no longer exists"));
-        if (!teamPermissions.hasPermission(entry.getTeam())
-                && !tournamentPermissions.hasPermission(entry.getTournament(), TournamentPermission.EDIT))
-            throw new AccessDeniedException("Only the team owner or a tournament manager can remove this team");
-        tournamentRepo.removeRegistrationData(entry.getTournament().getId(), entry.getId());
+        TournamentTeams entry = editableEntry(tournamentTeamId);
         tournamentTeamRepo.delete(entry);
+        tournamentTeamRepo.flush();
+        teamBanners.deleteIfUnused(entry.getBanner());
         return ResponseEntity.noContent().build();
+    }
+
+    /** For managers adding teams. They can do it before the tournament is published. */
+    private Tournaments managedTournament(String slug) {
+        Tournaments tournament = tournamentRepo.findBySlugForUpdate(slug)
+                .orElseThrow(() -> new TournamentNotFoundException("This tournament no longer exists"));
+        if (!tournamentPermissions.hasPermission(tournament, TournamentPermission.EDIT))
+            throw new AccessDeniedException("Only a tournament manager can add teams");
+        checkNotFinished(tournament);
+        checkNotFull(tournament);
+        return tournament;
+    }
+
+    private void checkNotFull(Tournaments tournament) {
+        if (tournamentTeamRepo.countByTournament_Id(tournament.getId()) >= tournament.getTotalTeams())
+            throw new TournamentRulesViolationException("This tournament is full");
+    }
+
+    private void checkNameFree(Tournaments tournament, String name) {
+        if (tournamentTeamRepo.existsByTournament_IdAndNameIgnoreCase(tournament.getId(), name))
+            throw nameTaken(name);
+    }
+
+    private TournamentRulesViolationException nameTaken(String name) {
+        return new TournamentRulesViolationException(
+                "This tournament already has a team called " + name + ". Choose another name for it here.");
+    }
+
+    /** For the team's owner and the tournament's managers, until the tournament finishes. */
+    private TournamentTeams editableEntry(Long tournamentTeamId) {
+        TournamentTeams entry = lockedEntry(tournamentTeamId);
+        Tournaments tournament = entry.getTournament();
+        boolean ownsTeam = entry.getTeam() != null && teamPermissions.hasPermission(entry.getTeam());
+        if (!ownsTeam && !tournamentPermissions.hasPermission(tournament, TournamentPermission.EDIT))
+            throw new AccessDeniedException("Only the team owner or a tournament manager can change this team");
+        checkNotFinished(tournament);
+        return entry;
+    }
+
+    private TournamentTeams lockedEntry(Long tournamentTeamId) {
+        tournamentRepo.findByTournamentTeamForUpdate(tournamentTeamId)
+                .orElseThrow(() -> new TeamsNotFoundException("This entry no longer exists"));
+        return tournamentTeamRepo.findById(tournamentTeamId)
+                .orElseThrow(() -> new TeamsNotFoundException("This entry no longer exists"));
+    }
+
+    private void checkNotFinished(Tournaments tournament) {
+        if (tournament.isFinished() || tournament.getTournamentStatus() == TournamentStatus.DELETED)
+            throw new IllegalArgumentException("This tournament has finished, so its teams can't be changed");
+    }
+
+    /** `name` replaces the team's own name in this tournament, if given. */
+    private TournamentTeams copyOf(Teams team, Tournaments tournament, String name) {
+        if (team.getSport() != tournament.getSport())
+            throw new TournamentRulesViolationException(
+                    "This tournament is for " + tournament.getSport().name().toLowerCase(Locale.ROOT) + " teams");
+        if (tournamentTeamRepo.existsByTournament_IdAndTeam_Id(tournament.getId(), team.getId()))
+            throw new IllegalArgumentException("This team has already entered this tournament");
+        TournamentTeams entry = new TournamentTeams(tournament, team);
+        entry.setName((name == null || name.isBlank() ? team.getName() : name).trim());
+        checkNameFree(tournament, entry.getName());
+        return entry;
+    }
+
+    private TournamentTeams enter(TournamentTeams entry, List<TournamentTeamMember> lineUp) {
+        lineUp.forEach(entry::addMember);
+        return tournamentTeamRepo.saveAndFlush(entry);
+    }
+
+    /** The chosen players: from the team's squad, already in the line-up, or new to this tournament team. */
+    private List<TournamentTeamMember> lineUp(Tournaments tournament, Teams team, List<EntryPlayer> chosen,
+            List<TournamentTeamMember> current) {
+        Map<Long, Users> members = team == null ? Map.of()
+                : teamMembersRepo.findByTeam_Id(team.getId()).stream()
+                        .map(TeamMembers::getPlayer).collect(Collectors.toMap(Users::getId, Function.identity()));
+        Map<Long, InvitedPlayer> added = team == null ? Map.of()
+                : invitedPlayerRepo.findByTeam_IdOrderById(team.getId()).stream()
+                        .collect(Collectors.toMap(InvitedPlayer::getId, Function.identity()));
+
+        List<TournamentTeamMember> lineUp = new ArrayList<>();
+        for (EntryPlayer choice : chosen) {
+            if (Stream.of(choice.playerId(), choice.invitedPlayerId(), choice.memberId(), choice.name())
+                    .filter(Objects::nonNull).count() != 1)
+                throw new IllegalArgumentException("Choose each player from the team, or give their name");
+            if (choice.name() != null && (choice.name().isBlank() || choice.phoneNumber() == null))
+                throw new IllegalArgumentException("Enter the name and phone number of each new player");
+            SportsRoles role = roleFinder.find(choice.roleId(), tournament.getSport());
+
+            TournamentTeamMember member = current.stream().filter(item -> isChosen(item, choice)).findFirst()
+                    .orElse(null);
+            if (member != null)
+                member.setRole(role);
+            else if (choice.name() != null)
+                member = new TournamentTeamMember(choice.name().trim(),
+                        PhoneNumbers.require(choice.phoneNumber()), role);
+            else if (choice.playerId() != null && members.containsKey(choice.playerId()))
+                member = new TournamentTeamMember(members.get(choice.playerId()), role);
+            else if (choice.invitedPlayerId() != null && added.containsKey(choice.invitedPlayerId()))
+                member = new TournamentTeamMember(added.get(choice.invitedPlayerId()), role);
+            else
+                throw new IllegalArgumentException("Every player must be in the team first");
+            lineUp.add(member);
+        }
+        return lineUp;
+    }
+
+    private boolean isChosen(TournamentTeamMember member, EntryPlayer choice) {
+        if (choice.memberId() != null)
+            return choice.memberId().equals(member.getId());
+        if (choice.playerId() != null)
+            return member.getPlayer() != null && choice.playerId().equals(member.getPlayer().getId());
+        return choice.invitedPlayerId() != null && member.getInvitedPlayer() != null
+                && choice.invitedPlayerId().equals(member.getInvitedPlayer().getId());
+    }
+
+    private void checkLineUp(Tournaments tournament, TournamentTeams entry, List<TournamentTeamMember> lineUp) {
+        Set<Object> seen = new HashSet<>();
+        for (TournamentTeamMember member : lineUp) {
+            Object person = member.getPlayer() != null ? member.getPlayer()
+                    : member.getInvitedPlayer() != null ? member.getInvitedPlayer() : member;
+            // The same number twice is one person, added both with and without their account.
+            if (!seen.add(person) || member.getPhoneNumber() != null && !seen.add(member.getPhoneNumber()))
+                throw new IllegalArgumentException(member.getPlayerName() + " was chosen twice");
+        }
+        checkNotEnteredElsewhere(tournament, entry, lineUp);
+    }
+
+    private void checkNotEnteredElsewhere(Tournaments tournament, TournamentTeams entry,
+            List<TournamentTeamMember> lineUp) {
+        String alreadyEntered = enteredElsewhere(tournament, entry, lineUp).stream()
+                .map(TournamentTeamMember::getPlayerName).collect(Collectors.joining(", "));
+        if (!alreadyEntered.isEmpty())
+            throw new TournamentRulesViolationException(
+                    "Already playing for another team in this tournament: " + alreadyEntered + ".");
+    }
+
+    /**
+     * Those in the line-up who play for another team. One person plays for one team per tournament. Players without an account are recognised by their number.
+     * The database enforces this too; checking here says who the player is.
+     */
+    private List<TournamentTeamMember> enteredElsewhere(Tournaments tournament, TournamentTeams entry,
+            List<TournamentTeamMember> lineUp) {
+        Set<Long> ids = new HashSet<>();
+        Set<String> phones = new HashSet<>();
+        for (TournamentTeamMember entered : tournamentTeamMemberRepo.findByTournament_Id(tournament.getId())) {
+            if (entry != null && entered.getTournamentTeam().getId().equals(entry.getId()))
+                continue;
+            if (entered.getPhoneNumber() != null)
+                phones.add(entered.getPhoneNumber());
+            if (entered.getPlayer() != null) {
+                ids.add(entered.getPlayer().getId());
+                // They may have changed or added their number since.
+                String phone = PhoneNumbers.lastTenDigits(entered.getPlayer().getPhoneNumber());
+                if (phone != null)
+                    phones.add(phone);
+            }
+        }
+        return lineUp.stream()
+                .filter(member -> member.getPlayer() != null && ids.contains(member.getPlayer().getId())
+                        || member.getPhoneNumber() != null && phones.contains(member.getPhoneNumber()))
+                .toList();
     }
 }

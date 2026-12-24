@@ -1,8 +1,7 @@
 package com.force.pulse.teams.service;
 
-import static com.force.pulse.teams.service.PhoneNumbers.lastTenDigits;
+import static com.force.pulse.common.validation.PhoneNumbers.lastTenDigits;
 
-import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -25,7 +24,6 @@ import com.force.pulse.teams.repository.TeamsRepo;
 import com.force.pulse.users.exception.UserNotFoundException;
 import com.force.pulse.tournamentTeam.model.TournamentTeamMember;
 import com.force.pulse.tournamentTeam.repository.TournamentTeamMemberRepo;
-import com.force.pulse.tournaments.model.TournamentStatus;
 import com.force.pulse.users.model.Users;
 import com.force.pulse.users.repository.UsersRepo;
 
@@ -33,9 +31,9 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Adding players by name and number, and joining through an invite link.
- * A link holds either the team's token (anyone can use it) or one invited
- * player's token (works once).
+ * Adding players by name and number, and joining a team. People join with
+ * either the team's code (anyone can use it) or one invited player's token
+ * (works once).
  */
 @Service
 @RequiredArgsConstructor
@@ -83,19 +81,15 @@ public class TeamInviteService {
     public ResponseEntity<Void> removeInvitedPlayer(Long teamId, Long invitedPlayerId) {
         ownedTeam(teamId);
         InvitedPlayer player = invitedPlayer(teamId, invitedPlayerId);
-        // Deleting them would silently leave that team a player short.
-        if (tournamentTeamMemberRepo.existsByInvitedPlayer_IdAndTournamentTeam_Tournament_TournamentStatusNot(
-                invitedPlayerId, TournamentStatus.DELETED))
-            throw new IllegalArgumentException(
-                    player.getName() + " is in a tournament line-up. Withdraw the team from it first.");
+        // Tournament teams have their own copy, so they keep the player.
         invitedPlayerRepo.delete(player);
         return ResponseEntity.noContent().build();
     }
 
-    /** Replaces the team's link, so the old one stops working. */
+    /** Gives the team a new code, so the old one stops working. */
     @Transactional
-    public ResponseEntity<Void> resetInviteLink(Long teamId) {
-        ownedTeam(teamId).setInviteToken(UUID.randomUUID().toString());
+    public ResponseEntity<Void> resetTeamCode(Long teamId) {
+        ownedTeam(teamId).setTeamCode(TeamCodes.random());
         return ResponseEntity.noContent().build();
     }
 
@@ -118,7 +112,7 @@ public class TeamInviteService {
         Users user = usersRepo.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException("User not found"));
 
-        // On the team's shared link, the number tells us which invited player this is.
+        // With the team's code, the number tells us which invited player this is.
         InvitedPlayer player = invite.player();
         String phone = lastTenDigits(user.getPhoneNumber());
         if (player == null && phone != null)
@@ -136,18 +130,14 @@ public class TeamInviteService {
         return ResponseEntity.ok(new TeamSlugResponse(team.getSlug()));
     }
 
-    /** Their places in tournament line-ups now belong to their account. */
+    /** Their places in tournament teams now belong to their account. */
     private void moveLineUps(InvitedPlayer player, Users user) {
         for (TournamentTeamMember place : tournamentTeamMemberRepo.findByInvitedPlayer_Id(player.getId())) {
-            var lineUp = place.getTournamentTeam().getMembers();
-            boolean alreadyIn = lineUp.stream()
-                    .anyMatch(other -> other.getPlayer() != null && other.getPlayer().getId().equals(user.getId()));
-            if (alreadyIn) {
-                lineUp.remove(place);
-                continue;
-            }
-            place.setPlayer(user);
             place.setInvitedPlayer(null);
+            // Someone already entered with their account keeps that place; this one stays under the name only.
+            if (!tournamentTeamMemberRepo.existsByTournament_IdAndPlayer_Id(place.getTournament().getId(),
+                    user.getId()))
+                place.setPlayer(user);
         }
         tournamentTeamMemberRepo.flush();
     }
@@ -155,7 +145,7 @@ public class TeamInviteService {
     private Invite findInvite(String token) {
         return invitedPlayerRepo.findByInviteToken(token)
                 .map(player -> new Invite(player.getTeam(), player))
-                .or(() -> teamsRepo.findByInviteToken(token).map(team -> new Invite(team, null)))
+                .or(() -> teamsRepo.findByTeamCode(TeamCodes.normalise(token)).map(team -> new Invite(team, null)))
                 .orElseThrow(TeamInviteNotFoundException::new);
     }
 

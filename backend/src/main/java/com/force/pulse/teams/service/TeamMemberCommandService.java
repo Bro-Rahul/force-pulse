@@ -1,7 +1,5 @@
 package com.force.pulse.teams.service;
 
-import java.util.List;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -15,6 +13,7 @@ import com.force.pulse.users.exception.UserNotFoundException;
 import com.force.pulse.teams.model.Teams;
 import com.force.pulse.teams.model.TeamMembers;
 import com.force.pulse.users.model.Users;
+import com.force.pulse.users.permission.UserProfilePermissionManger;
 import com.force.pulse.teams.permission.TeamPermissions;
 import com.force.pulse.teams.repository.TeamMembersRepo;
 import com.force.pulse.teams.repository.TeamsRepo;
@@ -30,6 +29,7 @@ public class TeamMemberCommandService {
     private final TeamsRepo teamsRepo;
     private final UsersRepo usersRepo;
     private final TeamPermissions teamPermissions;
+    private final UserProfilePermissionManger userPermission;
     private final TeamRoleFinder roleFinder;
 
     private TeamMembers member(Long teamId, Long userId) {
@@ -40,21 +40,11 @@ public class TeamMemberCommandService {
     @Transactional
     public ResponseEntity<Void> setMemberRole(Long teamId, Long userId, Long roleId) {
         Teams team = teamsRepo.findById(teamId).orElseThrow(TeamsNotFoundException::new);
-        if (!teamPermissions.hasPermission(team))
-            throw new AccessDeniedException("Only the team owner can set playing roles");
+        Users user = usersRepo.findById(userId).orElseThrow(UserNotFoundException::new);
+        if (!teamPermissions.hasPermission(team) && !userPermission.hasPermission(user))
+            throw new AccessDeniedException("Only the team owner and Account holder can set roles for player");
         member(teamId, userId).setRole(roleFinder.find(roleId, team.getSport()));
         return ResponseEntity.noContent().build();
-    }
-
-    @Transactional
-    public void addPlayerToTeams(Teams team, List<Users> playersList) {
-        List<TeamMembers> teamMembers = playersList.stream().map(player -> {
-            TeamMembers teamMember = new TeamMembers();
-            teamMember.setPlayer(player);
-            teamMember.setTeam(team);
-            return teamMember;
-        }).toList();
-        teamMembersRepo.saveAll(teamMembers);
     }
 
     @Transactional

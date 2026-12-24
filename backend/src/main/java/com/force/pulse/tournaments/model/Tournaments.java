@@ -1,5 +1,6 @@
 package com.force.pulse.tournaments.model;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -8,7 +9,6 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import com.force.pulse.facilities.FacilitiesDemands;
 import com.force.pulse.users.model.Users;
 
 import jakarta.persistence.Column;
@@ -26,10 +26,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import com.force.pulse.tournamentAccess.model.TournamentAccessControl;
-import com.force.pulse.tournamentCategory.model.TournamentCategory;
+import com.force.pulse.common.model.AvailableSports;
 
-// Only changed columns are written, so saving an edit can't undo a registration added to tournamentsData meanwhile.
-@DynamicUpdate
 @Entity
 @Setter
 @Getter
@@ -48,12 +46,6 @@ public class Tournaments {
 
     private String logo;
 
-    /** Who teams contact. Filled in from the organiser's account, but they can change it. */
-    private String organiserName;
-
-    /** Ten digits, without the country code. */
-    private String organiserPhone;
-
     @Column(columnDefinition = "text")
     private String description;
 
@@ -63,9 +55,6 @@ public class Tournaments {
     private LocalDateTime startDate;
 
     private LocalDateTime endDate;
-
-    @Column(nullable = false)
-    private Boolean acceptRegistrations = false;
 
     @CreationTimestamp
     private LocalDateTime createdAt;
@@ -88,16 +77,26 @@ public class Tournaments {
     @Column(columnDefinition = "text")
     private String gameRules;
 
+    // A tournament has one sport.
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private AvailableSports sport;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private SportFormates format;
+
+    @Column(nullable = false)
+    private Integer totalTeams;
+
+    /** SportSpecificDetails, e.g. cricket overs. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
-    private Object tournamentsData;
+    private Object additionalDetails;
 
-    @OneToMany(mappedBy = "tournament")
-    private List<TournamentCategory> tournamentCategories;
-
-    // One Tournament can ask for multiple facilities
-    @OneToMany(mappedBy = "tournament")
-    private List<FacilitiesDemands> facilitiesDemands;
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", nullable = false)
+    private TournamentMetaDetail metaDetail = new TournamentMetaDetail(null);
 
     // Many users can manage this tournament (each with their own permissions)
     @OneToMany(mappedBy = "tournament")
@@ -105,5 +104,11 @@ public class Tournaments {
 
     @ManyToOne
     private Users tournamentOrganizer;
+
+    /** Once finished, its teams are read-only. */
+    public boolean isFinished() {
+        return tournamentStatus == TournamentStatus.COMPLETED
+                || endDate != null && endDate.toLocalDate().isBefore(LocalDate.now());
+    }
 
 }

@@ -2,10 +2,12 @@ package com.force.pulse.tournaments.dto.organizer;
 
 import java.time.LocalDate;
 import java.util.List;
-import com.force.pulse.facilities.FacilitiesDemandsRequest;
+import com.force.pulse.tournaments.dto.sport.TournamentSportDetails;
+import com.force.pulse.tournaments.model.TournamentMetaDetail.Facility;
 
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -15,6 +17,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class CreateNewTournamentRequest {
 
+    @NotBlank
     private String name;
 
     private String slug;
@@ -32,11 +35,11 @@ public class CreateNewTournamentRequest {
     private String gameRules;
 
     private String termsAndConditions;
-    @Size(max = 100)
-    private String organiserName;
-    @Pattern(regexp = "^[6-9]\\d{9}$", message = "Enter a valid Indian mobile number")
-    private String organiserPhone;
 
-    private List<FacilitiesDemandsRequest> facilities;
+    @NotNull(message = "Add the tournament's sport details")
+    @Valid
+    private TournamentSportDetails sportDetail;
+
+    private List<@NotNull @Valid Facility> facilities;
 
 }

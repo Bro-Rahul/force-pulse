@@ -2,6 +2,7 @@ package com.force.pulse.auth.service;
 
 import java.io.IOException;
 import java.security.GeneralSecurityException;
+import java.util.Locale;
 import java.util.Optional;
 
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import com.force.pulse.auth.exception.JWTTokenException;
 import com.force.pulse.users.exception.UserNotFoundException;
 import com.force.pulse.auth.mapper.OnBoardingMapper;
 import com.force.pulse.users.mapper.UsersMapper;
+import com.force.pulse.common.validation.PhoneNumbers;
 import com.force.pulse.users.model.Users;
 import com.force.pulse.users.repository.UsersRepo;
 import com.force.pulse.sportsRoles.service.SportsRolesCommandService;
@@ -50,10 +52,12 @@ public class AuthService {
             if (!Boolean.TRUE.equals(payload.getEmailVerified())) {
                 throw new JWTTokenException("This email is not verified by the google");
             }
-            Optional<Users> optionalUser = repo.findByEmail(payload.getEmail());
-            String authToken = jwtService.generateToken(payload.getEmail());
+            // Saved in lower case, so one person can't end up with two accounts.
+            String email = payload.getEmail().toLowerCase(Locale.ROOT);
+            Optional<Users> optionalUser = repo.findByEmail(email);
+            String authToken = jwtService.generateToken(email);
             if (optionalUser.isEmpty()) {
-                Users user = createNewUser(payload);
+                Users user = createNewUser(payload, email);
                 Users newUser = usersRepo.save(user);
                 return ResponseEntity
                         .ok(usersMapper.toAuthenticatedResponse(newUser, authToken));
@@ -82,6 +86,12 @@ public class AuthService {
         Users user = repo.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException("User not found with this credencials"));
 
+        // Checked before the user is changed: the query would save a duplicate number first.
+        var location = onBoardingRequest.getLocationDetail();
+        location.setPhoneNumber(PhoneNumbers.require(location.getPhoneNumber()));
+        if (repo.existsByPhoneNumberAndIdNot(location.getPhoneNumber(), userId))
+            throw new IllegalArgumentException("Another account already uses this phone number");
+
         onBoardingMapper.updatePlayerInfo(onBoardingRequest.getPersonalDetail(), user);
         onBoardingMapper.updatePlayerLocation(onBoardingRequest.getLocationDetail(), user);
         sportsRolesCommandService.setSportsRoles(onBoardingRequest.getPlayerSportsRolesIds(), user);
@@ -90,10 +100,9 @@ public class AuthService {
 
     }
 
-    private Users createNewUser(GoogleIdToken.Payload payload) {
+    private Users createNewUser(GoogleIdToken.Payload payload, String email) {
 
         String googleId = payload.getSubject();
-        String email = payload.getEmail();
 
         String fullName = (String) payload.get("name");
         String firstName = (String) payload.get("given_name");

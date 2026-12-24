@@ -8,7 +8,7 @@ import com.force.pulse.auctions.model.BidStep;
 import com.force.pulse.auctions.model.LiveStatus;
 import com.force.pulse.auctions.model.OverlayView;
 import com.force.pulse.auctions.model.PlayerStatus;
-import com.force.pulse.tournamentCategory.model.AvailableSports;
+import com.force.pulse.common.model.AvailableSports;
 import java.util.List;
 
 /**

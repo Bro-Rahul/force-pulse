@@ -48,12 +48,12 @@ public class TeamInviteController {
         return service.removeInvitedPlayer(teamId, invitedPlayerId);
     }
 
-    @PostMapping("/{teamId}/invite-link/reset")
-    public ResponseEntity<Void> resetInviteLink(@PathVariable Long teamId) {
-        return service.resetInviteLink(teamId);
+    @PostMapping("/{teamId}/team-code/reset")
+    public ResponseEntity<Void> resetTeamCode(@PathVariable Long teamId) {
+        return service.resetTeamCode(teamId);
     }
 
-    /** Open to signed-out visitors, so the link can say which team it is for before they sign in. */
+    /** Open to signed-out visitors, so they can see which team it is for before they sign in. The token can also be a team code. */
     @GetMapping("/invites/{token}")
     @PreAuthorize("permitAll()")
     public ResponseEntity<TeamInviteResponse> getInvite(@PathVariable String token) {

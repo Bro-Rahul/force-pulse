@@ -2,13 +2,21 @@ package com.force.pulse.tournamentTeam.dto;
 
 import java.util.List;
 
-import com.force.pulse.tournamentCategory.model.AvailableSports;
+import com.force.pulse.common.model.AvailableSports;
 
-/** One team's entry in one tournament category. */
-public record TournamentEntryResponse(Long id, Long tournamentId, String tournamentName, Long categoryId,
-        AvailableSports sport, String divisionName, String teamName, String teamBanner, List<Player> players) {
+/**
+ * A team's copy in one tournament. teamId and the admin are null for a team made only for
+ * this tournament, or whose team was deleted since. joinCode is only sent to those who can
+ * manage the team. Nothing in a readOnly one
+ * can be changed, because the tournament has finished.
+ */
+public record TournamentEntryResponse(Long id, Long tournamentId, String tournamentName, String tournamentSlug,
+        AvailableSports sport, Long teamId, Long adminId, String adminName, String teamName, String teamBanner, String teamBio, String address,
+        boolean readOnly, String joinCode,
+        List<Player> players) {
 
-    /** A player without an account has an invitedPlayerId and no id. */
-    public record Player(Long id, Long invitedPlayerId, String username, String roleName) {
+    /** memberId is their place in this team. A player without an account has no id. */
+    public record Player(Long memberId, Long id, Long invitedPlayerId, String username, Long roleId,
+            String roleName) {
     }
 }

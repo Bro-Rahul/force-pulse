@@ -6,6 +6,8 @@ import com.force.pulse.common.constants.ApiRoutes;
 import com.force.pulse.tournaments.dto.organizer.TournamentBaseDetails;
 import com.force.pulse.tournaments.dto.organizer.TournamentDetailsResponse;
 import com.force.pulse.tournaments.dto.organizer.TournamentPublicControlResponse;
+import com.force.pulse.tournaments.dto.sport.TournamentSportDetails;
+import com.force.pulse.tournaments.model.TournamentMetaDetail.Facility;
 import com.force.pulse.auth.security.CustomUserDetails;
 import com.force.pulse.tournaments.service.OrganizeTournamentQueryService;
 
@@ -31,6 +33,16 @@ public class OrganizerTournamentQueryController {
     @GetMapping({ "/{slug}/tournament-detail", "/{slug}/base-detail" })
     public ResponseEntity<TournamentBaseDetails> getTournamentBaseDetails(@PathVariable String slug) {
         return service.getTournamentBaseDetails(slug);
+    }
+
+    @GetMapping("/{slug}/sport-detail")
+    public ResponseEntity<TournamentSportDetails> getSportDetails(@PathVariable String slug) {
+        return service.getSportDetails(slug);
+    }
+
+    @GetMapping("/{slug}/facilities")
+    public ResponseEntity<List<Facility>> getFacilities(@PathVariable String slug) {
+        return service.getFacilities(slug);
     }
 
     @GetMapping("/managed-tournament")
