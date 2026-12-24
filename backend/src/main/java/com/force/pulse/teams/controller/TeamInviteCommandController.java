@@ -4,7 +4,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,18 +15,18 @@ import com.force.pulse.auth.security.CustomUserDetails;
 import com.force.pulse.teams.dto.InvitePlayerRequest;
 import com.force.pulse.teams.dto.InvitedPlayerResponse;
 import com.force.pulse.teams.dto.SetPlayerRoleRequest;
-import com.force.pulse.teams.dto.TeamInviteResponse;
 import com.force.pulse.teams.dto.TeamSlugResponse;
 import com.force.pulse.teams.service.TeamInviteService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+/** Players the admin adds by name and phone number, and the personal link each gets. For the team code, see TeamJoinCommandController. */
 @RestController
 @RequestMapping("/teams")
 @RequiredArgsConstructor
 @PreAuthorize("isAuthenticated()")
-public class TeamInviteController {
+public class TeamInviteCommandController {
 
     private final TeamInviteService service;
 
@@ -48,21 +47,10 @@ public class TeamInviteController {
         return service.removeInvitedPlayer(teamId, invitedPlayerId);
     }
 
-    @PostMapping("/{teamId}/team-code/reset")
-    public ResponseEntity<Void> resetTeamCode(@PathVariable Long teamId) {
-        return service.resetTeamCode(teamId);
-    }
-
-    /** Open to signed-out visitors, so they can see which team it is for before they sign in. The token can also be a team code. */
-    @GetMapping("/invites/{token}")
-    @PreAuthorize("permitAll()")
-    public ResponseEntity<TeamInviteResponse> getInvite(@PathVariable String token) {
-        return service.getInvite(token);
-    }
-
+    /** Adds the signed-in user to the team, in the place saved for this invited player. */
     @PostMapping("/invites/{token}/join")
-    public ResponseEntity<TeamSlugResponse> join(@PathVariable String token,
+    public ResponseEntity<TeamSlugResponse> acceptInvite(@PathVariable String token,
             @AuthenticationPrincipal CustomUserDetails user) {
-        return service.join(token, user.getUserId());
+        return service.acceptInvite(token, user.getUserId());
     }
 }

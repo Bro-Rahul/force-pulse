@@ -43,8 +43,8 @@ public class OrganizerTournamentCommandController {
     @PostMapping("/create")
     public ResponseEntity<CreatedTournamentResponse> createNewTournament(
             @RequestPart("bannerImage") MultipartFile bannerImage,
-            @RequestPart(name = "logoImage", required = false) MultipartFile logoImage,
             @Valid @RequestPart("tournamentDetails") CreateNewTournamentRequest request,
+            @RequestPart(name = "logoImage", required = false) MultipartFile logoImage,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         return service.createTournament(request, userDetails.getUserId(), bannerImage, logoImage);
@@ -81,7 +81,8 @@ public class OrganizerTournamentCommandController {
     }
 
     /**
-     * Makes a tournament live (LIVE), upcoming again (DRAFT) or finished (COMPLETED).
+     * Makes a tournament live (LIVE), upcoming again (DRAFT) or finished
+     * (COMPLETED).
      * Finishing can't be undone.
      */
     @PatchMapping("/{slug}/status")
