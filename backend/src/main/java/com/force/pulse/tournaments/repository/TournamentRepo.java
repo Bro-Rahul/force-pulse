@@ -29,6 +29,11 @@ public interface TournamentRepo extends JpaRepository<Tournaments, Long> {
     @Query("SELECT t FROM Tournaments t WHERE t.id = (SELECT e.tournament.id FROM TournamentTeams e WHERE e.id = :id)")
     Optional<Tournaments> findByTournamentTeamForUpdate(@Param("id") Long tournamentTeamId);
 
+    /** The tournament a match is in, locked like findBySlugForUpdate. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Tournaments t WHERE t.id = (SELECT m.tournament.id FROM TournamentMatch m WHERE m.id = :id)")
+    Optional<Tournaments> findByMatchForUpdate(@Param("id") Long matchId);
+
     boolean existsBySlug(String slug);
 
     boolean existsBySlugAndIdNot(String slug, Long id);

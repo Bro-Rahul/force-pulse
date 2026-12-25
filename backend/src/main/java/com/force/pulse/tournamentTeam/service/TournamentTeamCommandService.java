@@ -25,7 +25,6 @@ import com.force.pulse.teams.exception.TeamsNotFoundException;
 import com.force.pulse.teams.model.InvitedPlayer;
 import com.force.pulse.teams.model.TeamMembers;
 import com.force.pulse.teams.model.Teams;
-import com.force.pulse.teams.permission.TeamPermissions;
 import com.force.pulse.teams.repository.InvitedPlayerRepo;
 import com.force.pulse.teams.repository.TeamMembersRepo;
 import com.force.pulse.teams.repository.TeamsRepo;
@@ -34,6 +33,7 @@ import com.force.pulse.teams.service.TeamCodes;
 import com.force.pulse.teams.service.TeamRoleFinder;
 import com.force.pulse.tournamentAccess.model.TournamentPermission;
 import com.force.pulse.tournamentTeam.dto.AddTeamByCodeRequest;
+import com.force.pulse.matches.repository.MatchRepo;
 import com.force.pulse.tournamentTeam.dto.JoinCodeResponse;
 import com.force.pulse.tournamentTeam.dto.TournamentEntryResponse;
 import com.force.pulse.tournamentTeam.dto.UpdateLineUpRequest.EntryPlayer;
@@ -68,10 +68,10 @@ public class TournamentTeamCommandService {
     private final TournamentTeamQueryService queryService;
     private final TeamsRepo teamsRepo;
     private final TeamMembersRepo teamMembersRepo;
-    private final TeamPermissions teamPermissions;
     private final TournamentPermissionManager tournamentPermissions;
     private final TeamRoleFinder roleFinder;
     private final TournamentTeamRepo tournamentTeamRepo;
+    private final MatchRepo matchRepo;
     private final TournamentTeamMemberRepo tournamentTeamMemberRepo;
     private final InvitedPlayerRepo invitedPlayerRepo;
     private final TeamBanners teamBanners;
@@ -93,7 +93,7 @@ public class TournamentTeamCommandService {
     }
 
     /**
-     * The organiser adds an existing team by its code. Its admin can then manage the tournament team, and is
+     * The organiser adds an existing team by its code. Only its admin can then manage the tournament team, and is
      * its first player unless they already play for another team here.
      */
     @Transactional
@@ -113,7 +113,7 @@ public class TournamentTeamCommandService {
             if (enteredElsewhere(tournament, null, List.of(member)).isEmpty())
                 lineUp.add(member);
         }
-        return ResponseEntity.status(201).body(queryService.toResponse(enter(entry, lineUp), true));
+        return ResponseEntity.status(201).body(queryService.toResponse(enter(entry, lineUp), queryService.canManage(entry)));
     }
 
     @Transactional
@@ -200,7 +200,10 @@ public class TournamentTeamCommandService {
     /** Takes the team out of the tournament, which frees its place. For the team's owner and the tournament's managers. */
     @Transactional
     public ResponseEntity<Void> withdraw(Long tournamentTeamId) {
-        TournamentTeams entry = editableEntry(tournamentTeamId);
+        TournamentTeams entry = removableEntry(tournamentTeamId);
+        if (matchRepo.existsByTeam(tournamentTeamId))
+            throw new TournamentRulesViolationException(
+                    "This team has matches in the tournament. Delete them or give them to another team first");
         tournamentTeamRepo.delete(entry);
         tournamentTeamRepo.flush();
         teamBanners.deleteIfUnused(entry.getBanner());
@@ -233,14 +236,22 @@ public class TournamentTeamCommandService {
                 "This tournament already has a team called " + name + ". Choose another name for it here.");
     }
 
-    /** For the team's owner and the tournament's managers, until the tournament finishes. */
+    /** For whoever manages the team, until the tournament finishes. */
     private TournamentTeams editableEntry(Long tournamentTeamId) {
         TournamentTeams entry = lockedEntry(tournamentTeamId);
-        Tournaments tournament = entry.getTournament();
-        boolean ownsTeam = entry.getTeam() != null && teamPermissions.hasPermission(entry.getTeam());
-        if (!ownsTeam && !tournamentPermissions.hasPermission(tournament, TournamentPermission.EDIT))
-            throw new AccessDeniedException("Only the team owner or a tournament manager can change this team");
-        checkNotFinished(tournament);
+        if (!queryService.canManage(entry))
+            throw new AccessDeniedException("Only the team admin can change this team");
+        checkNotFinished(entry.getTournament());
+        return entry;
+    }
+
+    /** For whoever manages the team and for the tournament's managers, who decide which teams take part. */
+    private TournamentTeams removableEntry(Long tournamentTeamId) {
+        TournamentTeams entry = lockedEntry(tournamentTeamId);
+        if (!queryService.canManage(entry)
+                && !tournamentPermissions.hasPermission(entry.getTournament(), TournamentPermission.EDIT))
+            throw new AccessDeniedException("Only the team admin or a tournament manager can remove this team");
+        checkNotFinished(entry.getTournament());
         return entry;
     }
 

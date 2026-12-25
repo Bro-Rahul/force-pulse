@@ -11,12 +11,12 @@ import com.force.pulse.common.model.AvailableSports;
  * can be changed, because the tournament has finished.
  */
 public record TournamentEntryResponse(Long id, Long tournamentId, String tournamentName, String tournamentSlug,
-        AvailableSports sport, Long teamId, Long adminId, String adminName, String teamName, String teamBanner, String teamBio, String address,
+        AvailableSports sport, Long teamId, String teamSlug, Long adminId, String adminName, String teamName, String teamBanner, String teamBio, String address,
         boolean readOnly, String joinCode,
         List<Player> players) {
 
-    /** memberId is their place in this team. A player without an account has no id. */
-    public record Player(Long memberId, Long id, Long invitedPlayerId, String username, Long roleId,
+    /** memberId is their place in this team. A player without an account has no id or avatar. */
+    public record Player(Long memberId, Long id, Long invitedPlayerId, String username, String avatar, Long roleId,
             String roleName) {
     }
 }

@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.force.pulse.auth.security.CustomUserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,6 +22,13 @@ import lombok.RequiredArgsConstructor;
 public class TournamentTeamQueryController {
 
     private final TournamentTeamQueryService service;
+
+    /** The signed-in user's tournament teams. */
+    @GetMapping("/tournament-team/mine")
+    public ResponseEntity<List<TournamentEntryResponse>> listUserEntries(
+            @AuthenticationPrincipal CustomUserDetails user) {
+        return service.listUserEntries(user.getUserId());
+    }
 
     @GetMapping("/teams/{teamId}/entries")
     public ResponseEntity<List<TournamentEntryResponse>> listTeamEntries(@PathVariable Long teamId) {

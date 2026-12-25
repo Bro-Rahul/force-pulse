@@ -9,6 +9,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.force.pulse.matches.model.MatchStatus;
+import com.force.pulse.matches.repository.MatchRepo;
 import com.force.pulse.tournamentAccess.model.TournamentPermission;
 import com.force.pulse.tournaments.dto.organizer.CreateNewTournamentRequest;
 import com.force.pulse.tournaments.dto.organizer.CreatedTournamentResponse;
@@ -54,6 +56,7 @@ public class OrganizeTournamentCommandService {
     private final FileStorageService fileService;
     private final UsersRepo usersRepo;
     private final TournamentTeamRepo tournamentTeamRepo;
+    private final MatchRepo matchRepo;
     private final TournamentSportValidator sportValidator;
     private final ObjectMapper objectMapper;
 
@@ -249,6 +252,10 @@ public class OrganizeTournamentCommandService {
         }
         if (status == TournamentStatus.COMPLETED && current == TournamentStatus.DRAFT) {
             throw new IllegalArgumentException("Make the tournament live before finishing it");
+        }
+        if (current == TournamentStatus.LIVE && status != current
+                && matchRepo.existsByTournament_IdAndStatus(tournament.getId(), MatchStatus.LIVE)) {
+            throw new IllegalArgumentException("A match is still being played. Finish or cancel it first");
         }
         tournament.setTournamentStatus(status);
         return tournament;

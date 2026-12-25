@@ -33,5 +33,17 @@ public interface TournamentTeamRepo extends JpaRepository<TournamentTeams, Long>
     @EntityGraph(attributePaths = "tournament")
     List<TournamentTeams> findByTournament_IdOrderById(Long tournamentId);
 
+    /** Those the user plays for, or whose club team they run. The newest tournament team comes first. */
+    @EntityGraph(attributePaths = "tournament")
+    @Query("""
+            SELECT e FROM TournamentTeams e
+            LEFT JOIN e.team t
+            WHERE e.tournament.tournamentStatus <> :hidden
+              AND (t.teamAdmin.id = :userId
+                   OR EXISTS (SELECT m.id FROM TournamentTeamMember m WHERE m.tournamentTeam = e AND m.player.id = :userId))
+            ORDER BY e.id DESC
+            """)
+    List<TournamentTeams> findForUser(@Param("userId") Long userId, @Param("hidden") TournamentStatus hidden);
+
     Optional<TournamentTeams> findByIdAndTournament_Id(Long id, Long tournamentId);
 }

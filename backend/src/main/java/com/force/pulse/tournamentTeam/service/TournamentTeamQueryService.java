@@ -36,7 +36,14 @@ public class TournamentTeamQueryService {
     public ResponseEntity<List<TournamentEntryResponse>> listTeamEntries(Long teamId) {
         return ResponseEntity.ok(tournamentTeamRepo
                 .findByTeam_IdAndTournament_TournamentStatusNotOrderById(teamId, TournamentStatus.DELETED).stream()
-                .map(entry -> toResponse(entry, teamPermissions.hasPermission(entry.getTeam()))).toList());
+                .map(entry -> toResponse(entry, canManage(entry))).toList());
+    }
+
+    /** The tournament teams the user plays for or runs. */
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<TournamentEntryResponse>> listUserEntries(Long userId) {
+        return ResponseEntity.ok(tournamentTeamRepo.findForUser(userId, TournamentStatus.DELETED).stream()
+                .map(entry -> toResponse(entry, false)).toList());
     }
 
     /** For the organiser's page. */
@@ -47,7 +54,7 @@ public class TournamentTeamQueryService {
         if (!permissionManager.hasPermission(tournament, TournamentPermission.EDIT))
             throw new AccessDeniedException("Only this tournament's managers can see its teams");
         return ResponseEntity.ok(tournamentTeamRepo.findByTournament_IdOrderById(tournament.getId()).stream()
-                .map(entry -> toResponse(entry, true)).toList());
+                .map(entry -> toResponse(entry, canManage(entry))).toList());
     }
 
     /** For the public page. Finished tournaments stay on it. */
@@ -79,6 +86,16 @@ public class TournamentTeamQueryService {
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
     }
 
+    /**
+     * Only the team admin manages a tournament team and sees its code. One without an admin, such as a team made
+     * only for this tournament, is managed by the tournament's managers instead.
+     */
+    boolean canManage(TournamentTeams entry) {
+        if (entry.getTeam() != null && entry.getTeam().getTeamAdmin() != null)
+            return teamPermissions.hasPermission(entry.getTeam());
+        return permissionManager.hasPermission(entry.getTournament(), TournamentPermission.EDIT);
+    }
+
     TournamentEntryResponse toResponse(TournamentTeams entry, boolean canManage) {
         Users admin = entry.getTeam() == null ? null : entry.getTeam().getTeamAdmin();
         Tournaments tournament = entry.getTournament();
@@ -87,11 +104,13 @@ public class TournamentTeamQueryService {
                         member.getPlayer() == null ? null : member.getPlayer().getId(),
                         member.getInvitedPlayer() == null ? null : member.getInvitedPlayer().getId(),
                         member.getPlayerName(),
+                        member.getPlayer() == null ? null : member.getPlayer().getAvatarUrl(),
                         member.getRole() == null ? null : member.getRole().getId(),
                         member.getRole() == null ? null : member.getRole().getName()))
                 .toList();
         return new TournamentEntryResponse(entry.getId(), tournament.getId(), tournament.getName(),
                 tournament.getSlug(), tournament.getSport(), entry.getTeam() == null ? null : entry.getTeam().getId(),
+                entry.getTeam() == null ? null : entry.getTeam().getSlug(),
                 admin == null ? null : admin.getId(), admin == null ? null : admin.getUsername(),
                 entry.getName(), entry.getBanner(), entry.getTeamBio(), entry.getAddress(), tournament.isFinished(),
                 canManage ? entry.getJoinCode() : null,
