@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { ProfileBanner, ProfileBannerSkeleton } from "@/components/profile/ProfileBanner";
-import { ProfileTabs } from "@/components/profile/ProfileTabs";
+import { ProfileBanner, ProfileBannerSkeleton } from "@/features/profile/components/ProfileBanner";
+import { ProfileTabs } from "@/features/profile/components/ProfileTabs";
 
 export default function ProfileLayout({ children }: LayoutProps<"/profile">) {
   return (

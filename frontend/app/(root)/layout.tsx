@@ -1,5 +1,5 @@
-import { SiteFooter } from "@/components/layout/SiteFooter";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteFooter } from "@/common/components/layout/SiteFooter";
+import { SiteHeader } from "@/common/components/layout/SiteHeader";
 
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (

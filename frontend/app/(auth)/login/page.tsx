@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { SignInCard } from "@/components/auth/SignInCard";
-import { SiteHeader } from "@/components/layout/SiteHeader";
-import { images } from "@/constants/images";
+import { SignInCard } from "@/features/auth/components/SignInCard";
+import { SiteHeader } from "@/common/components/layout/SiteHeader";
+import { images } from "@/common/constants/images";
 
 export const metadata: Metadata = {
   title: "Sign in · Force Pulse",

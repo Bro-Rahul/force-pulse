@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PersonalDetailCards } from "@/components/profile/PersonalDetailCards";
-import { PersonalDetailSkeleton } from "@/components/profile/ProfileSkeletons";
-import { getMyProfile } from "../data";
+import { PersonalDetailCards } from "@/features/profile/components/personal-detail/PersonalDetailCards";
+import { PersonalDetailSkeleton } from "@/features/profile/components/ProfileSkeletons";
+import { getMyProfile } from "@/features/profile/data";
 
 export const metadata: Metadata = {
   title: "Personal details · Profile · Force Pulse",

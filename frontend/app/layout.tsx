@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Alatsi, Instrument_Sans, Source_Code_Pro } from "next/font/google";
 import "./globals.css";
-import { ToastProvider } from "@/components/providers/ToastProvider";
-import { SessionProvider } from "@/components/providers/SessionProvider";
+import { ToastProvider } from "@/common/components/providers/ToastProvider";
+import { SessionProvider } from "@/common/components/providers/SessionProvider";
 
 const alatsi = Alatsi({
   variable: "--font-alatsi",

@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { FeaturedEventsSection } from "@/components/home/FeaturedEventsSection";
-import { HeroSection } from "@/components/home/HeroSection";
-import { LiveTournamentsSection } from "@/components/home/LiveTournamentsSection";
-import { HowItWorksSection } from "@/components/home/HowItWorksSection";
-import { ServicesSection } from "@/components/home/ServicesSection";
-import { SportsSection } from "@/components/home/SportsSection";
+import { FeaturedEventsSection } from "@/features/home/components/FeaturedEventsSection";
+import { HeroSection } from "@/features/home/components/HeroSection";
+import { LiveTournamentsSection } from "@/features/home/components/LiveTournamentsSection";
+import { HowItWorksSection } from "@/features/home/components/HowItWorksSection";
+import { ServicesSection } from "@/features/home/components/ServicesSection";
+import { SportsSection } from "@/features/home/components/SportsSection";
 export default async function HomePage() {
 
   return (

@@ -1,6 +1,6 @@
-import { OnboardingStepper } from "@/components/onboarding/OnboardingStepper";
-import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { OnboardingStepper } from "@/features/onboarding/components/OnboardingStepper";
+import { Skeleton } from "@/common/components/ui/skeleton";
+import { cn } from "@/common/lib/utils";
 
 function Bone({ className }: { className?: string }) {
     return <Skeleton className={cn("motion-reduce:animate-none", className)} />;

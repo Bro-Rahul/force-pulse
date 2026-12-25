@@ -1,7 +1,6 @@
 # DESIGN.md — Force Pulse
 
-Source of truth: Google Stitch project **"Sports Tournament Management Platform"** (`projects/14443159914606706648`), design system **"Force Pulse — Design System"**. Fetch screens with the Stitch MCP (`list_screens` / `get_screen`) and translate them using the rules below. Tokens and utilities are implemented in `app/globals.css`.
-
+Source of truth: Google Stitch project **"Remix of Remix of Sports Tournament Management Platform"** (`projects/5038833831282801782`), design system **"Force Pulse — Design System"**. Fetch screens with the Stitch MCP (`list_screens` / `get_screen`) and translate them using the rules below. Tokens and utilities are implemented in `app/globals.css`.
 ## Identity
 
 Force Pulse is a multi-sport tournament and live player auction platform for league organisers, club directors, teams and players (cricket, football, badminton, kabaddi, volleyball…). The look is **Modern Athletic**: deep stadium-turf green and championship gold on crisp, turf-tinted light surfaces. It should feel confident, structured and immediate, with broadcast-ready energy and clean admin clarity.
@@ -34,7 +33,7 @@ Never hardcode hex values or use Tailwind palette colours (`green-700`, `gray-10
 
 **Surface layering**: separate areas with tone, not heavy borders. From lowest to highest: `bg-surface` (page) → `bg-surface-container-low` (bands, inactive cards) → `bg-surface-container-lowest` (white cards, inputs). Use `surface-container` / `-high` / `-highest` for wells and pressed states, and `bg-surface-variant` for icon tiles and sport badges.
 
-**shadcn variables**: `--foreground`, `--card`, `--muted`, `--accent`, `--border`, `--ring`, `--destructive` and so on exist only so `components/ui` works. They are defined as references to the Stitch tokens in `globals.css`. Don't add new colours there, and prefer the Stitch names in our own code.
+**shadcn variables**: `--foreground`, `--card`, `--muted`, `--accent`, `--border`, `--ring`, `--destructive` and so on exist only so `common/components/ui` works. They are defined as references to the Stitch tokens in `globals.css`. Don't add new colours there, and prefer the Stitch names in our own code.
 
 **Converting Stitch HTML**: exported screens use `light-*` class names. Drop the prefix: `bg-light-primary` → `bg-primary`, `text-light-on-surface-variant` → `text-on-surface-variant`, `bg-light-secondary-container` → `bg-secondary-container`.
 
@@ -86,7 +85,7 @@ Alatsi has a single weight (400). Never apply `font-bold` to it.
 
 ## Components
 
-Use shadcn/ui components from `components/ui/` (themed through the CSS variables). Add new ones with `npx shadcn add <name>`. Stitch component → implementation:
+Use shadcn/ui components from `common/components/ui/` (themed through the CSS variables). Add new ones with `npx shadcn add <name>`. Stitch component → implementation:
 
 | Stitch | Use |
 |---|---|
@@ -109,7 +108,7 @@ Stitch exports use Material Symbols. This project uses **lucide-react**, so map 
 
 ## Screens in Stitch
 
-Home, Sign in, Onboarding (Personal info, Location & contact, Sports & roles), Player profile, Personal details, Sports roles, Auction history. Desktop frames are 1280px wide. Build every screen responsive down to 360px.
+Home, Tournament setup (Single Form, the `/organise` page), Sign in, Onboarding (Personal info, Location & contact, Sports & roles), Player profile, Personal details, Sports roles, Auction history. Desktop frames are 1280px wide. Build every screen responsive down to 360px.
 
 ## Accessibility
 

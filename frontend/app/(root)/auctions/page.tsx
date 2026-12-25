@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getManagedTournaments } from "@/app/(root)/organise/data";
-import { AuctionsHub } from "@/components/auctions/AuctionsHub";
-import { getMyAuctions } from "./data";
+import { getManagedTournaments } from "@/features/organise/data";
+import { AuctionsHub } from "@/features/auctions/components/AuctionsHub";
+import { getMyAuctions } from "@/features/auctions/data";
 
 export const metadata: Metadata = {
   title: "My auctions · Force Pulse",

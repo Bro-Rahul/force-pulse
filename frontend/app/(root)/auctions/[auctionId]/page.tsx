@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getManagedTournaments } from "@/app/(root)/organise/data";
-import { AuctionDetail } from "@/components/auctions/AuctionDetail";
-import { ROUTES } from "@/constants/routes";
-import { siteOrigin } from "@/lib/siteOrigin";
-import { getMyAuction } from "../data";
+import { getManagedTournaments } from "@/features/organise/data";
+import { AuctionDetail } from "@/features/auctions/components/AuctionDetail";
+import { ROUTES } from "@/common/constants/routes";
+import { siteOrigin } from "@/common/lib/siteOrigin";
+import { getMyAuction } from "@/features/auctions/data";
 
 /** Signed-in only, with a dynamic id, so it opts out of instant-navigation validation like the team page. */
 export const instant = false;

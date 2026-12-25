@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { requireSessionUser } from "@/app/(root)/profile/data";
-import { SportsRolesAdmin } from "@/components/admin/SportsRolesAdmin";
-import { buildSportsRolesTree } from "@/lib/sportsRolesTree";
-import { listAdminSportsRoles } from "@/repository/admin/sportsRoles.repo";
+import { requireSessionUser } from "@/common/data";
+import { SportsRolesAdmin } from "@/features/admin/components/sports-roles/SportsRolesAdmin";
+import { buildSportsRolesTree } from "@/common/services/sportsRoles.service";
+import { listAdminSportsRoles } from "@/features/admin/repository/sportsRoles.repo";
 
 export const metadata: Metadata = { title: "Sports and roles · Admin · Force Pulse" };
 

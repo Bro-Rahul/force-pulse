@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getMyAuction } from "@/app/(root)/auctions/data";
-import { HostScreen } from "@/components/auctions/HostScreen";
+import { getMyAuction } from "@/features/auctions/data";
+import { HostScreen } from "@/features/auctions/components/host/HostScreen";
 
 export const metadata: Metadata = {
   title: "Host screen · Force Pulse",

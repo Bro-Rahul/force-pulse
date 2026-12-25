@@ -1,4 +1,4 @@
-import { downloadFromBackend } from "@/lib/downloadFromBackend";
+import { downloadFromBackend } from "@/common/repository/downloadFromBackend";
 
 /** The auction as JSON, for the host screen to reload; the backend checks the user owns it. */
 export async function GET(_request: Request, { params }: { params: Promise<{ auctionId: string }> }) {

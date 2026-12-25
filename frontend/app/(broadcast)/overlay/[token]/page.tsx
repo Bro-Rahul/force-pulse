@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { OverlayStage } from "@/components/auctions/OverlayStage";
+import { OverlayStage } from "@/features/auctions/components/overlay/OverlayStage";
 
 /** The link is a secret, so search engines are kept out. */
 export const metadata: Metadata = {

@@ -1,4 +1,4 @@
-import { BASE_URL } from "@/repository/baseUrl";
+import { openOverlayStream } from "@/features/auctions/repository/liveAuction.repo";
 
 const headers = { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform" };
 
@@ -6,10 +6,7 @@ const headers = { "Content-Type": "text/event-stream", "Cache-Control": "no-cach
 export async function GET(request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   try {
-    const stream = await fetch(`${BASE_URL}/auction-overlays/${encodeURIComponent(token)}/stream`, {
-      cache: "no-store",
-      signal: request.signal,
-    });
+    const stream = await openOverlayStream(token, request.signal);
     if (stream.ok) return new Response(stream.body, { headers });
     // EventSource hides status codes, so a link that was reset is told apart by its own event.
     if (stream.status === 404) return new Response("event: gone\ndata: {}\n\n", { headers });

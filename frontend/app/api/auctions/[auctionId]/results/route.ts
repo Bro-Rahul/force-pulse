@@ -1,4 +1,4 @@
-import { downloadFromBackend } from "@/lib/downloadFromBackend";
+import { downloadFromBackend } from "@/common/repository/downloadFromBackend";
 
 /** The results as an Excel file; the backend checks the user owns the auction. */
 export async function GET(_request: Request, { params }: { params: Promise<{ auctionId: string }> }) {

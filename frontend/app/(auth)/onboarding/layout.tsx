@@ -1,5 +1,5 @@
 import { Zap } from "lucide-react";
-import { OnboardingHeader } from "@/components/onboarding/OnboardingHeader";
+import { OnboardingHeader } from "@/features/onboarding/components/OnboardingHeader";
 import { Suspense } from "react";
 
 export default function OnboardingLayout({ children }: LayoutProps<"/onboarding">) {

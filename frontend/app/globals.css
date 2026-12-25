@@ -62,7 +62,7 @@
   --color-inverse-on-surface: var(--inverse-on-surface);
   --color-inverse-primary: var(--inverse-primary);
 
-  /* ---------- shadcn names (used inside components/ui) ---------- */
+  /* ---------- shadcn names (used inside common/components/ui) ---------- */
   --color-foreground: var(--foreground);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -279,12 +279,15 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-surface text-on-surface font-body text-body-md;
   }
+
   html {
     @apply font-sans;
   }
+
   h1,
   h2,
   h3 {
@@ -309,30 +312,39 @@
 @utility type-display {
   @apply font-display text-display-lg-mobile md:text-display-lg;
 }
+
 @utility type-headline-lg {
   @apply font-display text-headline-lg-mobile md:text-headline-lg;
 }
+
 @utility type-headline-md {
   @apply font-display text-headline-md;
 }
+
 @utility type-title-lg {
   @apply font-body text-title-lg;
 }
+
 @utility type-title-md {
   @apply font-body text-title-md;
 }
+
 @utility type-body-lg {
   @apply font-body text-body-lg text-pretty;
 }
+
 @utility type-body {
   @apply font-body text-body-md text-pretty;
 }
+
 @utility type-label {
   @apply font-body text-label-lg;
 }
+
 @utility type-eyebrow {
   @apply font-body text-label-sm uppercase tracking-wider text-on-surface-variant;
 }
+
 /* Scores, purses, bids, dates */
 @utility type-mono {
   @apply font-mono text-mono-md tabular-nums;
@@ -346,16 +358,33 @@
   transition-duration: 150ms;
   transition-timing-function: var(--ease-state-change);
 }
-
+
+
 /* SOLD / UNSOLD stamp on the auction overlay: lands, stays, and is gone after 3 seconds */
 @utility animate-auction-stamp {
   animation: auction-stamp 3s var(--ease-surface-enter) both;
 }
+
 @keyframes auction-stamp {
-  0% { opacity: 0; transform: scale(2) rotate(-12deg); }
-  12% { opacity: 1; transform: scale(1) rotate(-6deg); }
-  88% { opacity: 1; transform: scale(1) rotate(-6deg); }
-  100% { opacity: 0; transform: scale(0.95) rotate(-6deg); }
+  0% {
+    opacity: 0;
+    transform: scale(2) rotate(-12deg);
+  }
+
+  12% {
+    opacity: 1;
+    transform: scale(1) rotate(-6deg);
+  }
+
+  88% {
+    opacity: 1;
+    transform: scale(1) rotate(-6deg);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0.95) rotate(-6deg);
+  }
 }
 
 /* ---------- Surfaces ---------- */
@@ -374,22 +403,26 @@
 
 /* Filter / action chip (sport filters). Add aria-pressed="true" for the selected state. */
 @utility chip {
-  @apply inline-flex items-center gap-gutter-xs rounded-full border border-outline-variant bg-surface-container-lowest px-gutter-md py-1.5 font-body text-label-lg text-on-surface transition-state hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-on-primary aria-pressed:hover:bg-primary-container;
+  @apply inline-flex items-center gap-gutter-xs rounded-full border border-outline-variant bg-surface-container-lowest px-gutter-md py-1.5 font-body text-label-lg text-on-surface transition-state hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-primary aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:text-on-primary aria-pressed:hover:bg-primary-container aria-[current=true]:border-transparent aria-[current=true]:bg-primary aria-[current=true]:text-on-primary aria-[current=true]:hover:bg-primary-container;
 }
 
 /* Small status pill. Combine with a tone: badge-sport, badge-gold, badge-success, badge-error */
 @utility badge {
   @apply inline-flex items-center rounded-full px-2.5 py-0.5 font-body text-label-sm;
 }
+
 @utility badge-sport {
   @apply bg-surface-variant text-primary;
 }
+
 @utility badge-gold {
   @apply bg-secondary-container text-on-secondary-container;
 }
+
 @utility badge-success {
   @apply bg-success text-on-success;
 }
+
 @utility badge-error {
   @apply bg-error-container text-on-error-container;
 }
@@ -398,6 +431,9 @@
 @utility animate-purse-ticker {
   animation: purse-ticker 40s linear infinite;
 }
+
 @keyframes purse-ticker {
-  to { transform: translateX(-50%); }
+  to {
+    transform: translateX(-50%);
+  }
 }

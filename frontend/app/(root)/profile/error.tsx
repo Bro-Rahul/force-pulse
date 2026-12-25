@@ -1,7 +1,7 @@
 "use client";
 
 import { RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/common/components/ui/button";
 
 /** Shown when the profile API fails (backend down, unexpected error). */
 export default function ProfileError({ retry }: { error: Error & { digest?: string }; retry: () => void }) {

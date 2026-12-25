@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ProfileOverview } from "@/components/profile/ProfileOverview";
-import { OverviewSkeleton } from "@/components/profile/ProfileSkeletons";
-import { pickedFromIds } from "@/lib/sportsRolesTree";
-import { getMyTeams, getMyTournaments } from "../teams/data";
-import { getMyProfile, getMySportsRoles, getSportsTree, requireSessionUser } from "./data";
+import { ProfileOverview } from "@/features/profile/components/overview/ProfileOverview";
+import { OverviewSkeleton } from "@/features/profile/components/ProfileSkeletons";
+import { pickedFromIds } from "@/common/services/sportsRoles.service";
+import { getMyTeams, getMyTournaments } from "@/features/teams/data";
+import { getMyProfile, getMySportsRoles } from "@/features/profile/data";
+import { getSportsTree, requireSessionUser } from "@/common/data";
 
 export const metadata: Metadata = {
   title: "My profile · Force Pulse",

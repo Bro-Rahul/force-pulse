@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getMyAuction } from "@/app/(root)/auctions/data";
-import { ControlScreen } from "@/components/auctions/ControlScreen";
+import { getMyAuction } from "@/features/auctions/data";
+import { ControlScreen } from "@/features/auctions/components/control/ControlScreen";
 
 export const metadata: Metadata = {
   title: "Control screen · Force Pulse",
