@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Users } from "lucide-react";
+import { HeaderStats } from "@/common/components/HeaderStats";
 import { requireSessionUser } from "@/common/data";
 import { TeamActionCard, TeamActionSkeleton } from "@/features/teams/components/hub/TeamActionCard";
 import { MyTeams, MyTeamsSkeleton } from "@/features/teams/components/hub/MyTeams";
@@ -14,22 +15,13 @@ type TeamStatsProps = Record<"teams" | "owned", React.ReactNode>;
 
 function TeamStats({ teams, owned }: TeamStatsProps) {
   return (
-    <dl className="flex shrink-0 flex-wrap items-center gap-x-gutter-lg gap-y-gutter-sm rounded-xl border border-inverse-primary/25 bg-primary-container px-gutter-lg py-gutter-md text-on-primary-container">
-      <div className="flex flex-col">
-        <dt className="text-label-sm text-on-primary-container/80">My teams</dt>
-        <dd className="type-mono text-secondary-container">{teams}</dd>
-      </div>
-      <div className="h-8 w-px bg-inverse-primary/25" aria-hidden />
-      <div className="flex flex-col">
-        <dt className="text-label-sm text-on-primary-container/80">Team admin of</dt>
-        <dd className="type-mono">{owned}</dd>
-      </div>
-      <div className="hidden h-8 w-px sm:block bg-inverse-primary/25" aria-hidden />
-      <div className="flex flex-col">
-        <dt className="text-label-sm text-on-primary-container/80">Squad limit</dt>
-        <dd className="type-mono">Unlimited</dd>
-      </div>
-    </dl>
+    <HeaderStats
+      stats={[
+        { label: "My teams", value: teams },
+        { label: "Team admin of", value: owned },
+        { label: "Squad limit", value: "Unlimited" },
+      ]}
+    />
   );
 }
 

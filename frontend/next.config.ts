@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
     },
   },
   cacheComponents: true,
+  reactCompiler: true,
   partialPrefetching: true,
   turbopack: {
     rules: {

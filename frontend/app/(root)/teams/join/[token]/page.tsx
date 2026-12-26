@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Unlink } from "lucide-react";
+import { SectionCard } from "@/common/components/SectionCard";
+import { TabSkeleton } from "@/common/components/TabStates";
 import { buttonVariants } from "@/common/components/ui/button";
 import { ROUTES } from "@/common/constants/routes";
 import { nullIfNotFound } from "@/common/repository/apiErrors";
@@ -25,15 +28,18 @@ async function Invite({ params }: { params: Promise<{ token: string }> }) {
 
   if (!invite) {
     return (
-      <>
-        <h1 className="type-headline-md text-on-surface">This invite link doesn&apos;t work</h1>
-        <p className="type-body text-on-surface-variant">
-          It may have been used already or replaced. Ask the team admin for a new one.
-        </p>
-        <Link href={ROUTES.teams.root} className={buttonVariants({ variant: "default" })}>
-          My teams
-        </Link>
-      </>
+      <SectionCard
+        tinted
+        title="This invite link doesn't work"
+        icon={Unlink}
+        description="It may have been used already or replaced. Ask the team admin for a new one"
+      >
+        <div className="p-gutter-lg">
+          <Link href={ROUTES.teams.root} className={buttonVariants()}>
+            My teams
+          </Link>
+        </div>
+      </SectionCard>
     );
   }
 
@@ -49,8 +55,8 @@ async function Invite({ params }: { params: Promise<{ token: string }> }) {
 /** Where one player's own invite link lands. `proxy.ts` remembers it through sign-in and onboarding. */
 export default function JoinTeamPage({ params }: { params: Promise<{ token: string }> }) {
   return (
-    <JoinTeamShell>
-      <Suspense fallback={<p className="type-body text-on-surface-variant">Loading your invite…</p>}>
+    <JoinTeamShell title="Join a team" description="Your team admin invited you. Check the team, then join its squad.">
+      <Suspense fallback={<TabSkeleton />}>
         <Invite params={params} />
       </Suspense>
     </JoinTeamShell>

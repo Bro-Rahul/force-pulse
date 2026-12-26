@@ -5,7 +5,8 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <SiteHeader />
-      <main id="top" className="flex-1">
+      {/* Short pages keep the colour of their last section down to the footer. */}
+      <main id="top" className="flex-1 has-[>.bg-surface-container-low:last-child]:bg-surface-container-low">
         {children}
       </main>
       <SiteFooter />

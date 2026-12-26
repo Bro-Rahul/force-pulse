@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { KeyRound } from "lucide-react";
+import { SectionCard } from "@/common/components/SectionCard";
+import { TabSkeleton } from "@/common/components/TabStates";
 import { ROUTES } from "@/common/constants/routes";
 import { nullIfNotFound } from "@/common/repository/apiErrors";
 import { JoinTeamPanel, JoinTeamShell } from "@/features/teams/components/join/JoinTeamPanel";
@@ -22,25 +24,25 @@ async function TeamForCode({ searchParams }: Pick<Props, "searchParams">) {
 
   if (!entry || entry.readOnly) {
     return (
-      <>
-        <span className="flex size-14 items-center justify-center rounded-xl bg-primary text-secondary-container">
-          <KeyRound className="size-6" aria-hidden />
-        </span>
-        <h1 className="type-headline-md text-on-surface">
-          {entry ? "This tournament has finished" : "Join a tournament team"}
-        </h1>
-        <p className="type-body text-on-surface-variant">
-          {entry
-            ? `${entry.teamName} can't take new players any more. Have another code?`
-            : "Enter the entry code your team admin shared with you."}
-        </p>
-        <TeamCodeForm
-          action="/tournaments/join"
-          label="Entry code"
-          code={entry ? undefined : entryCode}
-          error={!entry && entryCode ? "No tournament team has this code. Your team admin may have made a new one." : undefined}
-        />
-      </>
+      <SectionCard
+        tinted
+        title={entry ? "This tournament has finished" : "Enter your entry code"}
+        icon={KeyRound}
+        description={
+          entry
+            ? `${entry.teamName} can't take new players any more. You can try another code`
+            : "Use the entry code your team admin shared with you"
+        }
+      >
+        <div className="p-gutter-lg">
+          <TeamCodeForm
+            action="/tournaments/join"
+            label="Entry code"
+            code={entry ? undefined : entryCode}
+            error={!entry && entryCode ? "No tournament team has this code. Your team admin may have made a new one." : undefined}
+          />
+        </div>
+      </SectionCard>
     );
   }
 
@@ -58,8 +60,11 @@ async function TeamForCode({ searchParams }: Pick<Props, "searchParams">) {
 /** Joining a team for one tournament, `/tournaments/join?code=…`. `proxy.ts` remembers it through sign-in. */
 export default function JoinTournamentTeamPage({ searchParams }: Props) {
   return (
-    <JoinTeamShell>
-      <Suspense fallback={<p className="type-body text-on-surface-variant">Finding the team…</p>}>
+    <JoinTeamShell
+      title="Join a tournament team"
+      description="Find the team with its entry code, check it, then join its squad for the tournament."
+    >
+      <Suspense fallback={<TabSkeleton />}>
         <TeamForCode searchParams={searchParams} />
       </Suspense>
     </JoinTeamShell>

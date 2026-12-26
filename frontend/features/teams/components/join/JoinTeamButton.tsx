@@ -20,8 +20,7 @@ export function JoinTeamButton({ teamName, joinAction, joinedHref }: JoinTeamBut
   return (
     <Button
       type="button"
-      variant="secondary"
-      size="lg"
+      className="h-11 shrink-0 md:px-gutter-xl"
       disabled={pending}
       onClick={() =>
         run(joinAction, {

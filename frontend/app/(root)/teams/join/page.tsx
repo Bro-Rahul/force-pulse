@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { KeyRound } from "lucide-react";
+import { SectionCard } from "@/common/components/SectionCard";
+import { TabSkeleton } from "@/common/components/TabStates";
 import { ROUTES } from "@/common/constants/routes";
 import { nullIfNotFound } from "@/common/repository/apiErrors";
 import { joinTeamByCodeAction } from "@/features/teams/actions";
@@ -20,21 +22,21 @@ async function TeamForCode({ searchParams }: Pick<PageProps<"/teams/join">, "sea
 
   if (!team) {
     return (
-      <>
-        <span className="flex size-14 items-center justify-center rounded-xl bg-primary text-secondary-container">
-          <KeyRound className="size-6" aria-hidden />
-        </span>
-        <h1 className="type-headline-md text-on-surface">Join a team</h1>
-        <p className="type-body text-on-surface-variant">
-          Enter the team code your team admin shared with you.
-        </p>
-        <TeamCodeForm
-          action="/teams/join"
-          label="Team code"
-          code={teamCode}
-          error={teamCode ? "No team has this code. The team admin may have made a new one." : undefined}
-        />
-      </>
+      <SectionCard
+        tinted
+        title="Enter your team code"
+        icon={KeyRound}
+        description="Use the team code your team admin shared with you"
+      >
+        <div className="p-gutter-lg">
+          <TeamCodeForm
+            action="/teams/join"
+            label="Team code"
+            code={teamCode}
+            error={teamCode ? "No team has this code. The team admin may have made a new one." : undefined}
+          />
+        </div>
+      </SectionCard>
     );
   }
 
@@ -48,8 +50,8 @@ async function TeamForCode({ searchParams }: Pick<PageProps<"/teams/join">, "sea
 /** Joining with a team's code, `/teams/join?code=…`. `proxy.ts` remembers it through sign-in and onboarding. */
 export default function JoinWithCodePage({ searchParams }: PageProps<"/teams/join">) {
   return (
-    <JoinTeamShell>
-      <Suspense fallback={<p className="type-body text-on-surface-variant">Finding the team…</p>}>
+    <JoinTeamShell title="Join a team" description="Find the team with its code, check it, then join its squad.">
+      <Suspense fallback={<TabSkeleton />}>
         <TeamForCode searchParams={searchParams} />
       </Suspense>
     </JoinTeamShell>
