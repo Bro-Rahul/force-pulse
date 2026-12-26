@@ -3,6 +3,7 @@ package com.force.pulse.auctions.service;
 import com.force.pulse.auctions.model.RtmStage;
 import com.force.pulse.auctions.dto.AuctionCommandRequest;
 import com.force.pulse.auctions.dto.AuctionResponse;
+import com.force.pulse.auctions.mapper.AuctionMapper;
 import com.force.pulse.auctions.model.Auction;
 import com.force.pulse.auctions.model.AuctionBid;
 import com.force.pulse.auctions.model.AuctionPlayer;
@@ -23,6 +24,7 @@ public class AuctionLiveService {
 
     private final AuctionAccess access;
     private final AuctionBidRepo bidRepo;
+    private final AuctionMapper mapper;
 
     @Transactional
     public AuctionResponse run(Long auctionId, Long userId, AuctionCommandRequest command) {
@@ -46,7 +48,7 @@ public class AuctionLiveService {
             }
         }
         access.changed(auction);
-        return access.board(auction).toResponse();
+        return mapper.toResponse(access.board(auction));
     }
 
     private void selectPlayer(AuctionBoard board, AuctionPlayer player) {

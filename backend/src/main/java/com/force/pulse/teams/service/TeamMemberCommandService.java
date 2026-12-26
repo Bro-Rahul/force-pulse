@@ -10,6 +10,7 @@ import com.force.pulse.teams.dto.TeamAdminTransferRequest;
 import com.force.pulse.teams.exception.TeamMemberAlreadyExitsInTeamException;
 import com.force.pulse.teams.exception.TeamsNotFoundException;
 import com.force.pulse.users.exception.UserNotFoundException;
+import com.force.pulse.teams.mapper.TeamMapper;
 import com.force.pulse.teams.model.Teams;
 import com.force.pulse.teams.model.TeamMembers;
 import com.force.pulse.users.model.Users;
@@ -26,6 +27,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TeamMemberCommandService {
     private final TeamMembersRepo teamMembersRepo;
+    private final TeamMapper teamMapper;
     private final TeamsRepo teamsRepo;
     private final UsersRepo usersRepo;
     private final TeamPermissions teamPermissions;
@@ -97,10 +99,7 @@ public class TeamMemberCommandService {
         if (teamMembersRepo.findByTeam_IdAndPlayer_Id(team.getId(), user.getId()).isPresent())
             throw new TeamMemberAlreadyExitsInTeamException("This player is already in the team");
 
-        TeamMembers player = new TeamMembers();
-        player.setPlayer(user);
-        player.setTeam(team);
-        teamMembersRepo.save(player);
+        teamMembersRepo.save(teamMapper.toMember(team, user, null));
         return ResponseEntity.ok().build();
     }
 

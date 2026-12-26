@@ -1,6 +1,7 @@
 package com.force.pulse.auctions.service;
 
 import com.force.pulse.auctions.exception.AuctionNotFoundException;
+import com.force.pulse.auctions.mapper.OverlayMapper;
 import com.force.pulse.auctions.model.Auction;
 import com.force.pulse.auctions.repository.AuctionRepo;
 import lombok.RequiredArgsConstructor;
@@ -16,11 +17,12 @@ public class OverlayService {
     private final AuctionRepo auctionRepo;
     private final AuctionAccess access;
     private final OverlayHub overlayHub;
+    private final OverlayMapper overlayMapper;
 
     @Transactional(readOnly = true)
     public SseEmitter open(String token) {
         Auction auction = auctionRepo.findByOverlayToken(token)
                 .orElseThrow(() -> new AuctionNotFoundException("This overlay link no longer works"));
-        return overlayHub.open(auction.getId(), access.board(auction).toOverlay());
+        return overlayHub.open(auction.getId(), overlayMapper.toOverlay(access.board(auction)));
     }
 }

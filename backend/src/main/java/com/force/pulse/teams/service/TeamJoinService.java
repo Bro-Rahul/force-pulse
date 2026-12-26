@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import com.force.pulse.teams.dto.TeamJoinPreviewResponse;
 import com.force.pulse.teams.dto.TeamSlugResponse;
 import com.force.pulse.teams.exception.TeamsNotFoundException;
+import com.force.pulse.teams.mapper.TeamMapper;
 import com.force.pulse.teams.model.InvitedPlayer;
 import com.force.pulse.teams.model.Teams;
 import com.force.pulse.teams.permission.TeamPermissions;
@@ -25,6 +26,7 @@ import lombok.RequiredArgsConstructor;
 public class TeamJoinService {
 
     private final TeamsRepo teamsRepo;
+    private final TeamMapper teamMapper;
     private final UsersRepo usersRepo;
     private final InvitedPlayerRepo invitedPlayerRepo;
     private final TeamPermissions teamPermissions;
@@ -32,9 +34,7 @@ public class TeamJoinService {
 
     @Transactional
     public ResponseEntity<TeamJoinPreviewResponse> previewTeam(String teamCode) {
-        Teams team = findTeam(teamCode);
-        return ResponseEntity.ok(new TeamJoinPreviewResponse(team.getName(), team.getSlug(), team.getBanner(),
-                team.getSport(), team.getTeamAdmin() == null ? null : team.getTeamAdmin().getUsername()));
+        return ResponseEntity.ok(teamMapper.toJoinPreview(findTeam(teamCode)));
     }
 
     @Transactional
@@ -43,7 +43,7 @@ public class TeamJoinService {
         Users user = usersRepo.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException("User not found"));
         memberAdder.add(team, user, findInvitedPlayer(team, user));
-        return ResponseEntity.ok(new TeamSlugResponse(team.getSlug()));
+        return ResponseEntity.ok(teamMapper.toSlugResponse(team));
     }
 
     /** Gives the team a new code, so the old one stops working. */

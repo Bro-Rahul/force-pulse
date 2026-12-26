@@ -13,6 +13,7 @@ import com.force.pulse.teams.dto.TeamInviteResponse;
 import com.force.pulse.teams.dto.TeamSlugResponse;
 import com.force.pulse.teams.exception.TeamInviteNotFoundException;
 import com.force.pulse.teams.exception.TeamsNotFoundException;
+import com.force.pulse.teams.mapper.TeamMapper;
 import com.force.pulse.teams.model.InvitedPlayer;
 import com.force.pulse.teams.model.Teams;
 import com.force.pulse.teams.permission.TeamPermissions;
@@ -32,6 +33,7 @@ import lombok.RequiredArgsConstructor;
 public class TeamInviteService {
 
     private final TeamsRepo teamsRepo;
+    private final TeamMapper teamMapper;
     private final TeamMembersRepo teamMembersRepo;
     private final InvitedPlayerRepo invitedPlayerRepo;
     private final UsersRepo usersRepo;
@@ -50,13 +52,9 @@ public class TeamInviteService {
         if (alreadyMember)
             throw new IllegalArgumentException("A player with this number is already in the team");
 
-        InvitedPlayer player = new InvitedPlayer();
-        player.setTeam(team);
-        player.setName(request.name().trim());
-        player.setPhoneNumber(phone);
-        player.setRole(roleFinder.find(request.roleId(), team.getSport()));
-        invitedPlayerRepo.save(player);
-        return ResponseEntity.status(201).body(new InvitedPlayerResponse(player.getInviteToken()));
+        InvitedPlayer player = invitedPlayerRepo.save(teamMapper.toInvitedPlayer(request, team, phone,
+                roleFinder.find(request.roleId(), team.getSport())));
+        return ResponseEntity.status(201).body(teamMapper.toInvitedPlayerResponse(player));
     }
 
     @Transactional
@@ -77,13 +75,7 @@ public class TeamInviteService {
 
     @Transactional
     public ResponseEntity<TeamInviteResponse> getInvite(String token) {
-        InvitedPlayer player = findInvite(token);
-        Teams team = player.getTeam();
-        return ResponseEntity.ok(new TeamInviteResponse(
-                team.getName(), team.getSlug(), team.getBanner(), team.getSport(),
-                team.getTeamAdmin() == null ? null : team.getTeamAdmin().getUsername(),
-                player.getName(),
-                player.getRole() == null ? null : player.getRole().getName()));
+        return ResponseEntity.ok(teamMapper.toInviteResponse(findInvite(token)));
     }
 
     @Transactional
@@ -93,7 +85,7 @@ public class TeamInviteService {
         Users user = usersRepo.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException("User not found"));
         memberAdder.add(team, user, player);
-        return ResponseEntity.ok(new TeamSlugResponse(team.getSlug()));
+        return ResponseEntity.ok(teamMapper.toSlugResponse(team));
     }
 
     private InvitedPlayer findInvite(String token) {

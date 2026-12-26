@@ -81,22 +81,6 @@ public class TournamentTeams {
     @OrderBy("id")
     private List<TournamentTeamMember> members = new ArrayList<>();
 
-    /** A team made only for this tournament. */
-    public TournamentTeams(Tournaments tournament, String name) {
-        this.tournament = tournament;
-        this.name = name;
-    }
-
-    /** A copy of an existing team. */
-    public TournamentTeams(Tournaments tournament, Teams team) {
-        this.tournament = tournament;
-        this.team = team;
-        this.name = team.getName();
-        this.banner = team.getBanner();
-        this.teamBio = team.getTeamBio();
-        this.address = team.getAddress();
-    }
-
     public void addMember(TournamentTeamMember member) {
         member.setTournamentTeam(this);
         member.setTournament(tournament);

@@ -8,6 +8,7 @@ import com.force.pulse.users.dto.EditUserProfileRequest;
 import com.force.pulse.sportsRoles.dto.AddSportsRoleRequest;
 import com.force.pulse.users.exception.UserNotFoundException;
 import com.force.pulse.common.validation.PhoneNumbers;
+import com.force.pulse.users.mapper.UsersMapper;
 import com.force.pulse.users.model.Users;
 import com.force.pulse.users.permission.UserProfilePermissionManger;
 import com.force.pulse.users.repository.UsersRepo;
@@ -21,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 public class UserProfileCommandService {
 
     private final UsersRepo repo;
+    private final UsersMapper usersMapper;
     private final SportsRolesCommandService service;
     private final UserProfilePermissionManger permissionManger;
 
@@ -40,26 +42,17 @@ public class UserProfileCommandService {
     public ResponseEntity<Void> editUserProfile(Long userId, EditUserProfileRequest request) {
         Users user = repo.findById(userId).orElseThrow(() -> new UserNotFoundException("User not found."));
 
-        if (request.getUsername() != null)
-            user.setUsername(request.getUsername());
         boolean hasPermission = permissionManger.hasPermission(user);
         if (!hasPermission)
             throw new AccessDeniedException("Your Don't have the permission  ");
 
-        if (request.getGuardianContact() != null)
-            user.setGuardianContact(request.getGuardianContact());
+        String phone = null;
         if (request.getPhoneNumber() != null) {
-            String phone = PhoneNumbers.require(request.getPhoneNumber());
+            phone = PhoneNumbers.require(request.getPhoneNumber());
             if (repo.existsByPhoneNumberAndIdNot(phone, userId))
                 throw new IllegalArgumentException("Another account already uses this phone number");
-            user.setPhoneNumber(phone);
         }
-
-        if (request.getLocationDetail() != null) {
-            user.setCity(request.getLocationDetail().getCity());
-            user.setPinCode(request.getLocationDetail().getPincode());
-            user.setState(request.getLocationDetail().getState());
-        }
+        usersMapper.updateProfile(request, phone, user);
         repo.save(user);
         return ResponseEntity.noContent().build();
     }

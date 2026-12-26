@@ -21,7 +21,6 @@ import com.force.pulse.tournaments.model.Tournaments;
 import com.force.pulse.auth.security.CustomUserDetails;
 import com.force.pulse.users.model.Users;
 import com.force.pulse.teams.permission.TeamPermissions;
-import com.force.pulse.teams.model.TeamMembers;
 import com.force.pulse.teams.repository.TeamMembersRepo;
 import com.force.pulse.teams.repository.TeamsRepo;
 import com.force.pulse.users.repository.UsersRepo;
@@ -76,11 +75,6 @@ public class TeamCommandService {
         return teamsRepo.save(team);
     }
 
-    /** Home ground and bio are optional. Left out, they are saved as empty text. */
-    private static String textOrEmpty(String value) {
-        return value == null ? "" : value.trim();
-    }
-
     @Transactional
     public Teams createNewTeam(CreateNewTeamRequest teamRequest, MultipartFile teamBanner) {
         CustomUserDetails authentication = (CustomUserDetails) SecurityContextHolder.getContext().getAuthentication()
@@ -88,8 +82,6 @@ public class TeamCommandService {
         Users user = usersRepo.findById(authentication.getUserId())
                 .orElseThrow(() -> new UserNotFoundException("User Not Found for team Admin "));
         Teams team = teamMapper.toEntity(teamRequest, user);
-        team.setAddress(textOrEmpty(teamRequest.getAddress()));
-        team.setTeamBio(textOrEmpty(teamRequest.getTeamBio()));
 
         if (teamBanner != null && !teamBanner.isEmpty()) {
             try {
@@ -102,7 +94,7 @@ public class TeamCommandService {
 
         Teams savedTeam = saveWithUniqueSlug(team, teamRequest.getName());
         // The admin is also a member, so the team shows up in their GET /teams list.
-        teamMembersRepo.save(new TeamMembers(null, user, savedTeam, null));
+        teamMembersRepo.save(teamMapper.toMember(savedTeam, user, null));
         return savedTeam;
     }
 
@@ -115,9 +107,7 @@ public class TeamCommandService {
         // Roles and tournament entries belong to the sport, so it can't be changed.
         if (team.getSport() != updateRequest.getSport())
             throw new IllegalArgumentException("A team's sport can't be changed. Create another team instead.");
-        team.setName(updateRequest.getName());
-        team.setTeamBio(textOrEmpty(updateRequest.getTeamBio()));
-        team.setAddress(textOrEmpty(updateRequest.getAddress()));
+        teamMapper.updateDetails(updateRequest, team);
         return saveWithUniqueSlug(team, updateRequest.getName());
 
     }

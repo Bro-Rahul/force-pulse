@@ -11,6 +11,7 @@ import com.force.pulse.auctions.dto.AuctionSummaryResponse;
 import com.force.pulse.auctions.dto.AuctionTeamRequest;
 import com.force.pulse.auctions.dto.ImportedPlayersResponse;
 import com.force.pulse.auctions.exception.AuctionNotFoundException;
+import com.force.pulse.auctions.mapper.AuctionMapper;
 import com.force.pulse.auctions.model.Auction;
 import com.force.pulse.auctions.model.AuctionCategory;
 import com.force.pulse.auctions.model.AuctionPlayer;
@@ -55,6 +56,7 @@ public class AuctionSetupService {
     private static final int MAX_PLAYERS = 1000;
 
     private final AuctionAccess access;
+    private final AuctionMapper mapper;
     private final AuctionRepo auctionRepo;
     private final AuctionTeamRepo teamRepo;
     private final AuctionCategoryRepo categoryRepo;
@@ -74,7 +76,7 @@ public class AuctionSetupService {
 
     @Transactional(readOnly = true)
     public AuctionResponse get(Long auctionId, Long userId) {
-        return access.board(access.owned(auctionId, userId)).toResponse();
+        return mapper.toResponse(access.board(access.owned(auctionId, userId)));
     }
 
     @Transactional
@@ -123,15 +125,7 @@ public class AuctionSetupService {
         if (steps.stream().map(BidStep::from).distinct().count() != steps.size())
             throw new IllegalArgumentException("Two bid steps start from the same amount");
 
-        auction.setName(request.name().trim());
-        auction.setSport(request.sport());
-        auction.setTournament(tournament(auction, request.tournamentId()));
-        auction.setPurse(request.purse());
-        auction.setMinPlayers(request.minPlayers());
-        auction.setMaxPlayers(request.maxPlayers());
-        auction.setBasePrice(request.basePrice());
-        auction.setBidSteps(steps);
-        auction.setRtmCards(request.rtmCards());
+        mapper.updateRules(request, tournament(auction, request.tournamentId()), steps, auction);
     }
 
     private Tournaments tournament(Auction auction, Long tournamentId) {
@@ -230,10 +224,7 @@ public class AuctionSetupService {
         if (teamId == null && teams.size() >= MAX_TEAMS)
             throw new IllegalArgumentException("An auction can have up to " + MAX_TEAMS + " teams");
         AuctionTeam team = teamId == null ? new AuctionTeam() : team(auctionId, teamId);
-        team.setAuction(auction);
-        team.setName(name);
-        team.setShortCode(request.shortCode());
-        team.setLogo(replaceImage(team.getLogo(), logo));
+        mapper.updateTeam(request, auction, replaceImage(team.getLogo(), logo), team);
         teamRepo.save(team);
         access.changed(auction);
     }
@@ -274,9 +265,7 @@ public class AuctionSetupService {
             throw new IllegalArgumentException("There is already a category called " + name);
         checkPrice(auction, request.basePrice());
         AuctionCategory category = categoryId == null ? new AuctionCategory() : category(auctionId, categoryId);
-        category.setAuction(auction);
-        category.setName(name);
-        category.setBasePrice(request.basePrice());
+        mapper.updateCategory(request, auction, category);
         categoryRepo.save(category);
     }
 
@@ -307,14 +296,9 @@ public class AuctionSetupService {
             throw new IllegalArgumentException("You can't change the base price while the player is on the block");
         if (playerId != null && auction.isCurrent(player))
             AuctionLiveService.checkNoRtm(auction);
-        player.setAuction(auction);
-        player.setName(request.name().trim());
-        player.setCategory(category);
-        player.setRole(textOrNull(request.role()));
-        player.setBasePrice(price);
-        player.setPreviousTeam(request.previousTeamId() == null ? null : team(auctionId, request.previousTeamId()));
-        player.setDetails(knownDetails(auction, request.details()));
-        player.setPhoto(replaceImage(player.getPhoto(), photo));
+        AuctionTeam previousTeam = request.previousTeamId() == null ? null : team(auctionId, request.previousTeamId());
+        mapper.updatePlayer(request, auction, category, price, previousTeam, knownDetails(auction, request.details()),
+                replaceImage(player.getPhoto(), photo), player);
         playerRepo.save(player);
         access.changed(auction);
     }
@@ -374,22 +358,10 @@ public class AuctionSetupService {
                 continue;
             }
             AuctionCategory category = row.category() == null ? null
-                    : categories.computeIfAbsent(row.category().toLowerCase(), key -> {
-                        AuctionCategory created = new AuctionCategory();
-                        created.setAuction(auction);
-                        created.setName(row.category());
-                        created.setBasePrice(auction.getBasePrice());
-                        return created;
-                    });
-            AuctionPlayer player = new AuctionPlayer();
-            player.setAuction(auction);
-            player.setName(row.name());
-            player.setRole(row.role());
-            player.setCategory(category);
-            player.setBasePrice(basePrice(auction, category, row.basePrice()));
-            player.setPreviousTeam(row.previousTeam() == null ? null : teams.get(row.previousTeam().toLowerCase()));
-            player.setDetails(row.details());
-            players.add(player);
+                    : categories.computeIfAbsent(row.category().toLowerCase(), key -> mapper.toCategory(row.category(), auction));
+            AuctionTeam previousTeam = row.previousTeam() == null ? null : teams.get(row.previousTeam().toLowerCase());
+            players.add(mapper.toPlayer(row, auction, category, basePrice(auction, category, row.basePrice()),
+                    previousTeam));
         }
         if (!mistakes.isEmpty()) {
             String more = mistakes.size() > 5 ? "; and " + (mistakes.size() - 5) + " more" : "";

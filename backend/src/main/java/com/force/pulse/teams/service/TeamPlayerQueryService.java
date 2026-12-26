@@ -40,15 +40,7 @@ public class TeamPlayerQueryService {
         Teams team = teamsRepo.findBySlug(teamSlug)
                 .orElseThrow(() -> new TeamsNotFoundException("Team Not Found"));
 
-        TeamResponse response = teamMapper.toTeamResponse(team, teamMembersRepo.findByTeam_Id(team.getId()));
-        boolean isOwner = teamPermissions.hasPermission(team);
-        if (isOwner)
-            response.setTeamCode(team.getTeamCode());
-        response.setInvitedPlayers(invitedPlayerRepo.findByTeam_IdOrderById(team.getId()).stream()
-                .map(player -> isOwner ? teamMapper.toInvitedPlayerDetail(player)
-                        : teamMapper.toPublicInvitedPlayerDetail(player))
-                .toList());
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(teamMapper.toTeamResponse(team, teamMembersRepo.findByTeam_Id(team.getId()),
+                invitedPlayerRepo.findByTeam_IdOrderById(team.getId()), teamPermissions.hasPermission(team)));
     }
 }

@@ -1,6 +1,7 @@
 package com.force.pulse.auctions.service;
 
 import com.force.pulse.auctions.exception.AuctionNotFoundException;
+import com.force.pulse.auctions.mapper.OverlayMapper;
 import com.force.pulse.auctions.model.Auction;
 import com.force.pulse.auctions.model.AuctionBid;
 import com.force.pulse.auctions.model.AuctionPlayer;
@@ -27,6 +28,7 @@ public class AuctionAccess {
     private final AuctionPlayerRepo playerRepo;
     private final AuctionBidRepo bidRepo;
     private final OverlayHub overlayHub;
+    private final OverlayMapper overlayMapper;
 
     /** For reading. */
     Auction owned(Long auctionId, Long userId) {
@@ -55,7 +57,7 @@ public class AuctionAccess {
 
     /** Call inside the transaction: the overlay is updated once the change is saved. */
     void changed(Auction auction) {
-        var state = board(auction).toOverlay();
+        var state = overlayMapper.toOverlay(board(auction));
         Long id = auction.getId();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override

@@ -2,8 +2,8 @@ package com.force.pulse.teams.service;
 
 import org.springframework.stereotype.Component;
 
+import com.force.pulse.teams.mapper.TeamMapper;
 import com.force.pulse.teams.model.InvitedPlayer;
-import com.force.pulse.teams.model.TeamMembers;
 import com.force.pulse.teams.model.Teams;
 import com.force.pulse.teams.repository.InvitedPlayerRepo;
 import com.force.pulse.teams.repository.TeamMembersRepo;
@@ -19,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 class TeamMemberAdder {
 
     private final TeamMembersRepo teamMembersRepo;
+    private final TeamMapper teamMapper;
     private final InvitedPlayerRepo invitedPlayerRepo;
     private final TournamentTeamMemberRepo tournamentTeamMemberRepo;
 
@@ -31,7 +32,7 @@ class TeamMemberAdder {
         if (teamMembersRepo.findByTeam_IdAndPlayer_Id(team.getId(), user.getId()).isPresent())
             return;
 
-        teamMembersRepo.save(new TeamMembers(null, user, team, invitedPlayer == null ? null : invitedPlayer.getRole()));
+        teamMembersRepo.save(teamMapper.toMember(team, user, invitedPlayer == null ? null : invitedPlayer.getRole()));
         if (invitedPlayer != null) {
             moveTournamentPlaces(invitedPlayer, user);
             invitedPlayerRepo.delete(invitedPlayer);

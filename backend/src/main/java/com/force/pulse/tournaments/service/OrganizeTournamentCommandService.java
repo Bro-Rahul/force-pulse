@@ -19,7 +19,6 @@ import com.force.pulse.tournamentTeam.exception.TournamentRulesViolationExceptio
 import com.force.pulse.tournamentTeam.repository.TournamentTeamRepo;
 import com.force.pulse.tournaments.dto.sport.SportSpecificDetails;
 import com.force.pulse.tournaments.dto.sport.TournamentSportDetails;
-import com.force.pulse.tournaments.model.TournamentMetaDetail;
 import com.force.pulse.tournaments.model.TournamentMetaDetail.Facility;
 import com.force.pulse.tournaments.validator.TournamentSportValidator;
 import com.force.pulse.tournaments.dto.organizer.TournamentBaseDetails;
@@ -103,11 +102,10 @@ public class OrganizeTournamentCommandService {
 
             Tournaments tournament = tournamentMapper.toEntity(request, user, path, logoPath);
             tournamentMapper.updateSportDetails(request.getSportDetail(), tournament);
-            tournament.setMetaDetail(new TournamentMetaDetail(request.getFacilities()));
             tournament = saveWithUniqueSlug(tournament, slug);
             accessControlService.createAccessControlForTournament(tournament, user);
 
-            return ResponseEntity.status(201).body(new CreatedTournamentResponse(tournament.getId()));
+            return ResponseEntity.status(201).body(tournamentMapper.toCreatedResponse(tournament));
         } catch (IOException e) {
             log.error("Failed to store tournament images", e);
             throw new FailToCreateTournamentException("Can't create the tournament unable to save its images");
@@ -210,7 +208,7 @@ public class OrganizeTournamentCommandService {
         Tournaments tournament = tournamentRepo.findBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
         checkCanEdit(tournament);
-        tournament.setMetaDetail(new TournamentMetaDetail(facilities));
+        tournament.setMetaDetail(tournamentMapper.toMetaDetail(facilities));
         return ResponseEntity.noContent().build();
     }
 

@@ -28,26 +28,24 @@ public class AdminSportsRolesCommandService {
 
     public ResponseEntity<Void> createSportRole(SportsRoleDTO reqDto) {
         String normalizedName = reqDto.name.trim().toLowerCase();
-        SportsRoles sportsRole = new SportsRoles();
-        sportsRole.setName(normalizedName);
+        SportsRoles parentRole = null;
 
         if (reqDto.parentId != null || reqDto.parent != null && !reqDto.parent.isBlank()) {
             // Names can repeat (football and pickleball both have a "defender"), so the id is safer.
-            SportsRoles parentRole = (reqDto.parentId != null ? sportsRolesRepo.findById(reqDto.parentId)
+            parentRole = (reqDto.parentId != null ? sportsRolesRepo.findById(reqDto.parentId)
                     : sportsRolesRepo.findByNameIgnoreCase(reqDto.parent.trim()))
                     .orElseThrow(() -> new SportRolesNotFoundException("No Such Roles or Sports Exists"));
 
             if (sportsRolesRepo.existsByNameIgnoreCaseAndParentRole(normalizedName, parentRole)) {
                 throw new IllegalArgumentException("Role already exists under this parent");
             }
-            sportsRole.setParentRole(parentRole);
         } else {
             if (sportsRolesRepo.existsByNameIgnoreCaseAndParentRoleIsNull(normalizedName)) {
                 throw new IllegalArgumentException("Top-level sport already exists");
             }
         }
 
-        sportsRolesRepo.save(sportsRole);
+        sportsRolesRepo.save(mapper.toEntity(normalizedName, parentRole));
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 

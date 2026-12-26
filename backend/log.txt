@@ -1,0 +1,111 @@
+[[1;34mINFO[m] Scanning for projects...
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--------------------------< [0;36mcom.force:pulse[0;1m >---------------------------[m
+[[1;34mINFO[m] [1mBuilding  0.0.1-SNAPSHOT[m
+[[1;34mINFO[m] [1m--------------------------------[ jar ]---------------------------------[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m>>> [0;32mspring-boot-maven-plugin:4.2.0:run[m [1m(default-cli)[0;1m > [0;1mtest-compile[m @ [36mpulse[0;1m >>>[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.5.0:resources[m [1m(default-resources)[m @ [36mpulse[0;1m ---[m
+[[1;34mINFO[m] Copying 1 resource from src/main/resources to target/classes
+[[1;34mINFO[m] Copying 3 resources from src/main/resources to target/classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.16.0:compile[m [1m(default-compile)[m @ [36mpulse[0;1m ---[m
+[[1;34mINFO[m] Nothing to compile - all classes are up to date.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.5.0:testResources[m [1m(default-testResources)[m @ [36mpulse[0;1m ---[m
+[[1;34mINFO[m] skip non existing resourceDirectory /home/rahul/MyFiles/force-group/pulse/backend/src/test/resources
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.16.0:testCompile[m [1m(default-testCompile)[m @ [36mpulse[0;1m ---[m
+[[1;34mINFO[m] Nothing to compile - all classes are up to date.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m<<< [0;32mspring-boot-maven-plugin:4.2.0:run[m [1m(default-cli)[0;1m < [0;1mtest-compile[m @ [36mpulse[0;1m <<<[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mspring-boot-maven-plugin:4.2.0:run[m [1m(default-cli)[m @ [36mpulse[0;1m ---[m
+[[1;34mINFO[m] Attaching agents: []
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.2.0)
+
+2026-12-26T18:24:08.066+05:30  INFO 117873 --- [pulse] [           main] com.force.pulse.PulseApplication         : Starting PulseApplication using Java 21.0.13.1 with PID 117873 (/home/rahul/MyFiles/force-group/pulse/backend/target/classes started by rahul in /home/rahul/MyFiles/force-group/pulse/backend)
+2026-12-26T18:24:08.070+05:30  INFO 117873 --- [pulse] [           main] com.force.pulse.PulseApplication         : No active profile set, falling back to 1 default profile: "default"
+2026-12-26T18:24:08.969+05:30  INFO 117873 --- [pulse] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-26T18:24:09.054+05:30  INFO 117873 --- [pulse] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 77 ms. Found 16 JPA repository interfaces.
+2026-12-26T18:24:09.639+05:30  INFO 117873 --- [pulse] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat initialized with port 8080 (http)
+2026-12-26T18:24:09.652+05:30  INFO 117873 --- [pulse] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-26T18:24:09.653+05:30  INFO 117873 --- [pulse] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/11.0.27]
+2026-12-26T18:24:09.693+05:30  INFO 117873 --- [pulse] [           main] b.w.c.s.WebApplicationContextInitializer : Root WebApplicationContext: initialization completed in 1559 ms
+2026-12-26T18:24:09.950+05:30  INFO 117873 --- [pulse] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-26T18:24:10.216+05:30  INFO 117873 --- [pulse] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@42cc5460
+2026-12-26T18:24:10.217+05:30  INFO 117873 --- [pulse] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-26T18:24:10.236+05:30  INFO 117873 --- [pulse] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:5432/forcepulse (PostgreSQL 16.16)
+2026-12-26T18:24:10.294+05:30  INFO 117873 --- [pulse] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 3 migrations (execution time 00:00.024s)
+2026-12-26T18:24:10.351+05:30  INFO 117873 --- [pulse] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 20261224182901
+2026-12-26T18:24:10.355+05:30  INFO 117873 --- [pulse] [           main] o.f.core.internal.command.DbMigrate      : Schema "public" is up to date. No migration necessary.
+2026-12-26T18:24:10.457+05:30  INFO 117873 --- [pulse] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-26T18:24:10.525+05:30  INFO 117873 --- [pulse] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.4.15.Final
+2026-12-26T18:24:10.911+05:30  INFO 117873 --- [pulse] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-26T18:24:10.989+05:30  INFO 117873 --- [pulse] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:postgresql://localhost:5432/forcepulse]
+	Database driver: PostgreSQL JDBC Driver
+	Database dialect: PostgreSQLDialect
+	Database version: 16.16
+	Default catalog/schema: forcepulse/public
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-26T18:24:12.345+05:30  INFO 117873 --- [pulse] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-26T18:24:12.388+05:30  INFO 117873 --- [pulse] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-26T18:24:12.460+05:30  INFO 117873 --- [pulse] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-26T18:24:14.350+05:30  INFO 117873 --- [pulse] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name customUserDetailService
+2026-12-26T18:24:15.087+05:30  INFO 117873 --- [pulse] [           main] o.s.boot.tomcat.TomcatWebServer          : Tomcat started on port 8080 (http) with context path '/v1/api'
+2026-12-26T18:24:15.096+05:30  INFO 117873 --- [pulse] [           main] com.force.pulse.PulseApplication         : Started PulseApplication in 7.4 seconds (process running for 7.708)
+2026-12-26T18:34:57.186+05:30  INFO 117873 --- [pulse] [omcat-handler-0] o.a.c.c.C.[.[localhost].[/v1/api]        : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-26T18:34:57.187+05:30  INFO 117873 --- [pulse] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-26T18:34:57.187+05:30 DEBUG 117873 --- [pulse] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Detected StandardServletMultipartResolver
+2026-12-26T18:34:57.187+05:30 DEBUG 117873 --- [pulse] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Detected AcceptHeaderLocaleResolver
+2026-12-26T18:34:57.190+05:30 DEBUG 117873 --- [pulse] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Detected DefaultRequestToViewNameTranslator
+2026-12-26T18:34:57.192+05:30 DEBUG 117873 --- [pulse] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Detected SessionFlashMapManager
+2026-12-26T18:34:57.193+05:30 DEBUG 117873 --- [pulse] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : enableLoggingRequestDetails='true': request parameters and headers will be shown which may lead to unsafe logging of potentially sensitive data
+2026-12-26T18:34:57.193+05:30  INFO 117873 --- [pulse] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Completed initialization in 6 ms
+2026-12-26T18:34:57.241+05:30 DEBUG 117873 --- [pulse] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : GET "/v1/api/sports-roles", parameters={}
+2026-12-26T18:34:57.826+05:30 DEBUG 117873 --- [pulse] [omcat-handler-0] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-12-26T18:34:57.877+05:30 DEBUG 117873 --- [pulse] [omcat-handler-1] o.s.web.servlet.DispatcherServlet        : GET "/v1/api/teams/mumbai-strikers", parameters={}
+2026-12-26T18:34:58.010+05:30 DEBUG 117873 --- [pulse] [omcat-handler-1] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-12-26T18:34:58.195+05:30 DEBUG 117873 --- [pulse] [omcat-handler-2] o.s.web.servlet.DispatcherServlet        : GET "/v1/api/teams/1/entries", parameters={}
+2026-12-26T18:34:58.331+05:30 DEBUG 117873 --- [pulse] [omcat-handler-2] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-12-26T18:34:59.624+05:30 DEBUG 117873 --- [pulse] [omcat-handler-3] o.s.web.servlet.DispatcherServlet        : GET "/v1/api/sports-roles", parameters={}
+2026-12-26T18:34:59.649+05:30 DEBUG 117873 --- [pulse] [omcat-handler-3] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-12-26T18:34:59.711+05:30 DEBUG 117873 --- [pulse] [omcat-handler-4] o.s.web.servlet.DispatcherServlet        : GET "/v1/api/teams/mumbai-strikers", parameters={}
+2026-12-26T18:34:59.774+05:30 DEBUG 117873 --- [pulse] [omcat-handler-4] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-12-26T18:34:59.958+05:30 DEBUG 117873 --- [pulse] [omcat-handler-5] o.s.web.servlet.DispatcherServlet        : GET "/v1/api/teams/1/entries", parameters={}
+2026-12-26T18:35:00.000+05:30 DEBUG 117873 --- [pulse] [omcat-handler-5] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-12-26T18:35:11.825+05:30 DEBUG 117873 --- [pulse] [omcat-handler-6] o.s.web.servlet.DispatcherServlet        : GET "/v1/api/sports-roles", parameters={}
+2026-12-26T18:35:11.856+05:30 DEBUG 117873 --- [pulse] [omcat-handler-6] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-12-26T18:35:11.882+05:30 DEBUG 117873 --- [pulse] [omcat-handler-7] o.s.web.servlet.DispatcherServlet        : GET "/v1/api/teams/mumbai-strikers", parameters={}
+2026-12-26T18:35:11.907+05:30 DEBUG 117873 --- [pulse] [omcat-handler-7] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-12-26T18:35:12.025+05:30 DEBUG 117873 --- [pulse] [omcat-handler-8] o.s.web.servlet.DispatcherServlet        : GET "/v1/api/teams/1/entries", parameters={}
+2026-12-26T18:35:12.057+05:30 DEBUG 117873 --- [pulse] [omcat-handler-8] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+[[1;34mINFO[m] [1m------------------------------------------------------------------------[m
+[[1;34mINFO[m] [1;31mBUILD FAILURE[m
+[[1;34mINFO[m] [1m------------------------------------------------------------------------[m
+[[1;34mINFO[m] Total time:  11:33 min
+[[1;34mINFO[m] Finished at: 2026-12-26T18:35:38+05:30
+[[1;34mINFO[m] [1m------------------------------------------------------------------------[m
+[[1;31mERROR[m] Failed to execute goal [32morg.springframework.boot:spring-boot-maven-plugin:4.2.0:run[m [1m(default-cli)[m on project [36mpulse[m: [1;31mProcess terminated with exit code: 137[m -> [1m[Help 1][m
+[[1;31mERROR[m] 
+[[1;31mERROR[m] To see the full stack trace of the errors, re-run Maven with the [1m-e[m switch.
+[[1;31mERROR[m] Re-run Maven using the [1m-X[m switch to enable full debug logging.
+[[1;31mERROR[m] 
+[[1;31mERROR[m] For more information about the errors and possible solutions, please read the following articles:
+[[1;31mERROR[m] [1m[Help 1][m http://cwiki.apache.org/confluence/display/MAVEN/MojoExecutionException

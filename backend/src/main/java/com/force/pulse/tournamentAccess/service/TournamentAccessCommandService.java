@@ -12,6 +12,7 @@ import com.force.pulse.tournamentAccess.dto.AddUserToManagerTournamentRequest;
 import com.force.pulse.tournamentAccess.dto.EditUserTournamentPermission;
 import com.force.pulse.tournaments.exception.TournamentNotFoundException;
 import com.force.pulse.users.exception.UserNotFoundException;
+import com.force.pulse.tournamentAccess.mapper.TournamentAccessMapper;
 import com.force.pulse.tournamentAccess.model.TournamentAccessControl;
 import com.force.pulse.tournaments.model.Tournaments;
 import com.force.pulse.tournaments.permission.TournamentPermissionManager;
@@ -29,15 +30,12 @@ public class TournamentAccessCommandService {
     private final TournamentRepo tournamentRepo;
     private final TournamentPermissionManager permissionManager;
     private final UsersRepo usersRepo;
+    private final TournamentAccessMapper accessMapper;
 
     // The organiser becomes the first TOURNAMENT_ADMIN of the tournament
     @Transactional
     public void createAccessControlForTournament(Tournaments tournament, Users organiser) {
-        TournamentAccessControl accessControl = new TournamentAccessControl();
-        accessControl.setTournament(tournament);
-        accessControl.setUser(organiser);
-        accessControl.setPermissions(new ArrayList<>(List.of(TournamentPermission.TOURNAMENT_ADMIN)));
-        accessControlRepo.save(accessControl);
+        accessControlRepo.save(accessMapper.toEntity(tournament, organiser, List.of(TournamentPermission.TOURNAMENT_ADMIN)));
     }
 
     @Transactional
@@ -46,7 +44,7 @@ public class TournamentAccessCommandService {
         Users user = findUser(request);
         TournamentAccessControl access = accessControlRepo
                 .findByTournament_SlugAndUser_Id(slug, user.getId())
-                .orElseGet(() -> newAccess(tournament, user));
+                .orElseGet(() -> accessMapper.toEntity(tournament, user, List.of()));
 
         if (!access.getPermissions().contains(request.getPermission())) {
             List<TournamentPermission> permissions = new ArrayList<>(access.getPermissions());
@@ -125,13 +123,5 @@ public class TournamentAccessCommandService {
                         && access.getPermissions().contains(TournamentPermission.TOURNAMENT_ADMIN));
         if (!anotherAdmin)
             throw new IllegalArgumentException("A tournament needs at least one admin. Make someone else an admin first.");
-    }
-
-    private TournamentAccessControl newAccess(Tournaments tournament, Users user) {
-        TournamentAccessControl access = new TournamentAccessControl();
-        access.setTournament(tournament);
-        access.setUser(user);
-        access.setPermissions(new ArrayList<>());
-        return access;
     }
 }

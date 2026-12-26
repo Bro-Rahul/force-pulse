@@ -40,6 +40,7 @@ import com.force.pulse.tournamentTeam.dto.UpdateLineUpRequest.EntryPlayer;
 import com.force.pulse.tournamentTeam.dto.UpdateLineUpRequest;
 import com.force.pulse.tournamentTeam.dto.TournamentTeamDetailsRequest;
 import com.force.pulse.tournamentTeam.exception.TournamentRulesViolationException;
+import com.force.pulse.tournamentTeam.mapper.TournamentTeamMapper;
 import com.force.pulse.tournamentTeam.model.TournamentTeamMember;
 import com.force.pulse.tournamentTeam.model.TournamentTeams;
 import com.force.pulse.tournamentTeam.repository.TournamentTeamMemberRepo;
@@ -66,6 +67,7 @@ import lombok.RequiredArgsConstructor;
 public class TournamentTeamCommandService {
 
     private final TournamentTeamQueryService queryService;
+    private final TournamentTeamMapper mapper;
     private final TeamsRepo teamsRepo;
     private final TeamMembersRepo teamMembersRepo;
     private final TournamentPermissionManager tournamentPermissions;
@@ -85,11 +87,9 @@ public class TournamentTeamCommandService {
     public ResponseEntity<TournamentEntryResponse> addNewTeam(String tournamentSlug,
             TournamentTeamDetailsRequest request) {
         Tournaments tournament = managedTournament(tournamentSlug);
-        TournamentTeams entry = new TournamentTeams(tournament, request.name().trim());
+        TournamentTeams entry = mapper.toEntity(request, tournament);
         checkNameFree(tournament, entry.getName());
-        entry.setTeamBio(request.teamBio());
-        entry.setAddress(request.address());
-        return ResponseEntity.status(201).body(queryService.toResponse(enter(entry, List.of()), true));
+        return ResponseEntity.status(201).body(mapper.toResponse(enter(entry, List.of()), true));
     }
 
     /**
@@ -113,7 +113,7 @@ public class TournamentTeamCommandService {
             if (enteredElsewhere(tournament, null, List.of(member)).isEmpty())
                 lineUp.add(member);
         }
-        return ResponseEntity.status(201).body(queryService.toResponse(enter(entry, lineUp), queryService.canManage(entry)));
+        return ResponseEntity.status(201).body(mapper.toResponse(enter(entry, lineUp), queryService.canManage(entry)));
     }
 
     @Transactional
@@ -123,9 +123,7 @@ public class TournamentTeamCommandService {
         if (tournamentTeamRepo.existsByTournament_IdAndNameIgnoreCaseAndIdNot(entry.getTournament().getId(), name,
                 tournamentTeamId))
             throw nameTaken(name);
-        entry.setName(name);
-        entry.setTeamBio(request.teamBio());
-        entry.setAddress(request.address());
+        mapper.updateDetails(request, entry);
         return ResponseEntity.noContent().build();
     }
 
@@ -186,7 +184,7 @@ public class TournamentTeamCommandService {
                     }, () -> entry.addMember(joining));
             tournamentTeamRepo.flush();
         }
-        return ResponseEntity.ok(queryService.toResponse(entry, false));
+        return ResponseEntity.ok(mapper.toResponse(entry, false));
     }
 
     /** Gives the tournament team a new code, so the old one stops working. */
@@ -194,7 +192,7 @@ public class TournamentTeamCommandService {
     public ResponseEntity<JoinCodeResponse> resetJoinCode(Long tournamentTeamId) {
         TournamentTeams entry = editableEntry(tournamentTeamId);
         entry.setJoinCode(TeamCodes.random());
-        return ResponseEntity.ok(new JoinCodeResponse(entry.getJoinCode()));
+        return ResponseEntity.ok(mapper.toJoinCodeResponse(entry));
     }
 
     /** Takes the team out of the tournament, which frees its place. For the team's owner and the tournament's managers. */
@@ -274,8 +272,7 @@ public class TournamentTeamCommandService {
                     "This tournament is for " + tournament.getSport().name().toLowerCase(Locale.ROOT) + " teams");
         if (tournamentTeamRepo.existsByTournament_IdAndTeam_Id(tournament.getId(), team.getId()))
             throw new IllegalArgumentException("This team has already entered this tournament");
-        TournamentTeams entry = new TournamentTeams(tournament, team);
-        entry.setName((name == null || name.isBlank() ? team.getName() : name).trim());
+        TournamentTeams entry = mapper.toCopy(team, tournament, name);
         checkNameFree(tournament, entry.getName());
         return entry;
     }

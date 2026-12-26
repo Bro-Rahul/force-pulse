@@ -14,7 +14,6 @@ import com.force.pulse.tournaments.model.Tournaments;
 import com.force.pulse.tournamentTeam.repository.TournamentTeamRepo;
 import com.force.pulse.tournaments.exception.TournamentNotFoundException;
 import com.force.pulse.tournaments.repository.TournamentRepo;
-import com.force.pulse.users.model.Users;
 
 import lombok.RequiredArgsConstructor;
 
@@ -36,18 +35,8 @@ public class GeneralTournamentQueryService {
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
         TournamentBaseDetails details = tournamentRepo.findTournamentBaseDetailBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
-        List<TournamentPublicDetail.Official> officials = accessControlRepo
-                .findByTournament_IdOrderById(tournament.getId()).stream()
-                .map(access -> {
-                    Users user = access.getUser();
-                    return new TournamentPublicDetail.Official(user.getId(), user.getUsername(), user.getAvatarUrl(),
-                            user.getEmail(), user.getPhoneNumber(), access.getPermissions());
-                })
-                .toList();
-        return ResponseEntity.ok(new TournamentPublicDetail(details,
-                tournament.getTournamentStatus(),
+        return ResponseEntity.ok(tournamentMapper.toPublicDetail(details, tournament,
                 tournamentTeamRepo.countByTournament_Id(tournament.getId()),
-                tournamentMapper.toSportDetails(tournament), tournament.getMetaDetail().facilities(),
-                officials));
+                accessControlRepo.findByTournament_IdOrderById(tournament.getId())));
     }
 }

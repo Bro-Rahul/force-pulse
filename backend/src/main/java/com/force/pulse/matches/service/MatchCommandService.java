@@ -17,6 +17,7 @@ import com.force.pulse.matches.dto.MatchResponse;
 import com.force.pulse.matches.dto.MatchStatusRequest;
 import com.force.pulse.matches.exception.FixtureNotFoundException;
 import com.force.pulse.matches.exception.MatchNotFoundException;
+import com.force.pulse.matches.mapper.MatchMapper;
 import com.force.pulse.matches.model.Fixture;
 import com.force.pulse.matches.model.MatchResult;
 import com.force.pulse.matches.model.MatchStatus;
@@ -45,7 +46,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class MatchCommandService {
 
-    private final MatchQueryService queryService;
+    private final MatchMapper matchMapper;
     private final TournamentRepo tournamentRepo;
     private final TournamentTeamRepo tournamentTeamRepo;
     private final TournamentPermissionManager permissions;
@@ -59,7 +60,7 @@ public class MatchCommandService {
         if (fixtureRepo.existsByTournament_IdAndNameIgnoreCase(tournament.getId(), name))
             throw nameTaken(name);
         Fixture fixture = fixtureRepo.save(new Fixture(tournament, name));
-        return ResponseEntity.status(201).body(new FixtureResponse(fixture.getId(), fixture.getName(), List.of()));
+        return ResponseEntity.status(201).body(matchMapper.toFixtureResponse(fixture, List.of()));
     }
 
     @Transactional
@@ -89,7 +90,7 @@ public class MatchCommandService {
     public ResponseEntity<MatchResponse> createMatch(String slug, Long fixtureId, MatchRequest request) {
         TournamentMatch match = new TournamentMatch(fixture(editableTournament(slug), fixtureId));
         fill(match, request);
-        return ResponseEntity.status(201).body(queryService.toResponse(matchRepo.save(match)));
+        return ResponseEntity.status(201).body(matchMapper.toResponse(matchRepo.save(match)));
     }
 
     /** Changes the teams, time or venue, until the match starts. */
@@ -100,7 +101,7 @@ public class MatchCommandService {
         if (match.getStatus() != MatchStatus.SCHEDULED)
             throw new TournamentRulesViolationException("Only a scheduled match can be changed");
         fill(match, request);
-        return ResponseEntity.ok(queryService.toResponse(match));
+        return ResponseEntity.ok(matchMapper.toResponse(match));
     }
 
     /** For editors and scorers. Completing a match also sets its result; completing it again corrects the result. */
@@ -128,7 +129,7 @@ public class MatchCommandService {
         }
         checkResult(tournament, status, request.result());
         match.setResult(request.result());
-        return ResponseEntity.ok(queryService.toResponse(match));
+        return ResponseEntity.ok(matchMapper.toResponse(match));
     }
 
     @Transactional
@@ -166,10 +167,7 @@ public class MatchCommandService {
         TournamentTeams teamB = team(tournament, request.teamBId());
         checkDate(tournament, request.startTime());
 
-        match.setTeamA(teamA);
-        match.setTeamB(teamB);
-        match.setStartTime(request.startTime());
-        match.setVenue(request.venue() == null || request.venue().isBlank() ? null : request.venue().trim());
+        matchMapper.updateMatch(request, teamA, teamB, match);
         checkNoClash(match);
     }
 

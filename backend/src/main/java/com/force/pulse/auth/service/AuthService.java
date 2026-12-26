@@ -57,16 +57,14 @@ public class AuthService {
             Optional<Users> optionalUser = repo.findByEmail(email);
             String authToken = jwtService.generateToken(email);
             if (optionalUser.isEmpty()) {
-                Users user = createNewUser(payload, email);
+                Users user = onBoardingMapper.toNewUser(payload, email);
                 Users newUser = usersRepo.save(user);
                 return ResponseEntity
                         .ok(usersMapper.toAuthenticatedResponse(newUser, authToken));
             }
             Users user = optionalUser.get();
             if (user.getGoogleId() == null) {
-                String pictureUrl = (String) payload.get("picture");
-                user.setGoogleId(payload.getSubject());
-                user.setAvatarUrl(pictureUrl);
+                onBoardingMapper.linkGoogleAccount(payload.getSubject(), (String) payload.get("picture"), user);
                 usersRepo.save(user);
                 return ResponseEntity
                         .ok(usersMapper.toAuthenticatedResponse(user, authToken));
@@ -97,32 +95,6 @@ public class AuthService {
         sportsRolesCommandService.setSportsRoles(onBoardingRequest.getPlayerSportsRolesIds(), user);
         user.setProfileCreated(true);
         usersRepo.save(user);
-
-    }
-
-    private Users createNewUser(GoogleIdToken.Payload payload, String email) {
-
-        String googleId = payload.getSubject();
-
-        String fullName = (String) payload.get("name");
-        String firstName = (String) payload.get("given_name");
-        String pictureUrl = (String) payload.get("picture");
-
-        Users newUser = new Users();
-        newUser.setEmail(email);
-        newUser.setGoogleId(googleId);
-        newUser.setAvatarUrl(pictureUrl);
-        if (fullName != null) {
-            newUser.setUsername(fullName);
-            return newUser;
-        }
-        if (firstName != null) {
-            newUser.setUsername(firstName);
-            return newUser;
-        }
-        newUser.setUsername(email);
-
-        return newUser;
 
     }
 

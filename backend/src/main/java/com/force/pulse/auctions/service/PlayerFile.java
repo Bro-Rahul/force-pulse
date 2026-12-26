@@ -20,7 +20,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.web.multipart.MultipartFile;
 
 /** Reads players from an Excel (.xlsx) or CSV file whose first row names the columns. */
-final class PlayerFile {
+public final class PlayerFile {
 
     static final List<String> COLUMNS = List.of("Name", "Category", "Role", "Base price", "Previous team");
     private static final int MAX_ROWS = 1000;
@@ -29,7 +29,7 @@ final class PlayerFile {
     }
 
     /** number is the row in the file. mistake is null when the row can be used. */
-    record Row(int number, String name, String category, String role, Long basePrice, String previousTeam,
+    public record Row(int number, String name, String category, String role, Long basePrice, String previousTeam,
             Map<String, String> details, String mistake) {
     }
 
