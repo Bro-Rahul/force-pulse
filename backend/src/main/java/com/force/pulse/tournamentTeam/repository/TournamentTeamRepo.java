@@ -30,7 +30,7 @@ public interface TournamentTeamRepo extends JpaRepository<TournamentTeams, Long>
     List<TournamentTeams> findByTeam_IdAndTournament_TournamentStatusNotOrderById(Long teamId,
             TournamentStatus status);
 
-    @EntityGraph(attributePaths = "tournament")
+    @EntityGraph(attributePaths = { "tournament", "group" })
     List<TournamentTeams> findByTournament_IdOrderById(Long tournamentId);
 
     /** Those the user plays for, or whose club team they run. The newest tournament team comes first. */

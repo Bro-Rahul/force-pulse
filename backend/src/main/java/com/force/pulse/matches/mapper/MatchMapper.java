@@ -27,6 +27,8 @@ public interface MatchMapper {
     @Mapping(target = "tournamentSlug", source = "tournament.slug")
     @Mapping(target = "venue", expression = "java(venueOf(match))")
     @Mapping(target = "winnerId", source = "winner.id")
+    @Mapping(target = "stage", source = "fixture.stage")
+    @Mapping(target = "nextMatchId", source = "nextMatch.id")
     MatchResponse toResponse(TournamentMatch match);
 
     MatchResponse.Team toTeam(TournamentTeams team);

@@ -57,6 +57,11 @@ public class TournamentTeams {
     @JoinColumn(name = "team_id")
     private Teams team;
 
+    /** Null when the tournament has no groups. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "group_id")
+    private TournamentGroup group;
+
     /** Unique within the tournament, whatever the case. */
     @Column(nullable = false)
     private String name;

@@ -39,6 +39,7 @@ public interface TournamentMapper {
     @Mapping(target = "tournamentStatus", source = "tournament.tournamentStatus")
     @Mapping(target = "registeredTeams", source = "registeredTeams")
     @Mapping(target = "sportDetail", source = "tournament")
+    @Mapping(target = "qualifiersPerGroup", source = "tournament.qualifiersPerGroup")
     @Mapping(target = "facilities", source = "tournament.metaDetail.facilities")
     @Mapping(target = "officials", source = "accesses")
     public TournamentPublicDetail toPublicDetail(TournamentBaseDetails details, Tournaments tournament,
@@ -52,7 +53,8 @@ public interface TournamentMapper {
     @Mapping(target = "roles", source = "permissions")
     public TournamentPublicDetail.Official toOfficial(TournamentAccessControl access);
 
-    // Has the same field names as the tournament.
+    // Has the same field names as the tournament. The qualifiers are saved with the fixtures.
+    @Mapping(target = "qualifiersPerGroup", ignore = true)
     public void updateSportDetails(TournamentSportDetails details, @MappingTarget Tournaments tournament);
 
     public TournamentSportDetails toSportDetails(Tournaments tournament);

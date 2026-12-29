@@ -36,6 +36,8 @@ public interface TournamentTeamMapper {
     @Mapping(target = "teamBanner", source = "entry.banner")
     @Mapping(target = "players", source = "entry.members")
     @Mapping(target = "joinCode", source = "visibleJoinCode")
+    @Mapping(target = "groupId", source = "entry.group.id")
+    @Mapping(target = "groupName", source = "entry.group.name")
     TournamentEntryResponse toResponse(TournamentTeams entry, String visibleJoinCode);
 
     @Mapping(target = "memberId", source = "id")

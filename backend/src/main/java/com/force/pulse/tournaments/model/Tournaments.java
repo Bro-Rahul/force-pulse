@@ -88,6 +88,9 @@ public class Tournaments {
     @Column(nullable = false)
     private Integer totalTeams;
 
+    /** How many teams of each group go on to the knockout, or of the one table without groups. Null until decided. */
+    private Integer qualifiersPerGroup;
+
     /** SportSpecificDetails, e.g. cricket overs. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")

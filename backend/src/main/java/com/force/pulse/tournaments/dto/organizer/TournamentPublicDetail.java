@@ -10,7 +10,7 @@ import com.force.pulse.tournaments.model.TournamentStatus;
 
 /** Everything on a tournament's public page. */
 public record TournamentPublicDetail(@JsonUnwrapped TournamentBaseDetails baseDetails, TournamentStatus tournamentStatus,
-        long registeredTeams, TournamentSportDetails sportDetail,
+        long registeredTeams, TournamentSportDetails sportDetail, Integer qualifiersPerGroup,
         List<Facility> facilities, List<Official> officials) {
 
     /** Someone who runs the tournament, with how to reach them. Anyone can see this, signed in or not. */

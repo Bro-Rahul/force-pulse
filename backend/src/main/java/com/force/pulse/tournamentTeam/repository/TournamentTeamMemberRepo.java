@@ -15,5 +15,7 @@ public interface TournamentTeamMemberRepo extends JpaRepository<TournamentTeamMe
 
     List<TournamentTeamMember> findByInvitedPlayer_Id(Long invitedPlayerId);
 
+    boolean existsByIdAndTournamentTeam_Id(Long id, Long tournamentTeamId);
+
     boolean existsByTournament_IdAndPlayer_Id(Long tournamentId, Long playerId);
 }

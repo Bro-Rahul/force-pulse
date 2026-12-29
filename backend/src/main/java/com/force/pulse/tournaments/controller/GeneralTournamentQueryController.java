@@ -32,4 +32,5 @@ public class GeneralTournamentQueryController {
     public ResponseEntity<TournamentPublicDetail> getTournamentDetail(@PathVariable String slug) {
         return service.getPublicTournament(slug);
     }
+
 }
