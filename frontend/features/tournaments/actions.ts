@@ -6,13 +6,22 @@ import type { ActionResult } from "@/common/types/ActionTypes";
 import { withdrawEntry } from "@/features/teams/repository/teams.repo";
 import type { LineUpPlayerRequestType } from "@/features/teams/types/TeamApiTypes";
 import {
+  deleteMatchEvent,
   getTournamentTeam,
   joinTournamentTeam,
+  publishMatchEvent,
   resetEntryCode,
+  saveFixtures,
+  setMatchStatus,
+  setMatchTime,
   updateLineUp,
+  updateMatchEvent,
   updateTournamentTeam,
   updateTournamentTeamBanner,
 } from "@/features/tournaments/repository/matches.repo";
+import { segmentEvent, toMatchEvent, type EventPositionType } from "@/features/tournaments/services/footballScoring.service";
+import type { FootballPeriodType, MatchStatusType, SaveFixturesRequestType } from "@/features/tournaments/types/MatchApiTypes";
+import { matchEventValidator, type MatchEventValidatorType } from "@/features/tournaments/validators/matchEventValidators";
 import { teamNameTaken, toLineUp, toNewPlayer } from "@/features/tournaments/services/tournamentTeams.service";
 import {
   lineUpPlayerValidator,
@@ -20,6 +29,56 @@ import {
   type LineUpPlayerValidatorType,
   type TournamentTeamValidatorType,
 } from "@/features/tournaments/validators/tournamentTeamValidators";
+
+/** Saves the fixtures the organiser drew or arranged, in place of the ones saved before. */
+export const saveFixturesAction = async (slug: string, fixtures: SaveFixturesRequestType) =>
+  changeBackend((token) => saveFixtures(slug, fixtures, token));
+
+/** Makes the match live, unless it is already, and starts the first half. */
+export const kickOffAction = async (matchId: number, live: boolean, sequenceNumber: number) =>
+  changeBackend(async (token) => {
+    if (!live) await setMatchStatus(matchId, "LIVE", token);
+    return publishMatchEvent(matchId, segmentEvent("STARTED", "FIRST_HALF", sequenceNumber), token);
+  });
+
+/** Starts or ends a half, extra time or the shootout. */
+export const changePeriodAction = async (
+  matchId: number,
+  change: "STARTED" | "ENDED",
+  period: FootballPeriodType,
+  sequenceNumber: number,
+) => changeBackend((token) => publishMatchEvent(matchId, segmentEvent(change, period, sequenceNumber), token));
+
+export async function recordEventAction(
+  matchId: number,
+  values: MatchEventValidatorType,
+  position: EventPositionType,
+): Promise<ActionResult> {
+  const form = matchEventValidator.safeParse(values);
+  if (!form.success) return invalidForm(form.error);
+  return changeBackend((token) => publishMatchEvent(matchId, toMatchEvent(form.data, position), token));
+}
+
+/** Corrects an event that was recorded before. `position` has its own sequence number. */
+export async function editEventAction(
+  matchId: number,
+  values: MatchEventValidatorType,
+  position: EventPositionType,
+): Promise<ActionResult> {
+  const form = matchEventValidator.safeParse(values);
+  if (!form.success) return invalidForm(form.error);
+  return changeBackend((token) => updateMatchEvent(matchId, toMatchEvent(form.data, position), token));
+}
+
+export const deleteEventAction = async (matchId: number, sequenceNumber: number) =>
+  changeBackend((token) => deleteMatchEvent(matchId, sequenceNumber, token));
+
+/** `startTime` is what a date and time field gives, e.g. "2027-01-15T16:00". The backend checks it fits. */
+export const setMatchTimeAction = async (matchId: number, startTime: string | null) =>
+  changeBackend((token) => setMatchTime(matchId, startTime, token));
+
+export const setMatchStatusAction = async (matchId: number, status: MatchStatusType) =>
+  changeBackend((token) => setMatchStatus(matchId, status, token));
 
 /** The backend only takes whole line-ups, so each change starts from the one that's saved now. */
 const changeLineUp = (

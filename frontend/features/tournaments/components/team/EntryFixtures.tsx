@@ -35,7 +35,7 @@ export function EntryFixtures({ tournament, entry, matches, record }: EntryFixtu
             return (
               <li key={match.id} className="flex flex-col gap-1 px-gutter-lg py-gutter-md">
                 <div className="flex flex-wrap items-center gap-gutter-sm">
-                  <h3 className="min-w-0 type-title-md wrap-break-word text-on-surface">vs {opponent.name}</h3>
+                  <h3 className="min-w-0 type-title-md wrap-break-word text-on-surface">vs {opponent}</h3>
                   <span className={cn("badge", tone)}>{label}</span>
                 </div>
                 <p className="text-label-sm tabular-nums text-on-surface-variant">

@@ -98,6 +98,9 @@ export type TournamentEntryType = {
   joinCode: string | null;
   /** The tournament has finished, so the team can't be changed. */
   readOnly: boolean;
+  /** Its group in the league stage; null when the tournament has none. */
+  groupId: number | null;
+  groupName: string | null;
   /** A player without an account has no id. */
   players: {
     memberId: number;

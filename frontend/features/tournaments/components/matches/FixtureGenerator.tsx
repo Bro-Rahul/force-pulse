@@ -1,13 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ListPlus, Network, RefreshCw, SquarePen, Trash2, TriangleAlert, Undo2 } from "lucide-react";
+import { Check, ListPlus, Network, RefreshCw, Save, SquarePen, Trash2, TriangleAlert, Undo2 } from "lucide-react";
 import { Bracket, type ClassNames, type Stage } from "react-brackets";
 import { ConfirmButton } from "@/common/components/ConfirmButton";
 import { Button } from "@/common/components/ui/button";
+import { useServerAction } from "@/common/hooks/useServerAction";
+import { saveFixturesAction } from "@/features/tournaments/actions";
 import {
   drawFixtures,
+  drawToRequest,
   customFixtures,
+  customToRequest,
+  firstStage,
   repeatedPairs,
   swapFixtureTeams,
   withNewRound,
@@ -50,22 +55,31 @@ function EmptyPlace({ label }: { label: string }) {
 const SLOTS = [0, 1] as const;
 
 type FixtureGeneratorProps = {
+  slug: string;
+  /** Whether fixtures are saved already, which saving replaces. */
+  replaces: boolean;
   /** Each with its ready-made logo, and its logo and name as a link. */
   teams: (FixtureTeamType & { logo: React.ReactNode; card: React.ReactNode })[];
   format: SportDetailType["format"];
 };
 
-/** Draws the fixtures or lets the organiser arrange their own, and shows them as a bracket. Nothing is saved, so leaving loses it. */
-export function FixtureGenerator({ teams, format }: FixtureGeneratorProps) {
+/** Draws the fixtures or lets the organiser arrange their own, and shows them as a bracket. Leaving before saving loses them. */
+export function FixtureGenerator({ slug, replaces, teams, format }: FixtureGeneratorProps) {
   const [stage, setStage] = useState<Stage | null>(null);
-  console.log(stage)
   /** The draw as it was made, to undo the swaps. */
   const [drawn, setDrawn] = useState<Stage | null>(null);
   /** The organiser's own rounds, shown in place of the draw, which stays for when these are discarded. */
   const [custom, setCustom] = useState<CustomRoundType[] | null>(null);
   const [editing, setEditing] = useState(false);
+  const { pending, run } = useServerAction();
   const byId = new Map(teams.map((team) => [String(team.id), team]));
   const shown = custom ? (editing ? null : customFixtures(custom, teams)) : stage;
+  const stageName = firstStage(format);
+  const hasMatches = custom?.some(({ matches }) => matches.length > 0) ?? stage !== null;
+  /** Only a knockout place can be decided later. */
+  const incomplete =
+    stageName === "LEAGUE" &&
+    (custom?.some(({ matches }) => matches.some(({ teamIds }) => teamIds.includes(null))) ?? false);
   // Playing twice can be the plan in their own fixtures.
   const repeated = stage && !custom ? repeatedPairs(stage) : [];
 
@@ -85,19 +99,35 @@ export function FixtureGenerator({ teams, format }: FixtureGeneratorProps) {
     setEditing(false);
   }
 
+  function save() {
+    const request = custom ? customToRequest(custom, stageName) : stage && drawToRequest(stage);
+    if (!request) return;
+    run(() => saveFixturesAction(slug, request), {
+      success: "Fixtures saved",
+      onSuccess: () => {
+        setStage(null);
+        setDrawn(null);
+        discardCustom();
+      },
+    });
+  }
+
   function hint() {
-    if (custom)
-      return editing
-        ? "Name each round, then choose who plays whom. A team can play once in a round."
-        : "Not saved yet. Edit to change the rounds and matches.";
+    const unsaved = replaces ? "Not saved yet. Saving replaces the fixtures below." : "Not saved yet.";
+    if (custom) {
+      if (editing) return "Name each round, then choose who plays whom. A team can play once in a round.";
+      if (incomplete) return "Choose both teams of every match to save these fixtures.";
+      return stageName === "KNOCKOUT" ? `${unsaved} You choose who goes on to the next round.` : unsaved;
+    }
+    if (!stage && replaces) return "Generate or create new fixtures to replace the ones below, until a match is played.";
     if (!stage) return "Generate the fixtures to see who plays whom, or create your own.";
     if (editing)
       return format === "KNOCKOUT"
         ? "Choose a team for a first-round place. The two teams swap places."
         : "Choose a team for a place. The two teams swap places in that round.";
     return format === "LEAGUE_PLUS_KNOCKOUT"
-      ? "League stage only, as its results decide the knockout. Not saved yet."
-      : "Not saved yet. Generate again for a new draw.";
+      ? `League stage only, as its results decide the knockout. ${unsaved}`
+      : `${unsaved} Generate again for a new draw.`;
   }
 
   return (
@@ -105,7 +135,7 @@ export function FixtureGenerator({ teams, format }: FixtureGeneratorProps) {
       <div className="flex flex-wrap items-center justify-between gap-gutter-md">
         <div className="min-w-0">
           <h3 className="type-title-md text-on-surface">
-            {custom ? "Your own fixtures" : stage ? "Fixture preview" : "All teams are in"}
+            {custom ? "Your own fixtures" : stage ? "Fixture preview" : replaces ? "Fixtures are saved" : "All teams are in"}
           </h3>
           <p className="text-label-sm text-on-surface-variant">{hint()}</p>
         </div>
@@ -123,25 +153,39 @@ export function FixtureGenerator({ teams, format }: FixtureGeneratorProps) {
             </ConfirmButton>
           )}
           {!custom && !editing && (
-            <Button variant={stage ? "ghost" : "outline"} onClick={startCustom}>
+            <Button variant={stage ? "ghost" : "outline"} disabled={pending} onClick={startCustom}>
               <ListPlus aria-hidden />
               Create your own
             </Button>
           )}
           {!custom && !editing && (
-            <Button variant={stage ? "outline" : "default"} onClick={generate}>
+            <Button variant={stage ? "outline" : "default"} disabled={pending} onClick={generate}>
               {stage ? <RefreshCw aria-hidden /> : <Network aria-hidden />}
               {stage ? "Generate again" : "Generate fixtures"}
             </Button>
           )}
           {(custom || stage) && (
             <Button
-              disabled={custom !== null && !custom.some(({ matches }) => matches.length > 0)}
+              variant={editing ? "default" : "outline"}
+              disabled={!hasMatches || pending}
               onClick={() => setEditing(!editing)}
             >
               {editing ? <Check aria-hidden /> : <SquarePen aria-hidden />}
               {editing ? "Done" : "Edit fixtures"}
             </Button>
+          )}
+          {!editing && hasMatches && !incomplete && (
+            replaces && !pending ? (
+              <ConfirmButton variant="default" confirmText="Yes, replace" pending={pending} onConfirm={save}>
+                <Save aria-hidden />
+                Save fixtures
+              </ConfirmButton>
+            ) : (
+              <Button disabled={pending} onClick={save}>
+                <Save aria-hidden />
+                {pending ? "Saving…" : "Save fixtures"}
+              </Button>
+            )
           )}
         </div>
       </div>

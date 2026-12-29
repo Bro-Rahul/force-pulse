@@ -38,6 +38,13 @@ export const ROUTES = {
     `/tournament-teams/${tournamentSlug}/${entryId}/${tab}`,
   /** Works for anyone who has a tournament team's entry code. */
   joinTournamentTeam: (entryCode: string) => `/tournaments/join?code=${encodeURIComponent(entryCode)}`,
+  /** Where a scorer records what happens in a match. */
+  matchScorer: (tournamentSlug: string, matchId: number) => `/match-scorer/${tournamentSlug}/${matchId}`,
+  /** The same with one event in the form, to correct it. */
+  editMatchEvent: (tournamentSlug: string, matchId: number, sequenceNumber: number) =>
+    `/match-scorer/${tournamentSlug}/${matchId}?edit=${sequenceNumber}#event-form`,
+  /** The live scoreboard and events of a match, for everyone. */
+  watchMatch: (tournamentSlug: string, matchId: number) => `/watch/${tournamentSlug}/${matchId}`,
   /** Where an organiser edits it. */
   manageTournament: (tournamentSlug: string) => `/tournaments/${tournamentSlug}/details/edit`,
   auctions: {

@@ -1,10 +1,52 @@
 import { api } from "@/common/repository/api";
+import { BASE_URL } from "@/common/repository/baseUrl";
 import type { LineUpPlayerRequestType, TournamentEntryType, TournamentTeamRequestType } from "@/features/teams/types/TeamApiTypes";
-import type { FixtureType } from "@/features/tournaments/types/MatchApiTypes";
+import type {
+  FixtureType,
+  MatchEventRequestType,
+  MatchEventType,
+  MatchStatusType,
+  SaveFixturesRequestType,
+} from "@/features/tournaments/types/MatchApiTypes";
 
 /** GET /tournaments/{slug}/fixtures: every stage with its matches (public). */
 export const listFixtures = (slug: string) =>
   api.get<FixtureType[]>(`/tournaments/${encodeURIComponent(slug)}/fixtures`);
+
+/** For editors: replaces everything saved for that stage. Refused once one of its matches has been played. */
+export const saveFixtures = (slug: string, payload: SaveFixturesRequestType, token: string) =>
+  api.put<FixtureType[]>(`/organize/tournaments/${encodeURIComponent(slug)}/fixtures`, payload, { token });
+
+/** GET /matches/{id}/events: everything that happened, oldest first (public). */
+export const listMatchEvents = (matchId: number) => api.get<MatchEventType[]>(`/matches/${matchId}/events`);
+
+/** The backend's public event stream of one match, going on after `lastEventId` if there is one. Server only. */
+export const openMatchStream = (matchId: string, lastEventId: string | null, signal: AbortSignal) =>
+  fetch(`${BASE_URL}/matches/${encodeURIComponent(matchId)}/live`, {
+    cache: "no-store",
+    headers: lastEventId ? { "Last-Event-ID": lastEventId } : undefined,
+    signal,
+  });
+
+/** For scorers, like the three below. The match has to be live. */
+export const publishMatchEvent = (matchId: number, payload: MatchEventRequestType, token: string) =>
+  api.post<void>(`/matches/${matchId}/events`, payload, { token });
+
+/** Corrects an event, which keeps its place. */
+export const updateMatchEvent = (matchId: number, payload: MatchEventRequestType, token: string) =>
+  api.put<void>(`/matches/${matchId}/events/${payload.sequenceNumber}`, payload, { token });
+
+/** Any event, except that the start or end of a period has to be the last one. */
+export const deleteMatchEvent = (matchId: number, sequenceNumber: number, token: string) =>
+  api.delete(`/matches/${matchId}/events/${sequenceNumber}`, { token });
+
+/** For editors, until the match starts. Null when it's to be decided again. */
+export const setMatchTime = (matchId: number, startTime: string | null, token: string) =>
+  api.patch<void>(`/matches/${matchId}/time`, { startTime }, { token });
+
+/** Completing a match takes the result from its score. */
+export const setMatchStatus = (matchId: number, status: MatchStatusType, token: string) =>
+  api.patch<void>(`/matches/${matchId}/status`, { status }, { token });
 
 /** GET /tournaments/{slug}/teams: every team in the tournament with its players (public). */
 export const listTournamentTeams = (slug: string) =>

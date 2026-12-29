@@ -12,6 +12,7 @@ import { ApiError } from "@/common/repository/apiErrors";
 import {
   listFixtures,
   listManagedTournamentTeams,
+  listMatchEvents,
   listMyTournamentTeams,
   listTournamentTeams,
 } from "@/features/tournaments/repository/matches.repo";
@@ -115,6 +116,25 @@ export const getTournamentAccess = cache(async (slug: string) => {
   return { managed, details, managers, canEdit: details !== null, isAdmin: managers !== null, userId: user.id };
 });
 
+/** One match with its tournament, teams and events (null when they can't be loaded). */
+export const getMatchWithEvents = cache(async (slug: string, matchId: string) => {
+  const [tournament, matches, teams] = await Promise.all([
+    getTournament(slug),
+    getMatches(slug),
+    getTournamentTeams(slug),
+  ]);
+  if (!matches) throw new Error("The matches can't be loaded");
+  const match = matches.find(({ id }) => String(id) === matchId);
+  if (!match) notFound();
+  return { tournament, match, teams, events: await listMatchEvents(match.id).catch(() => null) };
+});
+
+/** The same for the scorer screen. Everyone who manages the tournament may score. */
+export const getMatchScoring = cache(async (slug: string, matchId: string) => {
+  const [scoring, access] = await Promise.all([getMatchWithEvents(slug, matchId), getTournamentAccess(slug)]);
+  return { ...scoring, canScore: access.managed !== undefined };
+});
+
 /**
  * One team in a tournament with its matches, and whether the visitor manages it. Only the team admin does, until the
  * tournament finishes; a team without one is managed by the tournament's editors. Whoever manages it also gets the
@@ -143,7 +163,7 @@ export const getEntryAccess = cache(async (slug: string, entryId: string) => {
         ).catch(() => null),
     canManage && entry.teamSlug ? getTeamBySlug(entry.teamSlug, token).catch(() => null) : null,
   ]);
-  const played = matches?.filter(({ teamA, teamB }) => teamA.id === entry.id || teamB.id === entry.id) ?? null;
+  const played = matches?.filter(({ teamA, teamB }) => teamA?.id === entry.id || teamB?.id === entry.id) ?? null;
 
   return {
     tournament,

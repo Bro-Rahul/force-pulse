@@ -3,7 +3,7 @@ import type { ActionFailure } from "@/common/types/ActionTypes";
 import type { LineUpPlayerRequestType, TeamDetailType, TournamentEntryType } from "@/features/teams/types/TeamApiTypes";
 import type { MatchType } from "@/features/tournaments/types/MatchApiTypes";
 import type { LineUpPlayerValidatorType, TournamentTeamValidatorType } from "@/features/tournaments/validators/tournamentTeamValidators";
-import { matchPhase, matchTime } from "./matches.service";
+import { matchPhase, matchTime, TO_BE_DECIDED } from "./matches.service";
 
 /** The backend has one code for every broken rule, so a taken name is told apart by its message. */
 export const teamNameTaken = ({ code, message }: ApiError): ActionFailure | undefined =>
@@ -47,7 +47,7 @@ export function clubPlayersToAdd(club: TeamDetailType, { players }: TournamentEn
 
 /** A match from one team's side: who they play, and "Won", "Lost" or when it's on. */
 export function matchForTeam(match: MatchType, entryId: number) {
-  const opponent = match.teamA.id === entryId ? match.teamB : match.teamA;
+  const opponent = (match.teamA?.id === entryId ? match.teamB : match.teamA)?.name ?? TO_BE_DECIDED;
   const phase = matchPhase(match);
   if (phase === "live") return { opponent, label: "Live", tone: "badge-success" };
   if (phase === "upcoming") return { opponent, label: `Upcoming · ${matchTime(match.startTime)}`, tone: "badge-gold" };

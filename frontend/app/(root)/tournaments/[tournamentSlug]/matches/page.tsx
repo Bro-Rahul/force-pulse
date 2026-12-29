@@ -8,8 +8,10 @@ import { FixtureGenerator } from "@/features/tournaments/components/matches/Fixt
 import { FixtureTeam } from "@/features/tournaments/components/matches/FixtureTeam";
 import { MatchCard } from "@/features/tournaments/components/matches/MatchCard";
 import { MatchFilter } from "@/features/tournaments/components/matches/MatchFilter";
+import { MatchTimeEditor } from "@/features/tournaments/components/matches/MatchTimeEditor";
 import { TabMessage, TabSkeleton } from "@/common/components/TabStates";
 import { getMatches, getTournament, getTournamentAccess, getTournamentTeams } from "@/features/tournaments/data";
+import { firstStage } from "@/features/tournaments/services/fixtures.service";
 import { inViewingOrder, matchPhase } from "@/features/tournaments/services/matches.service";
 import { paramIn } from "@/common/services/searchParams.service";
 
@@ -26,8 +28,19 @@ async function Matches({ params, searchParams }: Props) {
     getTournament(slug),
     getTournamentAccess(slug),
   ]);
-  const { format, totalTeams } = tournament.sportDetail;
-  const mayGenerate = access.canEdit && tournament.tournamentStatus !== "COMPLETED";
+  const { sport, format, totalTeams } = tournament.sportDetail;
+  const stage = firstStage(format);
+  const saved = matches?.filter((match) => match.stage === stage) ?? [];
+  // The backend refuses new fixtures from the first match on, or once the league led to a knockout.
+  const locked =
+    saved.some(({ status }) => status === "LIVE" || status === "COMPLETED") ||
+    (stage === "LEAGUE" && matches?.some((match) => match.stage === "KNOCKOUT"));
+  const mayGenerate = access.canEdit && tournament.tournamentStatus !== "COMPLETED" && matches !== null && !locked;
+  const mayScore =
+    access.managed !== undefined &&
+    sport === "FOOTBALL" &&
+    tournament.tournamentStatus !== "COMPLETED";
+  const mayPlan = access.canEdit && tournament.tournamentStatus !== "COMPLETED";
   const shown = inViewingOrder(matches ?? []).filter((match) => !status || matchPhase(match) === status);
 
   return (
@@ -40,6 +53,8 @@ async function Matches({ params, searchParams }: Props) {
     >
       {mayGenerate && teams && teams.length >= Math.max(totalTeams, 2) && (
         <FixtureGenerator
+          slug={slug}
+          replaces={saved.length > 0}
           teams={teams.map((entry) => ({
             id: entry.id,
             name: entry.teamName,
@@ -57,7 +72,23 @@ async function Matches({ params, searchParams }: Props) {
         <ul className="grid grid-cols-1 gap-gutter-lg p-gutter-lg md:grid-cols-2">
           {shown.map((match) => (
             <li key={match.id} className="grid min-w-0">
-              <MatchCard match={match} />
+              <MatchCard
+                match={match}
+                scoreHref={mayScore && match.teamA && match.teamB ? ROUTES.matchScorer(slug, match.id) : undefined}
+                watchHref={sport === "FOOTBALL" ? ROUTES.watchMatch(slug, match.id) : undefined}
+                canGoLive={tournament.tournamentStatus === "LIVE"}
+                timeEditor={
+                  mayPlan &&
+                  match.status === "SCHEDULED" && (
+                    <MatchTimeEditor
+                      matchId={match.id}
+                      startTime={match.startTime}
+                      firstDay={tournament.startDate?.slice(0, 10)}
+                      lastDay={tournament.endDate?.slice(0, 10)}
+                    />
+                  )
+                }
+              />
             </li>
           ))}
         </ul>

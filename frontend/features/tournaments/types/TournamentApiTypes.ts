@@ -96,6 +96,8 @@ export type PublicTournamentDetailsType = TournamentDetailsType & {
   tournamentStatus: TournamentStatusType;
   registeredTeams: number;
   sportDetail: SportDetailType;
+  /** How many of each group go on to the knockout, or of the one table without groups. */
+  qualifiersPerGroup: number | null;
   /** Who runs it, the organiser first. Missing from backends older than this field. */
   officials?: TournamentOfficialType[];
 };

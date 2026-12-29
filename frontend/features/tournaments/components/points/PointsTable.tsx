@@ -1,8 +1,36 @@
-import type { StandingType } from "@/features/tournaments/services/matches.service";
+import { cn } from "@/common/lib/utils";
+import { goalDifference, type StandingType } from "@/features/tournaments/services/matches.service";
 
-const CELL = "px-gutter-md py-3 text-right type-mono";
+type Column = {
+  /** Read out, and shown on hover. */
+  name: string;
+  short: string;
+  value: (row: StandingType) => number | string;
+  strong?: boolean;
+};
 
-export function PointsTable({ rows }: { rows: StandingType[] }) {
+const RECORD: Column[] = [
+  { name: "Played", short: "P", value: ({ played }) => played },
+  { name: "Won", short: "W", value: ({ won }) => won },
+  { name: "Drawn", short: "D", value: ({ drawn }) => drawn },
+  { name: "Lost", short: "L", value: ({ lost }) => lost },
+];
+
+const GOALS_AND_POINTS: Column[] = [
+  { name: "Goals for", short: "GF", value: ({ goalsFor }) => goalsFor },
+  { name: "Goals against", short: "GA", value: ({ goalsAgainst }) => goalsAgainst },
+  {
+    name: "Goal difference",
+    short: "GD",
+    value: (row) => (goalDifference(row) > 0 ? `+${goalDifference(row)}` : goalDifference(row)),
+  },
+  { name: "Points", short: "Pts", value: ({ points }) => points, strong: true },
+];
+
+/** Football also shows goals and points. */
+export function PointsTable({ rows, football }: { rows: StandingType[]; football: boolean }) {
+  const columns = football ? [...RECORD, ...GOALS_AND_POINTS] : RECORD;
+
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left">
@@ -10,9 +38,9 @@ export function PointsTable({ rows }: { rows: StandingType[] }) {
           <tr>
             <th scope="col" className="py-3 pr-gutter-md pl-gutter-lg">Pos</th>
             <th scope="col" className="px-gutter-md py-3">Team</th>
-            {["Played", "Won", "Drawn", "Lost"].map((label) => (
-              <th key={label} scope="col" className="px-gutter-md py-3 text-right">
-                <abbr title={label} className="no-underline">{label[0]}</abbr>
+            {columns.map(({ name, short }) => (
+              <th key={name} scope="col" className="px-gutter-md py-3 text-right">
+                <abbr title={name} className="no-underline">{short}</abbr>
               </th>
             ))}
           </tr>
@@ -22,10 +50,11 @@ export function PointsTable({ rows }: { rows: StandingType[] }) {
             <tr key={row.id}>
               <td className="py-3 pr-gutter-md pl-gutter-lg type-mono">{index + 1}</td>
               <th scope="row" className="px-gutter-md py-3 type-title-md text-on-surface">{row.name}</th>
-              <td className={CELL}>{row.played}</td>
-              <td className={`${CELL} text-primary`}>{row.won}</td>
-              <td className={CELL}>{row.drawn}</td>
-              <td className={CELL}>{row.lost}</td>
+              {columns.map(({ name, value, strong }) => (
+                <td key={name} className={cn("px-gutter-md py-3 text-right type-mono", strong && "text-primary")}>
+                  {value(row)}
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>
