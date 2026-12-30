@@ -100,6 +100,17 @@ export type LiveMessageType =
 export type FixtureType = { id: number; name: string; stage: FixtureStageType; matches: MatchType[] };
 
 /**
+ * Body of `POST /organize/tournaments/{slug}/fixtures/{fixtureId}/matches` and `PATCH /matches/{id}` (backend
+ * `MatchRequest`), which replaces every field. Without a venue, the match is at the tournament's.
+ */
+export type MatchRequestType = {
+  teamAId: number | null;
+  teamBId: number | null;
+  startTime: string | null;
+  venue: string | null;
+};
+
+/**
  * `PUT /organize/tournaments/{slug}/fixtures` (backend `SaveFixturesRequest`): every round of a stage, first to last.
  * `key` is any text that is unique in the request, which `nextKey` uses to say where the winner goes on to.
  */

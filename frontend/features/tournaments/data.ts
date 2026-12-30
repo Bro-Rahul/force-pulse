@@ -70,15 +70,20 @@ export const getTournament = cache(async (slug: string) => {
   }
 });
 
-/** The tournament's matches, or null when they can't be loaded. */
-export const getMatches = cache(async (slug: string) => {
+/** The tournament's rounds with their matches, or null when they can't be loaded. */
+export const getFixtures = cache(async (slug: string) => {
   await connection();
   try {
-    return ((await listFixtures(slug)) ?? []).flatMap(({ matches }) => matches);
+    return (await listFixtures(slug)) ?? [];
   } catch {
     return null;
   }
 });
+
+/** The same as one list of matches. */
+export const getMatches = cache(
+  async (slug: string) => (await getFixtures(slug))?.flatMap(({ matches }) => matches) ?? null,
+);
 
 /** The tournament's teams with their players, or null when they can't be loaded. */
 export const getTournamentTeams = cache(async (slug: string) => {

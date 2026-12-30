@@ -1,26 +1,39 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { callBackend, changeBackend, invalidForm } from "@/common/lib/serverAction";
+import { callBackend, changeBackend, invalid, invalidForm } from "@/common/lib/serverAction";
 import type { ActionResult } from "@/common/types/ActionTypes";
 import { withdrawEntry } from "@/features/teams/repository/teams.repo";
 import type { LineUpPlayerRequestType } from "@/features/teams/types/TeamApiTypes";
 import {
+  addFixture,
+  addMatch,
+  deleteFixture,
+  deleteMatch,
   deleteMatchEvent,
   getTournamentTeam,
   joinTournamentTeam,
   publishMatchEvent,
+  renameFixture,
   resetEntryCode,
   saveFixtures,
   setMatchStatus,
   setMatchTime,
   updateLineUp,
+  updateMatch,
   updateMatchEvent,
   updateTournamentTeam,
   updateTournamentTeamBanner,
 } from "@/features/tournaments/repository/matches.repo";
 import { segmentEvent, toMatchEvent, type EventPositionType } from "@/features/tournaments/services/footballScoring.service";
-import type { FootballPeriodType, MatchStatusType, SaveFixturesRequestType } from "@/features/tournaments/types/MatchApiTypes";
+import { toMatchRequest } from "@/features/tournaments/services/rounds.service";
+import type {
+  FixtureStageType,
+  FootballPeriodType,
+  MatchStatusType,
+  SaveFixturesRequestType,
+} from "@/features/tournaments/types/MatchApiTypes";
+import { matchValidator, roundNameValidator, type MatchValidatorType } from "@/features/tournaments/validators/fixtureValidators";
 import { matchEventValidator, type MatchEventValidatorType } from "@/features/tournaments/validators/matchEventValidators";
 import { teamNameTaken, toLineUp, toNewPlayer } from "@/features/tournaments/services/tournamentTeams.service";
 import {
@@ -33,6 +46,39 @@ import {
 /** Saves the fixtures the organiser drew or arranged, in place of the ones saved before. */
 export const saveFixturesAction = async (slug: string, fixtures: SaveFixturesRequestType) =>
   changeBackend((token) => saveFixtures(slug, fixtures, token));
+
+/** Calls the backend with the round's name once it's a valid one. The form has one field, so its message is the result's. */
+async function withRoundName(
+  name: string,
+  request: (name: string, token: string) => Promise<unknown>,
+): Promise<ActionResult> {
+  const checked = roundNameValidator.safeParse(name);
+  if (!checked.success) return invalid({}, checked.error.issues[0]?.message);
+  return changeBackend((token) => request(checked.data, token));
+}
+
+export const addRoundAction = async (slug: string, stage: FixtureStageType, name: string) =>
+  withRoundName(name, (valid, token) => addFixture(slug, { name: valid, stage }, token));
+
+export const renameRoundAction = async (slug: string, fixtureId: number, name: string) =>
+  withRoundName(name, (valid, token) => renameFixture(slug, fixtureId, valid, token));
+
+export const deleteRoundAction = async (slug: string, fixtureId: number) =>
+  changeBackend((token) => deleteFixture(slug, fixtureId, token));
+
+export async function addMatchAction(slug: string, fixtureId: number, values: MatchValidatorType): Promise<ActionResult> {
+  const form = matchValidator.safeParse(values);
+  if (!form.success) return invalidForm(form.error);
+  return changeBackend((token) => addMatch(slug, fixtureId, toMatchRequest(form.data), token));
+}
+
+export async function updateMatchAction(matchId: number, values: MatchValidatorType): Promise<ActionResult> {
+  const form = matchValidator.safeParse(values);
+  if (!form.success) return invalidForm(form.error);
+  return changeBackend((token) => updateMatch(matchId, toMatchRequest(form.data), token));
+}
+
+export const deleteMatchAction = async (matchId: number) => changeBackend((token) => deleteMatch(matchId, token));
 
 /** Makes the match live, unless it is already, and starts the first half. */
 export const kickOffAction = async (matchId: number, live: boolean, sequenceNumber: number) =>

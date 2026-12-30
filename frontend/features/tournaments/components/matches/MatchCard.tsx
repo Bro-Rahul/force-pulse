@@ -22,10 +22,12 @@ type MatchCardProps = {
   canGoLive?: boolean;
   /** Changes its time, for editors. */
   timeEditor?: React.ReactNode;
+  /** Changes or deletes it, for editors. */
+  editControls?: React.ReactNode;
 };
 
 /** One match: its stage, when and where, who plays, the score, and who won. */
-export function MatchCard({ match, scoreHref, watchHref, canGoLive, timeEditor }: MatchCardProps) {
+export function MatchCard({ match, scoreHref, watchHref, canGoLive, timeEditor, editControls }: MatchCardProps) {
   const phase = matchPhase(match);
   const { score } = match;
   const shootout = score?.period === "PENALTY_SHOOTOUT";
@@ -74,6 +76,7 @@ export function MatchCard({ match, scoreHref, watchHref, canGoLive, timeEditor }
         <p className="min-w-0 type-label wrap-break-word text-primary">{matchResult(match)}</p>
         <div className="flex max-w-full flex-wrap items-center gap-gutter-sm has-[form]:w-full">
           {timeEditor}
+          {editControls}
           {watchHref && match.status === "LIVE" && (
             <Link href={watchHref} className={buttonVariants({ size: "sm" })}>
               <Radio aria-hidden />

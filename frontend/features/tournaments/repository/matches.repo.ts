@@ -2,9 +2,11 @@ import { api } from "@/common/repository/api";
 import { BASE_URL } from "@/common/repository/baseUrl";
 import type { LineUpPlayerRequestType, TournamentEntryType, TournamentTeamRequestType } from "@/features/teams/types/TeamApiTypes";
 import type {
+  FixtureStageType,
   FixtureType,
   MatchEventRequestType,
   MatchEventType,
+  MatchRequestType,
   MatchStatusType,
   SaveFixturesRequestType,
 } from "@/features/tournaments/types/MatchApiTypes";
@@ -16,6 +18,27 @@ export const listFixtures = (slug: string) =>
 /** For editors: replaces everything saved for that stage. Refused once one of its matches has been played. */
 export const saveFixtures = (slug: string, payload: SaveFixturesRequestType, token: string) =>
   api.put<FixtureType[]>(`/organize/tournaments/${encodeURIComponent(slug)}/fixtures`, payload, { token });
+
+/** For editors, like the rest of the changes to single rounds and matches. The name has to be new. */
+export const addFixture = (slug: string, payload: { name: string; stage: FixtureStageType }, token: string) =>
+  api.post<FixtureType>(`/organize/tournaments/${encodeURIComponent(slug)}/fixtures`, payload, { token });
+
+export const renameFixture = (slug: string, fixtureId: number, name: string, token: string) =>
+  api.patch<void>(`/organize/tournaments/${encodeURIComponent(slug)}/fixtures/${fixtureId}`, { name }, { token });
+
+/** Deletes its matches too. Refused once one has been played, or when it's part of a bracket. */
+export const deleteFixture = (slug: string, fixtureId: number, token: string) =>
+  api.delete(`/organize/tournaments/${encodeURIComponent(slug)}/fixtures/${fixtureId}`, { token });
+
+export const addMatch = (slug: string, fixtureId: number, payload: MatchRequestType, token: string) =>
+  api.post<void>(`/organize/tournaments/${encodeURIComponent(slug)}/fixtures/${fixtureId}/matches`, payload, { token });
+
+/** Until the match starts. */
+export const updateMatch = (matchId: number, payload: MatchRequestType, token: string) =>
+  api.patch<void>(`/matches/${matchId}`, payload, { token });
+
+/** Refused once it has been played, or when it's part of a bracket. */
+export const deleteMatch = (matchId: number, token: string) => api.delete(`/matches/${matchId}`, { token });
 
 /** GET /matches/{id}/events: everything that happened, oldest first (public). */
 export const listMatchEvents = (matchId: number) => api.get<MatchEventType[]>(`/matches/${matchId}/events`);
