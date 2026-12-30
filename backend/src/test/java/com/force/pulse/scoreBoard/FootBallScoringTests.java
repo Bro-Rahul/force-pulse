@@ -269,13 +269,13 @@ class FootBallScoringTests {
     }
 
     private MatchResponse status(MatchStatus status, MatchResult result) {
-        MatchResponse response = matches.updateStatus(matchId, new MatchStatusRequest(status, result)).getBody();
+        MatchResponse response = matches.updateStatus(matchId, new MatchStatusRequest(status, result));
         sync();
         return response;
     }
 
     private MatchResponse match() {
-        return queries.getMatch(matchId).getBody();
+        return queries.getMatch(matchId);
     }
 
     /** As saved in the database. */

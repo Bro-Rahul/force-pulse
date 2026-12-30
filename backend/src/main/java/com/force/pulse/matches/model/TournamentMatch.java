@@ -6,7 +6,6 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.type.SqlTypes;
-
 import com.force.pulse.scoreBoard.model.Scoreboard;
 import com.force.pulse.tournamentTeam.model.TournamentTeams;
 import com.force.pulse.tournaments.model.Tournaments;
@@ -74,15 +73,24 @@ public class TournamentMatch {
     @Column(name = "match_result", length = 20)
     private MatchResult result;
 
-    /** Worked out from the match's events, and only changed with them. Null while it has none. */
+    /**
+     * Worked out from the match's events, and only changed with them. Null while it
+     * has none.
+     */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private Scoreboard score;
 
-    /** Order within a knockout round, from the top of the bracket. Null for other matches. */
+    /**
+     * Order within a knockout round, from the top of the bracket. Null for other
+     * matches.
+     */
     private Integer bracketPosition;
 
-    /** The knockout match the winner goes on to. Null for the final and for league matches. */
+    /**
+     * The knockout match the winner goes on to. Null for the final and for league
+     * matches.
+     */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "next_match_id")
     private TournamentMatch nextMatch;

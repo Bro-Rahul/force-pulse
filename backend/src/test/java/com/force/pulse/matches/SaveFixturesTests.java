@@ -18,6 +18,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.force.pulse.common.model.AvailableSports;
+import com.force.pulse.matches.dto.FixtureRequest;
 import com.force.pulse.matches.dto.FixtureResponse;
 import com.force.pulse.matches.dto.MatchRequest;
 import com.force.pulse.matches.dto.MatchResponse;
@@ -31,6 +32,8 @@ import com.force.pulse.matches.model.FixtureStage;
 import com.force.pulse.matches.model.MatchResult;
 import com.force.pulse.matches.model.MatchSlot;
 import com.force.pulse.matches.model.MatchStatus;
+import com.force.pulse.matches.service.FixtureCommandService;
+import com.force.pulse.matches.service.FixtureQueryService;
 import com.force.pulse.matches.service.MatchCommandService;
 import com.force.pulse.matches.service.MatchQueryService;
 import com.force.pulse.tournamentTeam.exception.TournamentRulesViolationException;
@@ -47,6 +50,10 @@ import jakarta.persistence.EntityManager;
 @Transactional
 class SaveFixturesTests {
 
+    @Autowired
+    private FixtureCommandService fixtures;
+    @Autowired
+    private FixtureQueryService fixtureQueries;
     @Autowired
     private MatchCommandService service;
     @Autowired
@@ -108,7 +115,7 @@ class SaveFixturesTests {
         service.updateMatch(last, new MatchRequest(null, null, null, "Main ground"));
         assertThat(get(last).venue()).isEqualTo("Main ground");
         assertRefused(() -> service.deleteMatch(quarter), "bracket");
-        assertRefused(() -> service.deleteFixture(tournament.getSlug(), saved.get(2).id()), "bracket");
+        assertRefused(() -> fixtures.deleteFixture(tournament.getSlug(), saved.get(2).id()), "bracket");
 
         status(quarter, MatchStatus.LIVE);
         assertRefused(() -> service.updateMatch(quarter, new MatchRequest(id(4), id(5), null, "x")), "scheduled");
@@ -183,6 +190,46 @@ class SaveFixturesTests {
         assertRefused(() -> time(first, day), "Only a scheduled match");
     }
 
+    @Test
+    void roundsAndMatchesChangeOneAtATime() {
+        create(SportFormates.LEAGUE_PLUS_KNOCKOUT, 4);
+        String slug = tournament.getSlug();
+        Long round = fixtures.createFixture(slug, new FixtureRequest(" Day 1 ", FixtureStage.LEAGUE)).id();
+        sync();
+        assertThat(list()).singleElement().satisfies(saved -> {
+            assertThat(saved.name()).isEqualTo("Day 1");
+            assertThat(saved.matches()).isEmpty();
+        });
+        assertRefused(() -> fixtures.createFixture(slug, new FixtureRequest("day 1", FixtureStage.LEAGUE)),
+                "already has a fixture called");
+        fixtures.renameFixture(slug, round, new FixtureRequest("Opening day", null));
+        assertRefused(() -> service.createMatch(slug, round, new MatchRequest(id(1), null, null, null)), "both teams");
+        Long match = service.createMatch(slug, round, new MatchRequest(id(1), id(2), null, " Turf 2 ")).id();
+        sync();
+        assertThat(get(match).fixtureName()).isEqualTo("Opening day");
+        assertThat(get(match).venue()).isEqualTo("Turf 2");
+        service.updateMatch(match, new MatchRequest(id(3), id(2), null, null));
+        sync();
+        assertThat(get(match).teamA().id()).isEqualTo(id(3));
+        assertRefused(() -> fixtures.createFixture(slug, new FixtureRequest("Final", FixtureStage.KNOCKOUT)),
+                "Finish or cancel every league match");
+
+        play(match, MatchResult.TEAM_A_WON);
+        assertRefused(() -> service.deleteMatch(match), "has been played");
+        assertRefused(() -> fixtures.deleteFixture(slug, round), "have been played");
+        Long last = fixtures.createFixture(slug, new FixtureRequest("Final", FixtureStage.KNOCKOUT)).id();
+        sync();
+        assertRefused(() -> service.createMatch(slug, round, new MatchRequest(id(1), id(4), null, null)),
+                "Clear the knockout first");
+        Long decider = service.createMatch(slug, last, new MatchRequest(id(3), null, null, null)).id();
+        sync();
+        service.deleteMatch(decider);
+        sync();
+        fixtures.deleteFixture(slug, last);
+        sync();
+        assertThat(list()).extracting(FixtureResponse::id).containsExactly(round);
+    }
+
     private void time(Long matchId, LocalDateTime startTime) {
         service.updateTime(matchId, new MatchTimeRequest(startTime));
         sync();
@@ -230,17 +277,17 @@ class SaveFixturesTests {
     }
 
     private List<FixtureResponse> save(SaveFixturesRequest request) {
-        List<FixtureResponse> saved = service.saveFixtures(tournament.getSlug(), request).getBody();
+        List<FixtureResponse> saved = fixtures.saveFixtures(tournament.getSlug(), request);
         sync();
         return saved;
     }
 
     private List<FixtureResponse> list() {
-        return queries.listFixtures(tournament.getSlug()).getBody();
+        return fixtureQueries.listFixtures(tournament.getSlug());
     }
 
     private MatchResponse get(Long matchId) {
-        return queries.getMatch(matchId).getBody();
+        return queries.getMatch(matchId);
     }
 
     private void play(Long matchId, MatchResult result) {
