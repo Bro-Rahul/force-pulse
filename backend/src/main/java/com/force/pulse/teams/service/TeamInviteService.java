@@ -3,7 +3,6 @@ package com.force.pulse.teams.service;
 import static com.force.pulse.common.validation.PhoneNumbers.lastTenDigits;
 
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
@@ -42,7 +41,7 @@ public class TeamInviteService {
     private final TeamMemberAdder memberAdder;
 
     @Transactional
-    public ResponseEntity<InvitedPlayerResponse> invitePlayer(Long teamId, InvitePlayerRequest request) {
+    public InvitedPlayerResponse invitePlayer(Long teamId, InvitePlayerRequest request) {
         Teams team = ownedTeam(teamId);
         String phone = lastTenDigits(request.phoneNumber());
         if (invitedPlayerRepo.findByTeam_IdAndPhoneNumber(teamId, phone).isPresent())
@@ -54,38 +53,36 @@ public class TeamInviteService {
 
         InvitedPlayer player = invitedPlayerRepo.save(teamMapper.toInvitedPlayer(request, team, phone,
                 roleFinder.find(request.roleId(), team.getSport())));
-        return ResponseEntity.status(201).body(teamMapper.toInvitedPlayerResponse(player));
+        return teamMapper.toInvitedPlayerResponse(player);
     }
 
     @Transactional
-    public ResponseEntity<Void> setInvitedPlayerRole(Long teamId, Long invitedPlayerId, Long roleId) {
+    public void setInvitedPlayerRole(Long teamId, Long invitedPlayerId, Long roleId) {
         Teams team = ownedTeam(teamId);
         invitedPlayer(teamId, invitedPlayerId).setRole(roleFinder.find(roleId, team.getSport()));
-        return ResponseEntity.noContent().build();
     }
 
     @Transactional
-    public ResponseEntity<Void> removeInvitedPlayer(Long teamId, Long invitedPlayerId) {
+    public void removeInvitedPlayer(Long teamId, Long invitedPlayerId) {
         ownedTeam(teamId);
         InvitedPlayer player = invitedPlayer(teamId, invitedPlayerId);
         // Tournament teams have their own copy, so they keep the player.
         invitedPlayerRepo.delete(player);
-        return ResponseEntity.noContent().build();
     }
 
     @Transactional
-    public ResponseEntity<TeamInviteResponse> getInvite(String token) {
-        return ResponseEntity.ok(teamMapper.toInviteResponse(findInvite(token)));
+    public TeamInviteResponse getInvite(String token) {
+        return teamMapper.toInviteResponse(findInvite(token));
     }
 
     @Transactional
-    public ResponseEntity<TeamSlugResponse> acceptInvite(String token, Long userId) {
+    public TeamSlugResponse acceptInvite(String token, Long userId) {
         InvitedPlayer player = findInvite(token);
         Teams team = player.getTeam();
         Users user = usersRepo.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException("User not found"));
         memberAdder.add(team, user, player);
-        return ResponseEntity.ok(teamMapper.toSlugResponse(team));
+        return teamMapper.toSlugResponse(team);
     }
 
     private InvitedPlayer findInvite(String token) {

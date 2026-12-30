@@ -25,6 +25,6 @@ public class TeamInviteQueryController {
     @GetMapping("/invites/{token}")
     @PreAuthorize("permitAll()")
     public ResponseEntity<TeamInviteResponse> getInvite(@PathVariable String token) {
-        return service.getInvite(token);
+        return ResponseEntity.ok(service.getInvite(token));
     }
 }

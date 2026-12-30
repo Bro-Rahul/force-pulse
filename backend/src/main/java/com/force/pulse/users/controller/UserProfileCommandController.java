@@ -35,7 +35,8 @@ public class UserProfileCommandController {
 
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
 
-        return service.addPlayerSports(userDetails.getUserId(), addSportsRoleRequest);
+        service.addPlayerSports(userDetails.getUserId(), addSportsRoleRequest);
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping
@@ -45,6 +46,7 @@ public class UserProfileCommandController {
 
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
 
-        return service.editUserProfile(userDetails.getUserId(), request);
+        service.editUserProfile(userDetails.getUserId(), request);
+        return ResponseEntity.noContent().build();
     }
 }

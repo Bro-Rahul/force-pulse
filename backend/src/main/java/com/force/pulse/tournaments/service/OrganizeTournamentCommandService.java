@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -88,7 +87,7 @@ public class OrganizeTournamentCommandService {
     }
 
     @Transactional
-    public ResponseEntity<CreatedTournamentResponse> createTournament(CreateNewTournamentRequest request, Long userId,
+    public CreatedTournamentResponse createTournament(CreateNewTournamentRequest request, Long userId,
             MultipartFile bannerImage, MultipartFile logoImage) {
         checkSportRules(request.getSportDetail());
         try {
@@ -105,7 +104,7 @@ public class OrganizeTournamentCommandService {
             tournament = saveWithUniqueSlug(tournament, slug);
             accessControlService.createAccessControlForTournament(tournament, user);
 
-            return ResponseEntity.status(201).body(tournamentMapper.toCreatedResponse(tournament));
+            return tournamentMapper.toCreatedResponse(tournament);
         } catch (IOException e) {
             log.error("Failed to store tournament images", e);
             throw new FailToCreateTournamentException("Can't create the tournament unable to save its images");
@@ -113,15 +112,12 @@ public class OrganizeTournamentCommandService {
     }
 
     @Transactional
-    public ResponseEntity<Void> updateTournamentBanner(String slug,
+    public void updateTournamentBanner(String slug,
             MultipartFile bannerImage) {
         Tournaments tournaments = tournamentRepo.findBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
 
-        boolean hasPermission = permissionManager.hasPermission(tournaments, TournamentPermission.EDIT);
-        if (!hasPermission) {
-            throw new AccessDeniedException("You don't Permission to edit this tournament");
-        }
+        checkCanEditDetails(tournaments);
         String previousBannerUrl = tournaments.getBanner();
         try {
             String newBannerPath = fileService.store(bannerImage, mediaPaths.tournamentBannerPath());
@@ -136,15 +132,13 @@ public class OrganizeTournamentCommandService {
         } catch (IOException | SecurityException e) {
             log.warn("Could not delete old banner {} for tournament {}", previousBannerUrl, slug, e);
         }
-        return ResponseEntity.noContent().build();
     }
 
     @Transactional
-    public ResponseEntity<Void> updateTournamentLogo(String slug, MultipartFile logoImage) {
+    public void updateTournamentLogo(String slug, MultipartFile logoImage) {
         Tournaments tournament = tournamentRepo.findBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
-        if (!permissionManager.hasPermission(tournament, TournamentPermission.EDIT))
-            throw new AccessDeniedException("You don't have permission to edit this tournament");
+        checkCanEditDetails(tournament);
 
         String previousLogo = tournament.getLogo();
         try {
@@ -158,33 +152,29 @@ public class OrganizeTournamentCommandService {
         } catch (IOException | SecurityException e) {
             log.warn("Could not delete old logo {} for tournament {}", previousLogo, slug, e);
         }
-        return ResponseEntity.noContent().build();
     }
 
     // The slug only changes when the name changes. The response has the current
     // slug, which the client must use for its next requests.
     @Transactional
-    public ResponseEntity<TournamentBaseDetails> updateTournamentBaseDetails(String slug,
+    public TournamentBaseDetails updateTournamentBaseDetails(String slug,
             TournamentBaseDetails tournamentBaseDetails) {
         Tournaments tournaments = tournamentRepo.findBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
 
-        boolean hasPermission = permissionManager.hasPermission(tournaments, TournamentPermission.EDIT);
-        if (!hasPermission) {
-            throw new AccessDeniedException("You don't Permission to edit this tournament");
-        }
+        checkCanEditDetails(tournaments);
         boolean nameChanged = !tournaments.getName().equals(tournamentBaseDetails.name());
         tournamentMapper.updateTournamentBaseDetails(tournamentBaseDetails, tournaments);
         tournaments = nameChanged
                 ? saveWithUniqueSlug(tournaments, slugify.slugify(tournamentBaseDetails.name()))
                 : tournamentRepo.save(tournaments);
 
-        return ResponseEntity.ok(tournamentRepo.findTournamentBaseDetailBySlug(tournaments.getSlug())
-                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found ")));
+        return tournamentRepo.findTournamentBaseDetailBySlug(tournaments.getSlug())
+                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
     }
 
     @Transactional
-    public ResponseEntity<TournamentSportDetails> updateSportDetails(String slug, TournamentSportDetails request) {
+    public TournamentSportDetails updateSportDetails(String slug, TournamentSportDetails request) {
         checkSportRules(request);
         // Locked, so no team can register between counting the teams and saving the new limit.
         Tournaments tournament = tournamentRepo.findBySlugForUpdate(slug)
@@ -200,21 +190,31 @@ public class OrganizeTournamentCommandService {
             throw new TournamentRulesViolationException("This tournament already has " + registered
                     + " teams, so the limit can't be " + request.totalTeams());
         tournamentMapper.updateSportDetails(request, tournament);
-        return ResponseEntity.ok(tournamentMapper.toSportDetails(tournament));
+        return tournamentMapper.toSportDetails(tournament);
     }
 
     @Transactional
-    public ResponseEntity<Void> updateFacilities(String slug, List<Facility> facilities) {
+    public void updateFacilities(String slug, List<Facility> facilities) {
         Tournaments tournament = tournamentRepo.findBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
-        checkCanEdit(tournament);
+        checkCanEditDetails(tournament);
         tournament.setMetaDetail(tournamentMapper.toMetaDetail(facilities));
-        return ResponseEntity.noContent().build();
     }
 
     private void checkCanEdit(Tournaments tournament) {
         if (!permissionManager.hasPermission(tournament, TournamentPermission.EDIT))
             throw new AccessDeniedException("You don't have permission to edit this tournament");
+    }
+
+    /**
+     * Not isFinished: when only the end date has passed, an organiser can still move
+     * it, e.g. after a rained-off final.
+     */
+    private void checkCanEditDetails(Tournaments tournament) {
+        checkCanEdit(tournament);
+        if (tournament.getTournamentStatus() == TournamentStatus.COMPLETED)
+            throw new TournamentRulesViolationException(
+                    "This tournament has finished, so its details can't be changed");
     }
 
     private void checkSportRules(TournamentSportDetails details) {
@@ -227,11 +227,10 @@ public class OrganizeTournamentCommandService {
         sportValidator.validateSportMatch(details.sport(), specific);
     }
 
-    /** Everyone sees DRAFT as upcoming, LIVE as live and COMPLETED as past. COMPLETED also freezes its teams. */
+    /** Everyone sees DRAFT as upcoming, LIVE as live and COMPLETED as past. COMPLETED also freezes everything in it. */
     @Transactional
-    public ResponseEntity<Void> updateTournamentStatus(String slug, TournamentStatus status) {
+    public void updateTournamentStatus(String slug, TournamentStatus status) {
         tournamentRepo.save(changeStatus(slug, status));
-        return ResponseEntity.noContent().build();
     }
 
     private Tournaments changeStatus(String slug, TournamentStatus status) {
@@ -260,19 +259,21 @@ public class OrganizeTournamentCommandService {
     }
 
     @Transactional
-    public ResponseEntity<Void> deleteTournament(String slug) {
-        Tournaments tournament = tournamentRepo.findBySlug(slug)
+    public void deleteTournament(String slug) {
+        // Locked, so it can't be finished meanwhile.
+        Tournaments tournament = tournamentRepo.findBySlugForUpdate(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
 
         if (!permissionManager.hasPermission(tournament, TournamentPermission.TOURNAMENT_ADMIN)) {
             throw new AccessDeniedException("Only a tournament admin can delete this tournament");
         }
+        if (tournament.getTournamentStatus() == TournamentStatus.COMPLETED)
+            throw new TournamentRulesViolationException("This tournament has finished, so it can't be deleted");
         if (tournament.getTournamentStatus() != TournamentStatus.DELETED) {
             tournament.setTournamentStatus(TournamentStatus.DELETED);
             // Slugs are unique, so free this one for a new tournament with the same name.
             tournament.setSlug("deleted-" + tournament.getId());
             tournamentRepo.save(tournament);
         }
-        return ResponseEntity.noContent().build();
     }
 }

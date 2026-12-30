@@ -9,6 +9,7 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 
 import com.force.pulse.common.model.AvailableSports;
+import com.force.pulse.live.model.MatchEvent;
 import com.force.pulse.matches.model.FixtureStage;
 import com.force.pulse.matches.model.TournamentMatch;
 import com.force.pulse.scoreBoard.constants.FootBallEvent;
@@ -18,7 +19,6 @@ import com.force.pulse.scoreBoard.constants.MatchLifecycleEvent;
 import com.force.pulse.scoreBoard.dto.FootBallMeta;
 import com.force.pulse.scoreBoard.model.FootBallScoreboard;
 import com.force.pulse.scoreBoard.model.FootBallScoreboard.Side;
-import com.force.pulse.scoreBoard.model.MatchEvent;
 import com.force.pulse.tournamentTeam.exception.TournamentRulesViolationException;
 import com.force.pulse.tournamentTeam.repository.TournamentTeamMemberRepo;
 
@@ -130,7 +130,10 @@ public class FootBallEventConsumerService implements SportEventConsumer {
         return new FootBallScoreboard(teamA.toSide(), teamB.toSide(), period, inPlay);
     }
 
-    /** Periods can be skipped, e.g. a knockout may go straight from normal time to penalties. */
+    /**
+     * Periods can be skipped, e.g. a knockout may go straight from normal time to
+     * penalties.
+     */
     private void checkCanStart(TournamentMatch match, FootBallScoreboard score, FootBallPeriod next) {
         if (score.inPlay())
             throw new TournamentRulesViolationException("End the current period first");

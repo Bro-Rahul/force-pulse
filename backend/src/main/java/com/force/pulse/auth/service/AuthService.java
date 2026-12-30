@@ -5,7 +5,6 @@ import java.security.GeneralSecurityException;
 import java.util.Locale;
 import java.util.Optional;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,7 +36,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final UsersRepo repo;
 
-    public ResponseEntity<LoginResponse> loginUser(LoginRequest request) {
+    public LoginResponse loginUser(LoginRequest request) {
         String idTokenString = request.getGoogleIdToken();
 
         try {
@@ -59,18 +58,15 @@ public class AuthService {
             if (optionalUser.isEmpty()) {
                 Users user = onBoardingMapper.toNewUser(payload, email);
                 Users newUser = usersRepo.save(user);
-                return ResponseEntity
-                        .ok(usersMapper.toAuthenticatedResponse(newUser, authToken));
+                return usersMapper.toAuthenticatedResponse(newUser, authToken);
             }
             Users user = optionalUser.get();
             if (user.getGoogleId() == null) {
                 onBoardingMapper.linkGoogleAccount(payload.getSubject(), (String) payload.get("picture"), user);
                 usersRepo.save(user);
-                return ResponseEntity
-                        .ok(usersMapper.toAuthenticatedResponse(user, authToken));
+                return usersMapper.toAuthenticatedResponse(user, authToken);
             }
-            return ResponseEntity
-                    .ok(usersMapper.toAuthenticatedResponse(user, authToken));
+            return usersMapper.toAuthenticatedResponse(user, authToken);
 
         } catch (GeneralSecurityException | IOException e) {
             throw new JWTTokenException(e.getMessage());

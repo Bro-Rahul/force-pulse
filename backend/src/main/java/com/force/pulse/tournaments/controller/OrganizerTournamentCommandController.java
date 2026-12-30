@@ -47,14 +47,14 @@ public class OrganizerTournamentCommandController {
             @RequestPart(name = "logoImage", required = false) MultipartFile logoImage,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-        return service.createTournament(request, userDetails.getUserId(), bannerImage, logoImage);
+        return ResponseEntity.status(201).body(service.createTournament(request, userDetails.getUserId(), bannerImage, logoImage));
     }
 
     @PatchMapping("/{slug}/tournament-detail")
     public ResponseEntity<TournamentBaseDetails> updateTournamentBaseDetail(
             @PathVariable String slug,
             @Valid @RequestBody TournamentBaseDetails baseDetails) {
-        return service.updateTournamentBaseDetails(slug, baseDetails);
+        return ResponseEntity.ok(service.updateTournamentBaseDetails(slug, baseDetails));
     }
 
     /** Sets the sport, format and number of teams. */
@@ -62,7 +62,7 @@ public class OrganizerTournamentCommandController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<TournamentSportDetails> updateSportDetails(@PathVariable String slug,
             @Valid @RequestBody TournamentSportDetails request) {
-        return service.updateSportDetails(slug, request);
+        return ResponseEntity.ok(service.updateSportDetails(slug, request));
     }
 
     /** Replaces the whole list. */
@@ -70,14 +70,16 @@ public class OrganizerTournamentCommandController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> updateFacilities(@PathVariable String slug,
             @RequestBody List<@NotNull @Valid Facility> facilities) {
-        return service.updateFacilities(slug, facilities);
+        service.updateFacilities(slug, facilities);
+        return ResponseEntity.noContent().build();
     }
 
     /** Hides the tournament everywhere (status DELETED); the record is kept. */
     @DeleteMapping("/{slug}")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> deleteTournament(@PathVariable String slug) {
-        return service.deleteTournament(slug);
+        service.deleteTournament(slug);
+        return ResponseEntity.noContent().build();
     }
 
     /**
@@ -90,14 +92,16 @@ public class OrganizerTournamentCommandController {
     public ResponseEntity<Void> updateTournamentStatus(
             @PathVariable String slug,
             @Valid @RequestBody UpdateTournamentStatusRequest request) {
-        return service.updateTournamentStatus(slug, request.status());
+        service.updateTournamentStatus(slug, request.status());
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{slug}/logo")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> updateTournamentLogo(@PathVariable String slug,
             @RequestPart MultipartFile logoImage) {
-        return service.updateTournamentLogo(slug, logoImage);
+        service.updateTournamentLogo(slug, logoImage);
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{slug}/banner")
@@ -105,6 +109,7 @@ public class OrganizerTournamentCommandController {
             @PathVariable String slug,
             @RequestPart MultipartFile bannerImage) {
 
-        return service.updateTournamentBanner(slug, bannerImage);
+        service.updateTournamentBanner(slug, bannerImage);
+        return ResponseEntity.noContent().build();
     }
 }

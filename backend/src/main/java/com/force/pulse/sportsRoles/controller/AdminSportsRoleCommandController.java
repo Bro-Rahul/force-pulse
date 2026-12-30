@@ -31,12 +31,13 @@ public class AdminSportsRoleCommandController {
 
     @GetMapping
     public ResponseEntity<List<SportsRoleDTO>> listAllSportsRoles() {
-        return service.listAvailableRoles();
+        return ResponseEntity.ok(service.listAvailableRoles());
     }
 
     @PostMapping
     public ResponseEntity<Void> createSportRole(@Valid @RequestBody SportsRoleDTO reqDto) {
-        return service.createSportRole(reqDto);
+        service.createSportRole(reqDto);
+        return ResponseEntity.status(201).build();
     }
 
     @DeleteMapping("/{id}")

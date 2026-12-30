@@ -33,24 +33,26 @@ public class TeamInviteCommandController {
     @PostMapping("/{teamId}/invited-players")
     public ResponseEntity<InvitedPlayerResponse> invitePlayer(@PathVariable Long teamId,
             @Valid @RequestBody InvitePlayerRequest request) {
-        return service.invitePlayer(teamId, request);
+        return ResponseEntity.status(201).body(service.invitePlayer(teamId, request));
     }
 
     @PatchMapping("/{teamId}/invited-players/{invitedPlayerId}/role")
     public ResponseEntity<Void> setInvitedPlayerRole(@PathVariable Long teamId, @PathVariable Long invitedPlayerId,
             @RequestBody SetPlayerRoleRequest request) {
-        return service.setInvitedPlayerRole(teamId, invitedPlayerId, request.roleId());
+        service.setInvitedPlayerRole(teamId, invitedPlayerId, request.roleId());
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{teamId}/invited-players/{invitedPlayerId}")
     public ResponseEntity<Void> removeInvitedPlayer(@PathVariable Long teamId, @PathVariable Long invitedPlayerId) {
-        return service.removeInvitedPlayer(teamId, invitedPlayerId);
+        service.removeInvitedPlayer(teamId, invitedPlayerId);
+        return ResponseEntity.noContent().build();
     }
 
     /** Adds the signed-in user to the team, in the place saved for this invited player. */
     @PostMapping("/invites/{token}/join")
     public ResponseEntity<TeamSlugResponse> acceptInvite(@PathVariable String token,
             @AuthenticationPrincipal CustomUserDetails user) {
-        return service.acceptInvite(token, user.getUserId());
+        return ResponseEntity.ok(service.acceptInvite(token, user.getUserId()));
     }
 }

@@ -1,4 +1,4 @@
-package com.force.pulse.scoreBoard.model;
+package com.force.pulse.live.model;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -23,7 +23,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Something that happened in a match of any sport. What only one sport needs is in meta. */
+/**
+ * Something that happened in a match of any sport. What only one sport needs is
+ * in meta.
+ */
 @Entity
 @Table(name = "match_events")
 @Getter
@@ -50,12 +53,17 @@ public class MatchEvent {
     /** The tournament team's id. */
     private Long teamId;
 
-    /** The memberId of a player in the line-up, like relatedActorId. They may have been removed from it since. */
+    /**
+     * The memberId of a player in the line-up, like relatedActorId. They may have
+     * been removed from it since.
+     */
     private Long actorId;
 
     private Long relatedActorId;
 
     private Instant occurredAt;
+
+    private boolean isProcessed = false;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb", nullable = false)

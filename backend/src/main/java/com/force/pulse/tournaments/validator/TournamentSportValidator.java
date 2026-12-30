@@ -22,6 +22,7 @@ public class TournamentSportValidator {
                 cricketValidator.validate(details);
                 break;
             case BADMINTON:
+                break;
             case PICKLEBALL:
                 // No sport-specific fields yet.
                 break;

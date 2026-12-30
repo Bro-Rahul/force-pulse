@@ -26,7 +26,7 @@ public class AuthController {
 
     @PostMapping
     public ResponseEntity<LoginResponse> googleLogin(@Valid @RequestBody LoginRequest loginRequest) {
-        return authService.loginUser(loginRequest);
+        return ResponseEntity.ok(authService.loginUser(loginRequest));
     }
 
 }

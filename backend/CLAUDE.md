@@ -28,7 +28,7 @@ Running the app needs PostgreSQL (database `forcepulse` on localhost:5432). Redi
 Packages under `com.force.pulse` are grouped by feature, each with `controller`, `service`, `repository`, `model`, `dto`, `mapper`, `exception` and sometimes `permission`. Shared code is in `common`.
 
 - Most features split reads from writes: `*QueryController`/`*QueryService` and `*CommandController`/`*CommandService`.
-- Services return DTOs and controllers build the `ResponseEntity` (`docs/architecture.md`). So far only `matches` follows this; most other services still return `ResponseEntity`.
+- Services return DTOs (or nothing) and controllers build the `ResponseEntity` and choose the status. No service may use `ResponseEntity` or `HttpStatus`.
 - `teams` are permanent teams with members. `tournamentTeam` is a team's entry in one tournament (`TournamentTeams`), with its own line-up (`TournamentTeamMember`). Matches, scores and events refer to **tournament team and line-up member ids**, not `Teams` or `Users` ids.
 
 ## Security
@@ -50,15 +50,19 @@ Packages under `com.force.pulse` are grouped by feature, each with `controller`,
 
 MapStruct mappers are Spring beans; `TextMapper` in `common/mapper` has the text clean-up methods (`qualifiedByName`).
 
+## Finished tournaments
+
+`Tournaments.isFinished()` (marked `COMPLETED`, or the end date has passed) freezes the sport rules, teams, fixtures, matches and scores. The other details (name, dates, banner, logo, facilities) freeze only once it's `COMPLETED`, so an organiser can still extend one whose end date has passed. A `COMPLETED` one can't be deleted either. Managing access stays possible. A new command on a tournament's data must check this too. The frontend's `isTournamentFinished` has the same rule.
+
 ## Matches and live scoring
 
 This spans `matches`, `scoreBoard` and `tournamentTeam`:
 
 1. **Fixtures.** A `Fixture` is a named round holding `TournamentMatch`es, in a `LEAGUE` or `KNOCKOUT` stage. The frontend draws a whole stage and `FixtureCommandService.saveFixtures` replaces the stored one. The backend never generates fixtures.
 2. **Stage rules.** In `LEAGUE_PLUS_KNOCKOUT`, the knockout can only be created once every league match is finished or cancelled, and the league is frozen while a knockout exists. Knockout matches link through `nextMatch` and `nextMatchSlot`; completing one moves its winner on.
-3. **Scoring is event-sourced.** `ScoreEventPublisherService` stores `MatchEvent`s and recalculates `TournamentMatch.score` from all of them after every add, edit or delete. Never set the score directly. The client sends the next `sequenceNumber`, and a stale one is refused.
+3. **Scoring is event-sourced.** `ScoreEventPublisherService` checks `MatchEvent`s, saves them through `MatchEventPublisher` and recalculates `TournamentMatch.score` from all of them after every add, edit or delete. Never set the score directly. The client sends the next `sequenceNumber`, and a stale one is refused.
 4. **Sports plug in** through `SportEventConsumer` (`validate` and `calculate`). Only football exists. To add a sport, implement it as a component and register its `Scoreboard` in that interface's `@JsonSubTypes`. Event types are namespaced: `FOOTBALL.GOAL`, or `MATCH.*` for the start and end of periods.
-5. **Live updates.** Services publish a `LiveMessage` as a Spring event. After the commit, `LiveMatchStream` adds it to a Redis stream per match and notifies all servers over pub/sub; `LiveMatchHub` sends it to viewers by SSE (`/matches/{id}/live`), resuming from `Last-Event-ID`. The database is the source of truth: a missing or incomplete stream is rebuilt from it, and a status change always rebuilds it. Code that changes a match's status, score or events must publish a `LiveMessage` (edits to a scheduled match's time or venue currently don't).
+5. **Live updates.** Services publish a `LiveMessage` as a Spring event. After the commit, `MatchEventDispatcher` adds it to the match's Redis stream (`LiveMatchStream`) and notifies all servers over pub/sub; `LiveMatchHub` sends it to viewers by SSE (`/matches/{id}/live`), resuming from `Last-Event-ID`. The database is the source of truth: a missing or incomplete stream is rebuilt from it, and a status change always rebuilds it. Code that changes a match's status, score or events must publish a `LiveMessage` (edits to a scheduled match's time or venue currently don't).
 
 ## Auctions
 

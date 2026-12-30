@@ -1,6 +1,5 @@
 package com.force.pulse.users.service;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
@@ -27,7 +26,7 @@ public class UserProfileCommandService {
     private final UserProfilePermissionManger permissionManger;
 
     @Transactional
-    public ResponseEntity<Void> addPlayerSports(Long userId, AddSportsRoleRequest request) {
+    public void addPlayerSports(Long userId, AddSportsRoleRequest request) {
         Users user = repo.findById(userId).orElseThrow(() -> new UserNotFoundException("User not found."));
         boolean hasPermission = permissionManger.hasPermission(user);
         if (!hasPermission)
@@ -35,11 +34,10 @@ public class UserProfileCommandService {
 
         service.setSportsRoles(request.getPlayerSportsRolesIds(), user);
         repo.save(user);
-        return ResponseEntity.noContent().build();
     }
 
     @Transactional
-    public ResponseEntity<Void> editUserProfile(Long userId, EditUserProfileRequest request) {
+    public void editUserProfile(Long userId, EditUserProfileRequest request) {
         Users user = repo.findById(userId).orElseThrow(() -> new UserNotFoundException("User not found."));
 
         boolean hasPermission = permissionManger.hasPermission(user);
@@ -54,7 +52,6 @@ public class UserProfileCommandService {
         }
         usersMapper.updateProfile(request, phone, user);
         repo.save(user);
-        return ResponseEntity.noContent().build();
     }
 
 }

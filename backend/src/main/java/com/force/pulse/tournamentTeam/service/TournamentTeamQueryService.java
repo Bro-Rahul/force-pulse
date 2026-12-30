@@ -2,7 +2,6 @@ package com.force.pulse.tournamentTeam.service;
 
 import java.util.List;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,52 +33,52 @@ public class TournamentTeamQueryService {
     private final TeamPermissions teamPermissions;
 
     @Transactional(readOnly = true)
-    public ResponseEntity<List<TournamentEntryResponse>> listTeamEntries(Long teamId) {
-        return ResponseEntity.ok(tournamentTeamRepo
+    public List<TournamentEntryResponse> listTeamEntries(Long teamId) {
+        return tournamentTeamRepo
                 .findByTeam_IdAndTournament_TournamentStatusNotOrderById(teamId, TournamentStatus.DELETED).stream()
-                .map(entry -> mapper.toResponse(entry, canManage(entry))).toList());
+                .map(entry -> mapper.toResponse(entry, canManage(entry))).toList();
     }
 
     /** The tournament teams the user plays for or runs. */
     @Transactional(readOnly = true)
-    public ResponseEntity<List<TournamentEntryResponse>> listUserEntries(Long userId) {
-        return ResponseEntity.ok(tournamentTeamRepo.findForUser(userId, TournamentStatus.DELETED).stream()
-                .map(entry -> mapper.toResponse(entry, false)).toList());
+    public List<TournamentEntryResponse> listUserEntries(Long userId) {
+        return tournamentTeamRepo.findForUser(userId, TournamentStatus.DELETED).stream()
+                .map(entry -> mapper.toResponse(entry, false)).toList();
     }
 
     /** For the organiser's page. */
     @Transactional(readOnly = true)
-    public ResponseEntity<List<TournamentEntryResponse>> listTournamentEntries(String slug) {
+    public List<TournamentEntryResponse> listTournamentEntries(String slug) {
         Tournaments tournament = tournamentRepo.findBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found "));
         if (!permissionManager.hasPermission(tournament, TournamentPermission.EDIT))
             throw new AccessDeniedException("Only this tournament's managers can see its teams");
-        return ResponseEntity.ok(tournamentTeamRepo.findByTournament_IdOrderById(tournament.getId()).stream()
-                .map(entry -> mapper.toResponse(entry, canManage(entry))).toList());
+        return tournamentTeamRepo.findByTournament_IdOrderById(tournament.getId()).stream()
+                .map(entry -> mapper.toResponse(entry, canManage(entry))).toList();
     }
 
     /** For the public page. Finished tournaments stay on it. */
     @Transactional(readOnly = true)
-    public ResponseEntity<List<TournamentEntryResponse>> listPublicTeams(String slug) {
-        return ResponseEntity.ok(tournamentTeamRepo.findByTournament_IdOrderById(publicTournament(slug).getId())
-                .stream().map(entry -> mapper.toResponse(entry, false)).toList());
+    public List<TournamentEntryResponse> listPublicTeams(String slug) {
+        return tournamentTeamRepo.findByTournament_IdOrderById(publicTournament(slug).getId())
+                .stream().map(entry -> mapper.toResponse(entry, false)).toList();
     }
 
     @Transactional(readOnly = true)
-    public ResponseEntity<TournamentEntryResponse> getPublicTeam(String slug, Long tournamentTeamId) {
-        return ResponseEntity.ok(tournamentTeamRepo
+    public TournamentEntryResponse getPublicTeam(String slug, Long tournamentTeamId) {
+        return tournamentTeamRepo
                 .findByIdAndTournament_Id(tournamentTeamId, publicTournament(slug).getId()).map(entry -> mapper.toResponse(entry, false))
-                .orElseThrow(() -> new TeamsNotFoundException("This team isn't in the tournament")));
+                .orElseThrow(() -> new TeamsNotFoundException("This team isn't in the tournament"));
     }
 
     /** What someone sees before joining with a code. */
     @Transactional(readOnly = true)
-    public ResponseEntity<TournamentEntryResponse> getTeamToJoin(String joinCode) {
-        return ResponseEntity.ok(tournamentTeamRepo.findIdByJoinCode(TeamCodes.normalise(joinCode))
+    public TournamentEntryResponse getTeamToJoin(String joinCode) {
+        return tournamentTeamRepo.findIdByJoinCode(TeamCodes.normalise(joinCode))
                 .flatMap(tournamentTeamRepo::findById)
                 .filter(entry -> entry.getTournament().getTournamentStatus() != TournamentStatus.DELETED)
                 .map(entry -> mapper.toResponse(entry, false))
-                .orElseThrow(() -> new TeamsNotFoundException("No tournament team has this code")));
+                .orElseThrow(() -> new TeamsNotFoundException("No tournament team has this code"));
     }
 
     private Tournaments publicTournament(String slug) {

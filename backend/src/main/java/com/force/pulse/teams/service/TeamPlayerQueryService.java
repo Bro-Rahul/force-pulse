@@ -2,7 +2,6 @@ package com.force.pulse.teams.service;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,17 +29,17 @@ public class TeamPlayerQueryService {
     private final TeamPermissions teamPermissions;
 
     @Transactional(readOnly = true)
-    public ResponseEntity<List<TeamDetailsResponse>> listPlayerTeam(Long userId) {
+    public List<TeamDetailsResponse> listPlayerTeam(Long userId) {
 
-        return ResponseEntity.ok(new ArrayList<>(teamsRepo.listTeamsForPlayer(userId)));
+        return new ArrayList<>(teamsRepo.listTeamsForPlayer(userId));
     }
 
     @Transactional(readOnly = true)
-    public ResponseEntity<TeamResponse> getTeamDetail(String teamSlug) {
+    public TeamResponse getTeamDetail(String teamSlug) {
         Teams team = teamsRepo.findBySlug(teamSlug)
                 .orElseThrow(() -> new TeamsNotFoundException("Team Not Found"));
 
-        return ResponseEntity.ok(teamMapper.toTeamResponse(team, teamMembersRepo.findByTeam_Id(team.getId()),
-                invitedPlayerRepo.findByTeam_IdOrderById(team.getId()), teamPermissions.hasPermission(team)));
+        return teamMapper.toTeamResponse(team, teamMembersRepo.findByTeam_Id(team.getId()),
+                invitedPlayerRepo.findByTeam_IdOrderById(team.getId()), teamPermissions.hasPermission(team));
     }
 }

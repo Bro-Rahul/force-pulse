@@ -2,7 +2,6 @@ package com.force.pulse.users.service;
 
 import java.util.List;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.force.pulse.users.dto.UserProfileDTO;
@@ -33,16 +32,16 @@ public class UserProfileQueryService {
     }
 
     @Transactional
-    public ResponseEntity<UserProfileDTO> userProfile(Long userId) {
+    public UserProfileDTO userProfile(Long userId) {
         Users user = getUser(userId);
 
-        return ResponseEntity.ok(usersMapper.toUserProfileDTO(user));
+        return usersMapper.toUserProfileDTO(user);
     }
 
     @Transactional
-    public ResponseEntity<List<SportsRoleDTO>> getUserSportsAndRoles(Long userId) {
+    public List<SportsRoleDTO> getUserSportsAndRoles(Long userId) {
         Users user = getUser(userId);
         var response = user.getSports().stream().map(sportsRolesMapper::toListDTO).toList();
-        return ResponseEntity.ok(response);
+        return response;
     }
 }

@@ -2,7 +2,6 @@ package com.force.pulse.tournaments.service;
 
 import java.util.List;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.force.pulse.tournamentAccess.repository.TournamentAccessControlRepo;
@@ -26,17 +25,17 @@ public class GeneralTournamentQueryService {
     private final TournamentMapper tournamentMapper;
     private final TournamentAccessControlRepo accessControlRepo;
 
-    public ResponseEntity<List<TournamentDetailsResponse>> listPublicTournaments() {
-        return ResponseEntity.ok(tournamentRepo.listPublicTournaments());
+    public List<TournamentDetailsResponse> listPublicTournaments() {
+        return tournamentRepo.listPublicTournaments();
     }
 
-    public ResponseEntity<TournamentPublicDetail> getPublicTournament(String slug) {
+    public TournamentPublicDetail getPublicTournament(String slug) {
         Tournaments tournament = tournamentRepo.findPublicTournamentBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
         TournamentBaseDetails details = tournamentRepo.findTournamentBaseDetailBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
-        return ResponseEntity.ok(tournamentMapper.toPublicDetail(details, tournament,
+        return tournamentMapper.toPublicDetail(details, tournament,
                 tournamentTeamRepo.countByTournament_Id(tournament.getId()),
-                accessControlRepo.findByTournament_IdOrderById(tournament.getId())));
+                accessControlRepo.findByTournament_IdOrderById(tournament.getId()));
     }
 }

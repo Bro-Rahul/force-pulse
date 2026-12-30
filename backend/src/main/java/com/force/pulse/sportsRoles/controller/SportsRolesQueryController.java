@@ -24,7 +24,7 @@ public class SportsRolesQueryController {
 
     @GetMapping
     public ResponseEntity<List<SportsRoleDTO>> listSportsRoles() {
-        return service.listSportsRoles();
+        return ResponseEntity.ok(service.listSportsRoles());
     }
 
 }

@@ -8,6 +8,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.force.pulse.live.dto.LiveMessage;
 import com.force.pulse.matches.dto.MatchRequest;
 import com.force.pulse.matches.dto.MatchResponse;
 import com.force.pulse.matches.dto.MatchStatusRequest;
@@ -25,7 +26,6 @@ import com.force.pulse.matches.permission.MatchPermission;
 import com.force.pulse.matches.repository.FixtureRepo;
 import com.force.pulse.matches.repository.MatchRepo;
 import com.force.pulse.matches.util.MatchUtil;
-import com.force.pulse.scoreBoard.live.LiveMessage;
 import com.force.pulse.tournamentTeam.exception.TournamentRulesViolationException;
 import com.force.pulse.tournamentTeam.model.TournamentTeams;
 import com.force.pulse.tournamentTeam.repository.TournamentTeamRepo;

@@ -33,7 +33,7 @@ public class MatchEventController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ScoreboardResponse> publishEvent(@PathVariable Long matchId,
             @Valid @RequestBody MatchEventRequest request) {
-        return service.publishEvent(matchId, request);
+        return ResponseEntity.status(201).body(service.publishEvent(matchId, request));
     }
 
     /** Corrects an event, during the match or once it's opened again. The body's sequenceNumber isn't used. */
@@ -41,7 +41,7 @@ public class MatchEventController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ScoreboardResponse> updateEvent(@PathVariable Long matchId,
             @PathVariable Long sequenceNumber, @Valid @RequestBody MatchEventRequest request) {
-        return service.updateEvent(matchId, sequenceNumber, request);
+        return ResponseEntity.ok(service.updateEvent(matchId, sequenceNumber, request));
     }
 
     /** Removes any event. The start or end of a period has to be the last one. */
@@ -49,16 +49,16 @@ public class MatchEventController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ScoreboardResponse> deleteEvent(@PathVariable Long matchId,
             @PathVariable Long sequenceNumber) {
-        return service.deleteEvent(matchId, sequenceNumber);
+        return ResponseEntity.ok(service.deleteEvent(matchId, sequenceNumber));
     }
 
     @GetMapping("/events")
     public ResponseEntity<List<MatchEventResponse>> listEvents(@PathVariable Long matchId) {
-        return service.listEvents(matchId);
+        return ResponseEntity.ok(service.listEvents(matchId));
     }
 
     @GetMapping("/score")
     public ResponseEntity<ScoreboardResponse> getScore(@PathVariable Long matchId) {
-        return service.getScore(matchId);
+        return ResponseEntity.ok(service.getScore(matchId));
     }
 }

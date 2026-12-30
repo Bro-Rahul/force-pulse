@@ -25,6 +25,6 @@ public class TeamJoinQueryController {
     @GetMapping("/join/preview")
     @PreAuthorize("permitAll()")
     public ResponseEntity<TeamJoinPreviewResponse> previewTeam(@RequestParam String teamCode) {
-        return service.previewTeam(teamCode);
+        return ResponseEntity.ok(service.previewTeam(teamCode));
     }
 }

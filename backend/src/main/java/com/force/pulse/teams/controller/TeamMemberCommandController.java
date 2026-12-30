@@ -30,33 +30,38 @@ public class TeamMemberCommandController {
     @PatchMapping("/add-member")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> addMemberToTeam(@Valid @RequestBody AddTeamMemberToTeamRequest request) {
-        return service.addPlayerToTeams(request);
+        service.addPlayerToTeams(request);
+        return ResponseEntity.ok().build();
     }
 
     @PatchMapping("/transfer-admin")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> transferAdminUser(@Valid @RequestBody TeamAdminTransferRequest request) {
-        return service.transferTeamAdmin(request);
+        service.transferTeamAdmin(request);
+        return ResponseEntity.ok().build();
 
     }
 
     @PatchMapping("/remove-member")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> removeTeamMemberFromTeam(@Valid @RequestBody RemoveTeamMemberFromTeamRequest request) {
-        return service.removeTeamMemberFromTeam(request);
+        service.removeTeamMemberFromTeam(request);
+        return ResponseEntity.ok().build();
     }
 
     @PatchMapping("/{teamId}/members/{userId}/role")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> setMemberRole(@PathVariable Long teamId, @PathVariable Long userId,
             @RequestBody SetPlayerRoleRequest request) {
-        return service.setMemberRole(teamId, userId, request.roleId());
+        service.setMemberRole(teamId, userId, request.roleId());
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/exit-team")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> exitFromTeam(@Valid @RequestBody ExitTeamRequest request,
             @AuthenticationPrincipal CustomUserDetails user) {
-        return service.exitFromTeam(request, user.getUserId());
+        service.exitFromTeam(request, user.getUserId());
+        return ResponseEntity.ok().build();
     }
 }

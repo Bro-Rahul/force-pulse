@@ -2,7 +2,6 @@ package com.force.pulse.tournaments.service;
 
 import java.util.List;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
@@ -28,26 +27,26 @@ public class OrganizeTournamentQueryService {
     private final TournamentMapper tournamentMapper;
     private final TournamentPermissionManager permissionManager;
 
-    public ResponseEntity<List<TournamentDetailsResponse>> listUserManageTournaments(Long userId) {
-        return ResponseEntity.ok(tournamentRepo.listAllTournamentsManagedByUser(userId));
+    public List<TournamentDetailsResponse> listUserManageTournaments(Long userId) {
+        return tournamentRepo.listAllTournamentsManagedByUser(userId);
 
     }
 
-    public ResponseEntity<TournamentBaseDetails> getTournamentBaseDetails(String slug) {
+    public TournamentBaseDetails getTournamentBaseDetails(String slug) {
         editableTournament(slug);
         TournamentBaseDetails tournament = tournamentRepo.findTournamentBaseDetailBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("No Such Tournament Exits"));
 
-        return ResponseEntity.ok(tournament);
+        return tournament;
 
     }
 
-    public ResponseEntity<TournamentSportDetails> getSportDetails(String slug) {
-        return ResponseEntity.ok(tournamentMapper.toSportDetails(editableTournament(slug)));
+    public TournamentSportDetails getSportDetails(String slug) {
+        return tournamentMapper.toSportDetails(editableTournament(slug));
     }
 
-    public ResponseEntity<List<Facility>> getFacilities(String slug) {
-        return ResponseEntity.ok(editableTournament(slug).getMetaDetail().facilities());
+    public List<Facility> getFacilities(String slug) {
+        return editableTournament(slug).getMetaDetail().facilities();
     }
 
     private Tournaments editableTournament(String slug) {
@@ -58,8 +57,8 @@ public class OrganizeTournamentQueryService {
         return tournament;
     }
 
-    public ResponseEntity<TournamentPublicControlResponse> getTournamentPublicDetail(String slug) {
-        return ResponseEntity.ok(tournamentRepo.getTournamentPublicDetail(slug)
-                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found")));
+    public TournamentPublicControlResponse getTournamentPublicDetail(String slug) {
+        return tournamentRepo.getTournamentPublicDetail(slug)
+                .orElseThrow(() -> new TournamentNotFoundException("Tournament Not Found"));
     }
 }

@@ -1,6 +1,5 @@
 package com.force.pulse.teams.service;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import com.force.pulse.teams.dto.AddTeamMemberToTeamRequest;
@@ -40,17 +39,16 @@ public class TeamMemberCommandService {
     }
 
     @Transactional
-    public ResponseEntity<Void> setMemberRole(Long teamId, Long userId, Long roleId) {
+    public void setMemberRole(Long teamId, Long userId, Long roleId) {
         Teams team = teamsRepo.findById(teamId).orElseThrow(TeamsNotFoundException::new);
         Users user = usersRepo.findById(userId).orElseThrow(UserNotFoundException::new);
         if (!teamPermissions.hasPermission(team) && !userPermission.hasPermission(user))
             throw new AccessDeniedException("Only the team owner and Account holder can set roles for player");
         member(teamId, userId).setRole(roleFinder.find(roleId, team.getSport()));
-        return ResponseEntity.noContent().build();
     }
 
     @Transactional
-    public ResponseEntity<Void> removeTeamMemberFromTeam(RemoveTeamMemberFromTeamRequest request) {
+    public void removeTeamMemberFromTeam(RemoveTeamMemberFromTeamRequest request) {
         Teams team = teamsRepo.findById(request.getTeamId()).orElseThrow(() -> new TeamsNotFoundException());
         boolean hasPermission = teamPermissions.hasPermission(team);
         if (!hasPermission)
@@ -64,11 +62,10 @@ public class TeamMemberCommandService {
         if (deleted == 0) {
             throw new RuntimeException("Player not found in this team");
         }
-        return ResponseEntity.ok().build();
     }
 
     @Transactional
-    public ResponseEntity<Void> transferTeamAdmin(TeamAdminTransferRequest request) {
+    public void transferTeamAdmin(TeamAdminTransferRequest request) {
         Teams team = teamsRepo.findById(request.getTeamId()).orElseThrow(() -> new TeamsNotFoundException());
         boolean hasPermission = teamPermissions.hasPermission(team);
         if (!hasPermission)
@@ -76,12 +73,10 @@ public class TeamMemberCommandService {
         Users newAdmin = member(request.getTeamId(), request.getNewAdminId()).getPlayer();
         team.setTeamAdmin(newAdmin);
         teamsRepo.save(team);
-        return ResponseEntity.ok().build();
-
     }
 
     @Transactional
-    public ResponseEntity<Void> addPlayerToTeams(AddTeamMemberToTeamRequest request) {
+    public void addPlayerToTeams(AddTeamMemberToTeamRequest request) {
         Teams team = teamsRepo.findById(request.getTeamId()).orElseThrow(TeamsNotFoundException::new);
         boolean hasPermission = teamPermissions.hasPermission(team);
         if (!hasPermission)
@@ -100,11 +95,10 @@ public class TeamMemberCommandService {
             throw new TeamMemberAlreadyExitsInTeamException("This player is already in the team");
 
         teamMembersRepo.save(teamMapper.toMember(team, user, null));
-        return ResponseEntity.ok().build();
     }
 
     @Transactional
-    public ResponseEntity<Void> exitFromTeam(ExitTeamRequest request, Long currentUserId) {
+    public void exitFromTeam(ExitTeamRequest request, Long currentUserId) {
         if (!currentUserId.equals(request.getUserId()))
             throw new AccessDeniedException("You can only leave a team yourself");
         Teams team = teamsRepo.findById(request.getTeamId())
@@ -119,8 +113,6 @@ public class TeamMemberCommandService {
             teamsRepo.save(team);
         }
         teamMembersRepo.deleteByTeam_IdAndPlayer_Id(request.getTeamId(), request.getUserId());
-        return ResponseEntity.ok().build();
-
     }
 
 }

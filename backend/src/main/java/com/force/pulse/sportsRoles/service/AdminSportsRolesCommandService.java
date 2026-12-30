@@ -2,8 +2,6 @@ package com.force.pulse.sportsRoles.service;
 
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import com.force.pulse.sportsRoles.dto.SportsRoleDTO;
@@ -22,11 +20,11 @@ public class AdminSportsRolesCommandService {
     private final SportsRolesRepo sportsRolesRepo;
     private final SportsRolesMapper mapper;
 
-    public ResponseEntity<List<SportsRoleDTO>> listAvailableRoles() {
-        return ResponseEntity.ok(sportsRolesRepo.findAll().stream().map(mapper::toListDTO).toList());
+    public List<SportsRoleDTO> listAvailableRoles() {
+        return sportsRolesRepo.findAll().stream().map(mapper::toListDTO).toList();
     }
 
-    public ResponseEntity<Void> createSportRole(SportsRoleDTO reqDto) {
+    public void createSportRole(SportsRoleDTO reqDto) {
         String normalizedName = reqDto.name.trim().toLowerCase();
         SportsRoles parentRole = null;
 
@@ -46,7 +44,6 @@ public class AdminSportsRolesCommandService {
         }
 
         sportsRolesRepo.save(mapper.toEntity(normalizedName, parentRole));
-        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     public void deleteRole(Long id) {

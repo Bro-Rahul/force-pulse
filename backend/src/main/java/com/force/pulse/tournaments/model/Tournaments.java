@@ -107,7 +107,7 @@ public class Tournaments {
     @ManyToOne
     private Users tournamentOrganizer;
 
-    /** Once finished, its teams are read-only. */
+    /** Once finished, its rules, teams, matches and scores are read-only. */
     public boolean isFinished() {
         return tournamentStatus == TournamentStatus.COMPLETED
                 || endDate != null && endDate.toLocalDate().isBefore(LocalDate.now());

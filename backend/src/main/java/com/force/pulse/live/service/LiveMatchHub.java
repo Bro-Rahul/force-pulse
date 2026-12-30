@@ -1,4 +1,4 @@
-package com.force.pulse.scoreBoard.live;
+package com.force.pulse.live.service;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -17,13 +17,14 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import com.force.pulse.scoreBoard.live.LiveMatchStream.Entry;
+import com.force.pulse.live.service.LiveMatchStream.Entry;
 
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Everyone watching a match. Each viewer reads the match's stream at their own pace, so a slow phone holds up nobody
+ * Everyone watching a match. Each viewer reads the match's stream at their own
+ * pace, so a slow phone holds up nobody
  * else, and someone who joins late first gets everything so far.
  */
 @Slf4j
@@ -33,9 +34,15 @@ public class LiveMatchHub {
     /** Names can be in any script. */
     private static final MediaType UTF_8_TEXT = new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8);
     private static final int MAX_VIEWERS = 1000;
-    /** Browsers reconnect by themselves when this runs out, and go on from where they were. */
+    /**
+     * Browsers reconnect by themselves when this runs out, and go on from where
+     * they were.
+     */
     private static final long TIMEOUT_MS = TimeUnit.HOURS.toMillis(1);
-    /** Keeps the connection open, finds viewers who left, and catches up if Redis's notice got lost. */
+    /**
+     * Keeps the connection open, finds viewers who left, and catches up if Redis's
+     * notice got lost.
+     */
     private static final long PING_SECONDS = 15;
 
     private final LiveMatchStream stream;
@@ -44,15 +51,19 @@ public class LiveMatchHub {
 
     LiveMatchHub(LiveMatchStream stream, RedisConnectionFactory connectionFactory) throws Exception {
         this.stream = stream;
-        // Not a bean, because that would stop the app from starting while Redis is away.
+        // Not a bean, because that would stop the app from starting while Redis is
+        // away.
         notices = new RedisMessageListenerContainer();
         notices.setConnectionFactory(connectionFactory);
         notices.addMessageListener((message, pattern) -> wake(Long.valueOf(new String(message.getBody()))),
-                ChannelTopic.of(LiveMatchStream.CHANNEL));
+                ChannelTopic.of(MatchEventDispatcher.CHANNEL));
         notices.afterPropertiesSet();
     }
 
-    /** lastId is the last record the browser got before it lost the connection, if any. */
+    /**
+     * lastId is the last record the browser got before it lost the connection, if
+     * any.
+     */
     public SseEmitter open(Long matchId, String lastId) {
         stream.prepare(matchId);
         listen();
@@ -138,7 +149,10 @@ public class LiveMatchHub {
             }
         }
 
-        /** One message for all of them, so the score doesn't run through its history when someone joins. */
+        /**
+         * One message for all of them, so the score doesn't run through its history
+         * when someone joins.
+         */
         private void send(List<Entry> entries) throws IOException {
             String latest = entries.getLast().id();
             String json = entries.stream().map(Entry::json).collect(Collectors.joining(",", "[", "]"));

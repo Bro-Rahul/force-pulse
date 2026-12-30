@@ -38,49 +38,53 @@ public class TournamentTeamCommandController {
     @PostMapping(ApiRoutes.ORGANISER_TOURNAMENT + "/{slug}/teams")
     public ResponseEntity<TournamentEntryResponse> addNewTeam(@PathVariable String slug,
             @Valid @RequestBody TournamentTeamDetailsRequest request) {
-        return service.addNewTeam(slug, request);
+        return ResponseEntity.status(201).body(service.addNewTeam(slug, request));
     }
 
     /** For organisers: adds an existing team, with its admin. */
     @PostMapping(ApiRoutes.ORGANISER_TOURNAMENT + "/{slug}/teams/by-code")
     public ResponseEntity<TournamentEntryResponse> addTeamByCode(@PathVariable String slug,
             @Valid @RequestBody AddTeamByCodeRequest request) {
-        return service.addTeamByCode(slug, request);
+        return ResponseEntity.status(201).body(service.addTeamByCode(slug, request));
     }
 
     @PatchMapping(TOURNAMENT_TEAM)
     public ResponseEntity<Void> updateDetails(@PathVariable Long tournamentTeamId,
             @Valid @RequestBody TournamentTeamDetailsRequest request) {
-        return service.updateDetails(tournamentTeamId, request);
+        service.updateDetails(tournamentTeamId, request);
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping(TOURNAMENT_TEAM + "/banner")
     public ResponseEntity<Void> updateBanner(@PathVariable Long tournamentTeamId,
             @RequestPart("teamBanner") MultipartFile banner) {
-        return service.updateBanner(tournamentTeamId, banner);
+        service.updateBanner(tournamentTeamId, banner);
+        return ResponseEntity.noContent().build();
     }
 
     /** Replaces the whole line-up. */
     @PutMapping(TOURNAMENT_TEAM + "/players")
     public ResponseEntity<Void> updateLineUp(@PathVariable Long tournamentTeamId,
             @Valid @RequestBody UpdateLineUpRequest request) {
-        return service.updateLineUp(tournamentTeamId, request);
+        service.updateLineUp(tournamentTeamId, request);
+        return ResponseEntity.noContent().build();
     }
 
     /** Adds the signed-in player to the team that has this code. */
     @PostMapping("/tournament-team/join/{joinCode}")
     public ResponseEntity<TournamentEntryResponse> join(@PathVariable String joinCode,
             @AuthenticationPrincipal CustomUserDetails user) {
-        return service.join(joinCode, user.getUserId());
+        return ResponseEntity.ok(service.join(joinCode, user.getUserId()));
     }
 
     @PostMapping(TOURNAMENT_TEAM + "/join-code/reset")
     public ResponseEntity<JoinCodeResponse> resetJoinCode(@PathVariable Long tournamentTeamId) {
-        return service.resetJoinCode(tournamentTeamId);
+        return ResponseEntity.ok(service.resetJoinCode(tournamentTeamId));
     }
 
     @DeleteMapping(TOURNAMENT_TEAM)
     public ResponseEntity<Void> withdraw(@PathVariable Long tournamentTeamId) {
-        return service.withdraw(tournamentTeamId);
+        service.withdraw(tournamentTeamId);
+        return ResponseEntity.noContent().build();
     }
 }

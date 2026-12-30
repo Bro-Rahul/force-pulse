@@ -12,7 +12,6 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -84,12 +83,12 @@ public class TournamentTeamCommandService {
 
     /** The organiser makes a team that exists only in this tournament. Its players are added to its line-up. */
     @Transactional
-    public ResponseEntity<TournamentEntryResponse> addNewTeam(String tournamentSlug,
+    public TournamentEntryResponse addNewTeam(String tournamentSlug,
             TournamentTeamDetailsRequest request) {
         Tournaments tournament = managedTournament(tournamentSlug);
         TournamentTeams entry = mapper.toEntity(request, tournament);
         checkNameFree(tournament, entry.getName());
-        return ResponseEntity.status(201).body(mapper.toResponse(enter(entry, List.of()), true));
+        return mapper.toResponse(enter(entry, List.of()), true);
     }
 
     /**
@@ -97,7 +96,7 @@ public class TournamentTeamCommandService {
      * its first player unless they already play for another team here.
      */
     @Transactional
-    public ResponseEntity<TournamentEntryResponse> addTeamByCode(String tournamentSlug,
+    public TournamentEntryResponse addTeamByCode(String tournamentSlug,
             AddTeamByCodeRequest request) {
         Tournaments tournament = managedTournament(tournamentSlug);
         Teams team = teamsRepo.findByTeamCode(TeamCodes.normalise(request.teamCode()))
@@ -113,22 +112,21 @@ public class TournamentTeamCommandService {
             if (enteredElsewhere(tournament, null, List.of(member)).isEmpty())
                 lineUp.add(member);
         }
-        return ResponseEntity.status(201).body(mapper.toResponse(enter(entry, lineUp), queryService.canManage(entry)));
+        return mapper.toResponse(enter(entry, lineUp), queryService.canManage(entry));
     }
 
     @Transactional
-    public ResponseEntity<Void> updateDetails(Long tournamentTeamId, TournamentTeamDetailsRequest request) {
+    public void updateDetails(Long tournamentTeamId, TournamentTeamDetailsRequest request) {
         TournamentTeams entry = editableEntry(tournamentTeamId);
         String name = request.name().trim();
         if (tournamentTeamRepo.existsByTournament_IdAndNameIgnoreCaseAndIdNot(entry.getTournament().getId(), name,
                 tournamentTeamId))
             throw nameTaken(name);
         mapper.updateDetails(request, entry);
-        return ResponseEntity.noContent().build();
     }
 
     @Transactional
-    public ResponseEntity<Void> updateBanner(Long tournamentTeamId, MultipartFile banner) {
+    public void updateBanner(Long tournamentTeamId, MultipartFile banner) {
         TournamentTeams entry = editableEntry(tournamentTeamId);
         String previous = entry.getBanner();
         try {
@@ -138,11 +136,10 @@ public class TournamentTeamCommandService {
         }
         tournamentTeamRepo.flush();
         teamBanners.deleteIfUnused(previous);
-        return ResponseEntity.noContent().build();
     }
 
     @Transactional
-    public ResponseEntity<Void> updateLineUp(Long tournamentTeamId, UpdateLineUpRequest request) {
+    public void updateLineUp(Long tournamentTeamId, UpdateLineUpRequest request) {
         TournamentTeams entry = editableEntry(tournamentTeamId);
         List<TournamentTeamMember> current = entry.getMembers();
         List<TournamentTeamMember> lineUp = lineUp(entry.getTournament(), entry.getTeam(), request.players(), current);
@@ -152,12 +149,11 @@ public class TournamentTeamCommandService {
         // Someone may leave and come back under the same number, so the old rows have to go first.
         tournamentTeamRepo.flush();
         lineUp.stream().filter(member -> member.getId() == null).forEach(entry::addMember);
-        return ResponseEntity.noContent().build();
     }
 
     /** A player joins the team that has this code. */
     @Transactional
-    public ResponseEntity<TournamentEntryResponse> join(String joinCode, Long userId) {
+    public TournamentEntryResponse join(String joinCode, Long userId) {
         Long tournamentTeamId = tournamentTeamRepo.findIdByJoinCode(TeamCodes.normalise(joinCode))
                 .orElseThrow(() -> new TeamsNotFoundException("No tournament team has this code"));
         TournamentTeams entry = lockedEntry(tournamentTeamId);
@@ -184,20 +180,20 @@ public class TournamentTeamCommandService {
                     }, () -> entry.addMember(joining));
             tournamentTeamRepo.flush();
         }
-        return ResponseEntity.ok(mapper.toResponse(entry, false));
+        return mapper.toResponse(entry, false);
     }
 
     /** Gives the tournament team a new code, so the old one stops working. */
     @Transactional
-    public ResponseEntity<JoinCodeResponse> resetJoinCode(Long tournamentTeamId) {
+    public JoinCodeResponse resetJoinCode(Long tournamentTeamId) {
         TournamentTeams entry = editableEntry(tournamentTeamId);
         entry.setJoinCode(TeamCodes.random());
-        return ResponseEntity.ok(mapper.toJoinCodeResponse(entry));
+        return mapper.toJoinCodeResponse(entry);
     }
 
     /** Takes the team out of the tournament, which frees its place. For the team's owner and the tournament's managers. */
     @Transactional
-    public ResponseEntity<Void> withdraw(Long tournamentTeamId) {
+    public void withdraw(Long tournamentTeamId) {
         TournamentTeams entry = removableEntry(tournamentTeamId);
         if (matchRepo.existsByTeam(tournamentTeamId))
             throw new TournamentRulesViolationException(
@@ -205,7 +201,6 @@ public class TournamentTeamCommandService {
         tournamentTeamRepo.delete(entry);
         tournamentTeamRepo.flush();
         teamBanners.deleteIfUnused(entry.getBanner());
-        return ResponseEntity.noContent().build();
     }
 
     /** For managers adding teams. They can do it before the tournament is published. */

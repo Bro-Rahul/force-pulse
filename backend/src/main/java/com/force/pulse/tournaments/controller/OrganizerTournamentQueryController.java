@@ -32,17 +32,17 @@ public class OrganizerTournamentQueryController {
     /** Everything the edit form needs, for users who may edit the tournament. */
     @GetMapping({ "/{slug}/tournament-detail", "/{slug}/base-detail" })
     public ResponseEntity<TournamentBaseDetails> getTournamentBaseDetails(@PathVariable String slug) {
-        return service.getTournamentBaseDetails(slug);
+        return ResponseEntity.ok(service.getTournamentBaseDetails(slug));
     }
 
     @GetMapping("/{slug}/sport-detail")
     public ResponseEntity<TournamentSportDetails> getSportDetails(@PathVariable String slug) {
-        return service.getSportDetails(slug);
+        return ResponseEntity.ok(service.getSportDetails(slug));
     }
 
     @GetMapping("/{slug}/facilities")
     public ResponseEntity<List<Facility>> getFacilities(@PathVariable String slug) {
-        return service.getFacilities(slug);
+        return ResponseEntity.ok(service.getFacilities(slug));
     }
 
     @GetMapping("/managed-tournament")
@@ -50,12 +50,12 @@ public class OrganizerTournamentQueryController {
 
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
 
-        return service.listUserManageTournaments(userDetails.getUserId());
+        return ResponseEntity.ok(service.listUserManageTournaments(userDetails.getUserId()));
     }
 
     @GetMapping("/{slug}/public-detail")
     public ResponseEntity<TournamentPublicControlResponse> getTournamentPublicControl(@PathVariable String slug) {
-        return service.getTournamentPublicDetail(slug);
+        return ResponseEntity.ok(service.getTournamentPublicDetail(slug));
     }
 
 }

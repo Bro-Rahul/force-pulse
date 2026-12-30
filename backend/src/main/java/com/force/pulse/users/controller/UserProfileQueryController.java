@@ -31,12 +31,12 @@ public class UserProfileQueryController {
     @GetMapping
     public ResponseEntity<UserProfileDTO> getPersonalDetails(Authentication authentication) {
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
-        return service.userProfile(userDetails.getUserId());
+        return ResponseEntity.ok(service.userProfile(userDetails.getUserId()));
     }
 
     @GetMapping("/sports-roles")
     public ResponseEntity<List<SportsRoleDTO>> getPlayerSportsAndRoles(Authentication authentication) {
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
-        return service.getUserSportsAndRoles(userDetails.getUserId());
+        return ResponseEntity.ok(service.getUserSportsAndRoles(userDetails.getUserId()));
     }
 }

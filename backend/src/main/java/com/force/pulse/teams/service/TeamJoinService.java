@@ -1,6 +1,5 @@
 package com.force.pulse.teams.service;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
@@ -33,27 +32,26 @@ public class TeamJoinService {
     private final TeamMemberAdder memberAdder;
 
     @Transactional
-    public ResponseEntity<TeamJoinPreviewResponse> previewTeam(String teamCode) {
-        return ResponseEntity.ok(teamMapper.toJoinPreview(findTeam(teamCode)));
+    public TeamJoinPreviewResponse previewTeam(String teamCode) {
+        return teamMapper.toJoinPreview(findTeam(teamCode));
     }
 
     @Transactional
-    public ResponseEntity<TeamSlugResponse> joinTeam(String teamCode, Long userId) {
+    public TeamSlugResponse joinTeam(String teamCode, Long userId) {
         Teams team = findTeam(teamCode);
         Users user = usersRepo.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException("User not found"));
         memberAdder.add(team, user, findInvitedPlayer(team, user));
-        return ResponseEntity.ok(teamMapper.toSlugResponse(team));
+        return teamMapper.toSlugResponse(team);
     }
 
     /** Gives the team a new code, so the old one stops working. */
     @Transactional
-    public ResponseEntity<Void> resetTeamCode(Long teamId) {
+    public void resetTeamCode(Long teamId) {
         Teams team = teamsRepo.findById(teamId).orElseThrow(TeamsNotFoundException::new);
         if (!teamPermissions.hasPermission(team))
             throw new AccessDeniedException("Only the team owner can do this");
         team.setTeamCode(TeamCodes.random());
-        return ResponseEntity.noContent().build();
     }
 
     private Teams findTeam(String teamCode) {

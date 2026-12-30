@@ -28,12 +28,13 @@ public class TeamJoinCommandController {
     @PostMapping("/join")
     public ResponseEntity<TeamSlugResponse> joinTeam(@RequestParam String teamCode,
             @AuthenticationPrincipal CustomUserDetails user) {
-        return service.joinTeam(teamCode, user.getUserId());
+        return ResponseEntity.ok(service.joinTeam(teamCode, user.getUserId()));
     }
 
     /** Team admin only. */
     @PostMapping("/{teamId}/team-code/reset")
     public ResponseEntity<Void> resetTeamCode(@PathVariable Long teamId) {
-        return service.resetTeamCode(teamId);
+        service.resetTeamCode(teamId);
+        return ResponseEntity.noContent().build();
     }
 }

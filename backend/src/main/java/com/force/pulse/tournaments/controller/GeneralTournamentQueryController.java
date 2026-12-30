@@ -25,12 +25,12 @@ public class GeneralTournamentQueryController {
     /** Upcoming (DRAFT), live and finished (COMPLETED) tournaments. */
     @GetMapping
     public ResponseEntity<List<TournamentDetailsResponse>> listTournaments() {
-        return service.listPublicTournaments();
+        return ResponseEntity.ok(service.listPublicTournaments());
     }
 
     @GetMapping("/{slug}")
     public ResponseEntity<TournamentPublicDetail> getTournamentDetail(@PathVariable String slug) {
-        return service.getPublicTournament(slug);
+        return ResponseEntity.ok(service.getPublicTournament(slug));
     }
 
 }

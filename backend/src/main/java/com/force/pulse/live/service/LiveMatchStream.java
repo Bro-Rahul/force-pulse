@@ -1,4 +1,4 @@
-package com.force.pulse.scoreBoard.live;
+package com.force.pulse.live.service;
 
 import java.time.Duration;
 import java.util.List;
@@ -15,10 +15,9 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.force.pulse.live.dto.LiveMessage;
 import com.force.pulse.matches.exception.MatchNotFoundException;
 import com.force.pulse.matches.mapper.MatchMapper;
 import com.force.pulse.matches.model.TournamentMatch;
@@ -27,20 +26,19 @@ import com.force.pulse.scoreBoard.dto.MatchEventResponse;
 import com.force.pulse.scoreBoard.repository.MatchEventRepo;
 import com.force.pulse.tournaments.model.TournamentStatus;
 
-import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Each match's live records, in a Redis stream. The database stays the source of truth: a stream that is missing, or
- * that missed a record while Redis was away, is made again from it. So is every stream whose match changes status, e.g.
- * when a finished match is opened again for corrections and when it is finished after them.
+ * Each match's live records, in a Redis stream. The database stays the source
+ * of truth: a stream that is missing, or
+ * that missed a record while Redis was away, is made again from it. So is every
+ * stream whose match changes status, e.g.
+ * when a finished match is opened again for corrections and when it is finished
+ * after them.
  */
-@Slf4j
 @Component
 public class LiveMatchStream {
 
-    /** Tells every server that a match has a new record. The message is the match's id. */
-    static final String CHANNEL = "pulse:live-matches";
     private static final String BEGINNING = "0-0";
     private static final String FIELD = "data";
     private static final Duration KEPT_FOR = Duration.ofDays(2);
@@ -66,29 +64,33 @@ public class LiveMatchStream {
         this.eventRepo = eventRepo;
         this.matchMapper = matchMapper;
         this.transaction = new TransactionTemplate(transactionManager);
-        // Also used right after a commit, when the finished transaction is still around.
+        // Also used right after a commit, when the finished transaction is still
+        // around.
         this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
-    /** Runs once the change is saved. A problem with Redis never stops the scorer. */
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    void publish(LiveMessage message) {
-        Long matchId = message.match().id();
-        try {
-            if (message.type() == LiveMessage.Type.STATUS)
-                rebuild(matchId, true);
-            else if (isComplete(matchId))
-                append(matchId, message);
-            else
-                rebuild(matchId, false);
-            redis.convertAndSend(CHANNEL, matchId.toString());
-        } catch (RuntimeException e) {
-            incomplete.add(matchId);
-            log.warn("Match {} was saved, but its live stream wasn't updated", matchId, e);
-        }
+    /**
+     * Adds a saved change. The stream is made again instead if the match's status
+     * changed or records are missing.
+     */
+    void add(Long matchId, LiveMessage message) {
+        if (message.type() == LiveMessage.Type.STATUS)
+            rebuild(matchId, true);
+        else if (isComplete(matchId))
+            append(matchId, message);
+        else
+            rebuild(matchId, false);
     }
 
-    /** Makes sure the stream can be read from the beginning. Throws MatchNotFoundException for an unknown match. */
+    /** The stream is made again before it's next used. */
+    void markIncomplete(Long matchId) {
+        incomplete.add(matchId);
+    }
+
+    /**
+     * Makes sure the stream can be read from the beginning. Throws
+     * MatchNotFoundException for an unknown match.
+     */
     void prepare(Long matchId) {
         if (!isComplete(matchId))
             rebuild(matchId, false);
@@ -113,8 +115,10 @@ public class LiveMatchStream {
     }
 
     /**
-     * Replaces the stream with what the database has now. The match stays locked meanwhile, so no event can be saved in
-     * between and go missing. Without force, it's left alone if another viewer has just done it.
+     * Replaces the stream with what the database has now. The match stays locked
+     * meanwhile, so no event can be saved in
+     * between and go missing. Without force, it's left alone if another viewer has
+     * just done it.
      */
     private void rebuild(Long matchId, boolean force) {
         transaction.executeWithoutResult(status -> {

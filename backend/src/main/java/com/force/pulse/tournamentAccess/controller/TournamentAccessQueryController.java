@@ -28,7 +28,7 @@ public class TournamentAccessQueryController {
     @GetMapping("/{slug}/access-control")
     public ResponseEntity<List<TournamentManagersResponse>> getTournamentPermissionList(
             @PathVariable String slug) {
-        return service.getTournamentManagerList(slug);
+        return ResponseEntity.ok(service.getTournamentManagerList(slug));
     }
 
 }

@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import com.force.pulse.tournamentAccess.dto.ManagerDetailsResponse;
@@ -32,7 +31,7 @@ public class TournamentAccessControlQueryService {
     private final UsersRepo usersRepo;
     private final TournamentAccessMapper accessMapper;
 
-    public ResponseEntity<List<TournamentManagersResponse>> getTournamentManagerList(String slug) {
+    public List<TournamentManagersResponse> getTournamentManagerList(String slug) {
         Tournaments tournament = tournamentRepo.findBySlug(slug)
                 .orElseThrow(() -> new TournamentNotFoundException("No Such Tournament Exits!"));
         // The list includes email addresses.
@@ -43,10 +42,10 @@ public class TournamentAccessControlQueryService {
 
         Map<Long, List<TournamentPermission>> roles = accessList.stream().collect(
                 Collectors.toMap(access -> access.getUser().getId(), TournamentAccessControl::getPermissions));
-        return ResponseEntity.ok(usersRepo.getManagerDetails(List.copyOf(roles.keySet())).stream()
+        return usersRepo.getManagerDetails(List.copyOf(roles.keySet())).stream()
                 .sorted(Comparator.comparing(ManagerDetailsResponse::getId))
                 .map(details -> accessMapper.toManagerResponse(details, roles.get(details.getId())))
-                .toList());
+                .toList();
     }
 
 }

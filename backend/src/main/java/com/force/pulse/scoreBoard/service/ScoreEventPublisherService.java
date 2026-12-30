@@ -5,15 +5,14 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.force.pulse.common.model.AvailableSports;
+import com.force.pulse.live.service.MatchEventPublisher;
+import com.force.pulse.live.model.MatchEvent;
 import com.force.pulse.matches.exception.MatchNotFoundException;
-import com.force.pulse.matches.mapper.MatchMapper;
 import com.force.pulse.matches.model.MatchStatus;
 import com.force.pulse.matches.model.TournamentMatch;
 import com.force.pulse.matches.repository.MatchRepo;
@@ -21,8 +20,6 @@ import com.force.pulse.scoreBoard.constants.MatchLifecycleEvent;
 import com.force.pulse.scoreBoard.dto.MatchEventRequest;
 import com.force.pulse.scoreBoard.dto.MatchEventResponse;
 import com.force.pulse.scoreBoard.dto.ScoreboardResponse;
-import com.force.pulse.scoreBoard.live.LiveMessage;
-import com.force.pulse.scoreBoard.model.MatchEvent;
 import com.force.pulse.scoreBoard.repository.MatchEventRepo;
 import com.force.pulse.tournamentAccess.model.TournamentPermission;
 import com.force.pulse.tournamentTeam.exception.TournamentRulesViolationException;
@@ -31,8 +28,9 @@ import com.force.pulse.tournaments.model.Tournaments;
 import com.force.pulse.tournaments.permission.TournamentPermissionManager;
 
 /**
- * Saves a match's events and passes them to its sport's consumer, then saves the scoreboard with the match. It locks only
- * the match, so scorers on other pitches don't wait for each other.
+ * Checks a match's events with its sport's consumer and works out the
+ * scoreboard. MatchEventPublisher then saves them and tells the viewers. It locks
+ * only the match, so scorers on other pitches don't wait for each other.
  */
 @Service
 public class ScoreEventPublisherService {
@@ -41,23 +39,20 @@ public class ScoreEventPublisherService {
     private final MatchRepo matchRepo;
     private final MatchEventRepo eventRepo;
     private final TournamentPermissionManager permissions;
-    private final MatchMapper matchMapper;
-    /** Viewers get these once the change is saved. */
-    private final ApplicationEventPublisher live;
+    private final MatchEventPublisher publisher;
 
     public ScoreEventPublisherService(List<SportEventConsumer> consumers, MatchRepo matchRepo,
-            MatchEventRepo eventRepo, TournamentPermissionManager permissions, MatchMapper matchMapper,
-            ApplicationEventPublisher live) {
+            MatchEventRepo eventRepo, TournamentPermissionManager permissions,
+            MatchEventPublisher publisher) {
         this.consumers = consumers.stream().collect(Collectors.toMap(SportEventConsumer::sport, Function.identity()));
         this.matchRepo = matchRepo;
         this.eventRepo = eventRepo;
         this.permissions = permissions;
-        this.matchMapper = matchMapper;
-        this.live = live;
+        this.publisher = publisher;
     }
 
     @Transactional
-    public ResponseEntity<ScoreboardResponse> publishEvent(Long matchId, MatchEventRequest request) {
+    public ScoreboardResponse publishEvent(Long matchId, MatchEventRequest request) {
         TournamentMatch match = scorableMatch(matchId);
         checkLive(match);
         List<MatchEvent> events = eventRepo.findByMatch_IdOrderBySequenceNumber(matchId);
@@ -72,15 +67,17 @@ public class ScoreEventPublisherService {
         event.setOccurredAt(request.occurredAt());
         fill(event, request);
         consumer.validate(match, events, event);
-        events.add(eventRepo.save(event));
+        events.add(event);
         match.setScore(consumer.calculate(match, events));
-        live.publishEvent(LiveMessage.event(matchMapper.toResponse(match), MatchEventResponse.of(event)));
-        return ResponseEntity.status(201).body(toResponse(match, events));
+        publisher.publish(match, event);
+        return toResponse(match, events);
     }
 
-    /** Corrects an event. It keeps its place in the match and when it was recorded. */
+    /**
+     * Corrects an event. It keeps its place in the match and when it was recorded.
+     */
     @Transactional
-    public ResponseEntity<ScoreboardResponse> updateEvent(Long matchId, Long sequenceNumber,
+    public ScoreboardResponse updateEvent(Long matchId, Long sequenceNumber,
             MatchEventRequest request) {
         TournamentMatch match = scorableMatch(matchId);
         checkLive(match);
@@ -88,7 +85,8 @@ public class ScoreEventPublisherService {
         int index = indexOf(events, sequenceNumber);
         MatchEvent event = events.get(index);
         if (isLifecycle(event.getEventType()) || isLifecycle(request.eventType()))
-            throw new TournamentRulesViolationException("The start or end of a period can't be edited. Undo it instead");
+            throw new TournamentRulesViolationException(
+                    "The start or end of a period can't be edited. Undo it instead");
         SportEventConsumer consumer = consumerFor(match);
         checkRequest(match, consumer, request);
 
@@ -96,13 +94,16 @@ public class ScoreEventPublisherService {
         consumer.validate(match, events.subList(0, index), event);
         checkPeriodsAfter(match, consumer, events, index + 1);
         match.setScore(consumer.calculate(match, events));
-        live.publishEvent(LiveMessage.event(matchMapper.toResponse(match), MatchEventResponse.of(event)));
-        return ResponseEntity.ok(toResponse(match, events));
+        publisher.publish(match, event);
+        return toResponse(match, events);
     }
 
-    /** Removes any event, except that the start or end of a period has to be the last one. */
+    /**
+     * Removes any event, except that the start or end of a period has to be the
+     * last one.
+     */
     @Transactional
-    public ResponseEntity<ScoreboardResponse> deleteEvent(Long matchId, Long sequenceNumber) {
+    public ScoreboardResponse deleteEvent(Long matchId, Long sequenceNumber) {
         TournamentMatch match = scorableMatch(matchId);
         // An abandoned match can only be scheduled again without events.
         if (match.getStatus() != MatchStatus.LIVE && match.getStatus() != MatchStatus.CANCELLED)
@@ -113,25 +114,25 @@ public class ScoreEventPublisherService {
             throw new TournamentRulesViolationException(
                     "Undo everything after it first, to take back the start or end of a period");
         SportEventConsumer consumer = consumerFor(match);
-        eventRepo.delete(events.remove(index));
+        MatchEvent removed = events.remove(index);
         checkPeriodsAfter(match, consumer, events, index);
         match.setScore(events.isEmpty() ? null : consumer.calculate(match, events));
-        live.publishEvent(LiveMessage.undo(matchMapper.toResponse(match), sequenceNumber));
-        return ResponseEntity.ok(toResponse(match, events));
+        publisher.undo(match, removed);
+        return toResponse(match, events);
     }
 
     @Transactional(readOnly = true)
-    public ResponseEntity<ScoreboardResponse> getScore(Long matchId) {
+    public ScoreboardResponse getScore(Long matchId) {
         TournamentMatch match = visibleMatch(matchId);
-        return ResponseEntity.ok(toResponse(match, eventRepo.findByMatch_IdOrderBySequenceNumber(matchId)));
+        return toResponse(match, eventRepo.findByMatch_IdOrderBySequenceNumber(matchId));
     }
 
     /** Oldest first. */
     @Transactional(readOnly = true)
-    public ResponseEntity<List<MatchEventResponse>> listEvents(Long matchId) {
+    public List<MatchEventResponse> listEvents(Long matchId) {
         visibleMatch(matchId);
-        return ResponseEntity.ok(eventRepo.findByMatch_IdOrderBySequenceNumber(matchId).stream()
-                .map(MatchEventResponse::of).toList());
+        return eventRepo.findByMatch_IdOrderBySequenceNumber(matchId).stream()
+                .map(MatchEventResponse::of).toList();
     }
 
     private TournamentMatch scorableMatch(Long matchId) {
@@ -178,7 +179,10 @@ public class ScoreEventPublisherService {
             throw new TournamentRulesViolationException("This team isn't playing in this match");
     }
 
-    /** Periods may depend on the score before them, e.g. extra time needs a level one. from is the first to check. */
+    /**
+     * Periods may depend on the score before them, e.g. extra time needs a level
+     * one. from is the first to check.
+     */
     private void checkPeriodsAfter(TournamentMatch match, SportEventConsumer consumer, List<MatchEvent> events,
             int from) {
         for (int i = from; i < events.size(); i++) {

@@ -28,11 +28,11 @@ public class TeamQueryController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<TeamDetailsResponse>> listPlayerTeams(Authentication authentication) {
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
-        return service.listPlayerTeam(userDetails.getUserId());
+        return ResponseEntity.ok(service.listPlayerTeam(userDetails.getUserId()));
     }
 
     @GetMapping("/{teamSlug}")
     public ResponseEntity<TeamResponse> getTeamDetails(@PathVariable String teamSlug) {
-        return service.getTeamDetail(teamSlug);
+        return ResponseEntity.ok(service.getTeamDetail(teamSlug));
     }
 }
