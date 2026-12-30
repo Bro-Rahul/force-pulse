@@ -41,7 +41,7 @@ export function PublishControl({ slug, status }: { slug: string; status: Tournam
     <div className="flex shrink-0 flex-col gap-gutter-sm md:items-end">
       {confirming && (
         <p role="alert" className="max-w-xs text-label-sm text-on-primary md:text-right">
-          Finish it? You can&apos;t undo this, and its teams can&apos;t be changed afterwards.
+          Finish it? You can&apos;t undo this. Afterwards it can&apos;t be deleted, and its details, teams, matches and scores can&apos;t be changed.
         </p>
       )}
       <div className="flex flex-wrap gap-gutter-sm">

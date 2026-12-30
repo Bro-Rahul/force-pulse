@@ -12,6 +12,7 @@ import { TabMessage, TabSkeleton } from "@/common/components/TabStates";
 import { TournamentTeamCard } from "@/features/tournaments/components/teams/TournamentTeamCard";
 import { AddTeamPanel } from "@/features/organise/components/teams/AddTeamPanel";
 import { getTournament, getTournamentAccess, getTournamentTeams } from "@/features/tournaments/data";
+import { isTournamentFinished } from "@/features/tournaments/services/tournaments.service";
 import { addTeamUrl, readAddTeam } from "@/features/tournaments/services/tournamentUrls.service";
 
 export const metadata: Metadata = { title: "Teams" };
@@ -26,7 +27,7 @@ async function Teams({ params, searchParams }: Props) {
     getTournament(slug),
   ]);
   const full = tournament.registeredTeams >= tournament.sportDetail.totalTeams;
-  const mayAdd = access.canEdit && tournament.tournamentStatus !== "COMPLETED";
+  const mayAdd = access.canEdit && !isTournamentFinished(tournament);
   const adding = mayAdd && !full ? readAddTeam(query) : undefined;
 
   return (

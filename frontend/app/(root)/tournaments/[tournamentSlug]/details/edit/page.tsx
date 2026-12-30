@@ -10,7 +10,7 @@ import { DeleteTournament } from "@/features/organise/components/manage/DeleteTo
 import { EditTournamentForm } from "@/features/organise/components/manage/EditTournamentForm";
 import { SportDetailForm } from "@/features/organise/components/manage/SportDetailForm";
 import { getTournament, getTournamentAccess } from "@/features/tournaments/data";
-import { sportSummary } from "@/features/tournaments/services/tournaments.service";
+import { isTournamentFinished, sportSummary } from "@/features/tournaments/services/tournaments.service";
 
 export const metadata: Metadata = { title: "Edit details" };
 
@@ -24,6 +24,8 @@ async function EditDetails({ params }: Props) {
   if (!managed || !details) redirect(ROUTES.tournamentDetail(slug, "details"));
 
   const { sportDetail, registeredTeams, tournamentStatus } = tournament;
+  // An organiser can still move the end date once it has passed, until the tournament is marked as finished.
+  if (tournamentStatus === "COMPLETED") redirect(ROUTES.tournamentDetail(slug, "details"));
   return (
     <>
       <Link
@@ -33,7 +35,7 @@ async function EditDetails({ params }: Props) {
         <ArrowLeft className="size-4" aria-hidden />
         Back to details
       </Link>
-      {tournamentStatus !== "COMPLETED" && (
+      {!isTournamentFinished(tournament) && (
         <SectionCard
           tinted
           title="Sport and format"

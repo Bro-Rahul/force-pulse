@@ -20,6 +20,12 @@ export function sportSummary({ sport, format, additionalDetails }: SportDetailTy
   return [SPORT_LABELS[sport], FORMAT_LABELS[format], ...matchDetails].join(" · ");
 }
 
+/** "7v7 · 60 minutes", or null for sports without these details. */
+export function matchFormat({ additionalDetails }: SportDetailType): string | null {
+  const match = additionalDetails?.sport;
+  return match && "matchDuration" in match ? `${match.teamVariation} · ${match.matchDuration} minutes` : null;
+}
+
 /** "9820451120" as "+91 98204 51120". */
 export const formatPhone = (digits: string) => `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
 
@@ -54,6 +60,13 @@ export function tournamentPhase(
   if (tournamentStatus === "LIVE" && (!endDate || endDate.slice(0, 10) >= today)) return "live";
   return "past";
 }
+
+/** Whether its rules, teams, matches and scores are frozen: the same rule as the backend's `isFinished`. */
+export const isTournamentFinished = ({
+  tournamentStatus,
+  endDate,
+}: Pick<TournamentSummaryType, "tournamentStatus" | "endDate">) =>
+  tournamentStatus === "COMPLETED" || (!!endDate && endDate.slice(0, 10) < todayInIndia());
 
 /** Today's date in India as "yyyy-mm-dd", the format date inputs use. */
 export const todayInIndia = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ClipboardPen, Radio } from "lucide-react";
+import { ArrowLeft, ClipboardPen } from "lucide-react";
 import { TeamLogo } from "@/common/components/TeamLogo";
 import { ROUTES } from "@/common/constants/routes";
 import { halfTimeScore, type ClockType } from "@/features/tournaments/services/footballScoring.service";
@@ -12,15 +12,12 @@ type ScorerHeaderProps = {
   events: MatchEventType[];
   clock: ClockType | null;
   tournament: { name: string; slug: string };
-  /** For viewers instead of the scorer. */
-  watching?: boolean;
 };
 
 /** Green band of the Stitch "Football Match Scorer": both teams, their goals and the clock. */
-export function ScorerHeader({ match, events, clock, tournament, watching }: ScorerHeaderProps) {
+export function ScorerHeader({ match, events, clock, tournament }: ScorerHeaderProps) {
   const { score } = match;
   const halfTime = halfTimeScore(events, match.teamA?.id);
-  const Icon = watching ? Radio : ClipboardPen;
   const shootout = score?.period === "PENALTY_SHOOTOUT";
 
   const team = (side: "teamA" | "teamB") => {
@@ -57,7 +54,7 @@ export function ScorerHeader({ match, events, clock, tournament, watching }: Sco
           </Link>
           <div className="flex min-w-0 flex-wrap items-center gap-gutter-sm">
             <span className="badge badge-success gap-1.5">
-              <Icon className="size-3.5" aria-hidden />
+              <ClipboardPen className="size-3.5" aria-hidden />
               {matchResult(match)}
             </span>
             <span className="badge badge-gold min-w-0 wrap-break-word">
@@ -66,7 +63,7 @@ export function ScorerHeader({ match, events, clock, tournament, watching }: Sco
           </div>
         </div>
         <h1 id="scorer-heading" className="sr-only">
-          {watching ? "Watch" : "Score"} {match.teamA?.name ?? TO_BE_DECIDED} versus {match.teamB?.name ?? TO_BE_DECIDED}
+          Score {match.teamA?.name ?? TO_BE_DECIDED} versus {match.teamB?.name ?? TO_BE_DECIDED}
         </h1>
         <div className="grid grid-cols-1 items-center gap-gutter-md md:grid-cols-12">
           {team("teamA")}

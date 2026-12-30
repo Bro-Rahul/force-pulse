@@ -2,6 +2,8 @@ type TournamentTab = "matches" | "teams" | "points" | "leaderboard" | "sponsors"
 
 type TournamentTeamTab = "squad" | "invites" | "fixtures" | "settings";
 
+type WatchTab = "timeline" | "stats" | "lineups";
+
 type TeamTab = "members" | "invites" | "tournaments" | "settings";
 
 export const ROUTES = {
@@ -43,8 +45,9 @@ export const ROUTES = {
   /** The same with one event in the form, to correct it. */
   editMatchEvent: (tournamentSlug: string, matchId: number, sequenceNumber: number) =>
     `/match-scorer/${tournamentSlug}/${matchId}?edit=${sequenceNumber}#event-form`,
-  /** The live scoreboard and events of a match, for everyone. */
-  watchMatch: (tournamentSlug: string, matchId: number) => `/watch/${tournamentSlug}/${matchId}`,
+  /** The live scoreboard of a match, for everyone; each tab is its own page. */
+  watchMatch: (tournamentSlug: string, matchId: number | string, tab: WatchTab = "timeline") =>
+    `/watch/${tournamentSlug}/${matchId}/${tab}`,
   /** Where an organiser edits it. */
   manageTournament: (tournamentSlug: string) => `/tournaments/${tournamentSlug}/details/edit`,
   auctions: {

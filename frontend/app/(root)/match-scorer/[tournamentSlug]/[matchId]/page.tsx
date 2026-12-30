@@ -21,6 +21,7 @@ import {
   nextSequenceNumber,
   timedPeriods,
 } from "@/features/tournaments/services/footballScoring.service";
+import { isTournamentFinished } from "@/features/tournaments/services/tournaments.service";
 
 export const metadata: Metadata = { title: "Score match · Force Pulse" };
 
@@ -36,6 +37,8 @@ async function Scorer({ params, searchParams }: Props) {
   if (!canScore || tournament.sportDetail.sport !== "FOOTBALL" || !teamA || !teamB) {
     redirect(ROUTES.tournamentDetail(slug));
   }
+  // Nothing can be scored any more, so show what everyone else sees.
+  if (isTournamentFinished(tournament)) redirect(ROUTES.watchMatch(slug, match.id));
   if (!events || !teams) {
     return <TabMessage alert>We can&apos;t load this match right now. Please try again shortly.</TabMessage>;
   }

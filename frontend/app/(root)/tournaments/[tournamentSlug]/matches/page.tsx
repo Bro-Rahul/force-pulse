@@ -19,6 +19,7 @@ import { getFixtures, getTournament, getTournamentAccess, getTournamentTeams } f
 import { firstStage } from "@/features/tournaments/services/fixtures.service";
 import { inViewingOrder, matchPhase } from "@/features/tournaments/services/matches.service";
 import { matchFormValues, roundRules } from "@/features/tournaments/services/rounds.service";
+import { isTournamentFinished } from "@/features/tournaments/services/tournaments.service";
 import { paramIn } from "@/common/services/searchParams.service";
 
 export const metadata: Metadata = { title: "Matches" };
@@ -46,11 +47,9 @@ async function Matches({ params, searchParams }: Props) {
   const played = saved.some(({ status }) => status === "LIVE" || status === "COMPLETED");
   const hasKnockout = stage === "LEAGUE" && rounds?.some((round) => round.stage === "KNOCKOUT");
   const teamsNeeded = Math.max(totalTeams, 2);
-  const mayScore =
-    access.managed !== undefined &&
-    sport === "FOOTBALL" &&
-    tournament.tournamentStatus !== "COMPLETED";
-  const mayPlan = access.canEdit && tournament.tournamentStatus !== "COMPLETED";
+  const finished = isTournamentFinished(tournament);
+  const mayScore = access.managed !== undefined && sport === "FOOTBALL" && !finished;
+  const mayPlan = access.canEdit && !finished;
   const shown = inViewingOrder(matches ?? []).filter((match) => !status || matchPhase(match) === status);
 
   return (

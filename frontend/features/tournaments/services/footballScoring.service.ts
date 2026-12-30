@@ -9,6 +9,7 @@ import type { TournamentEntryType } from "@/features/teams/types/TeamApiTypes";
 import type {
   FootballPeriodType,
   FootballScoreType,
+  MatchEventNameType,
   MatchEventRequestType,
   MatchEventType,
   MatchType,
@@ -185,6 +186,7 @@ export function toMatchEvent(
 export type EventRowType = {
   id: number;
   sequenceNumber: number;
+  eventType: MatchEventNameType;
   /** "62'", or "Shootout". Null for the start or end of a period. */
   time: string | null;
   period: string;
@@ -195,6 +197,10 @@ export type EventRowType = {
   /** The assist. */
   note: string | null;
   team: string | null;
+  /** Which team that is. */
+  side: "teamA" | "teamB" | null;
+  /** The goals so far, "2 – 1". */
+  goals: string;
   details: string;
 };
 
@@ -202,20 +208,27 @@ export type EventRowType = {
 export function eventRows(
   events: MatchEventType[],
   { teamA, teamB }: Pick<MatchType, "teamA" | "teamB">,
-  entries: Pick<TournamentEntryType, "players">[],
+  entries: { players: Pick<TournamentEntryType["players"][number], "memberId" | "username">[] }[],
 ): EventRowType[] {
   const names = new Map(entries.flatMap(({ players }) => players.map(({ memberId, username }) => [memberId, username])));
   const nameOf = (id: number | null | undefined) => (id ? (names.get(id) ?? "Removed player") : null);
   const reasons: Record<string, string> = { ...YELLOW_REASONS, ...RED_REASONS };
   let period: FootballPeriodType = "FIRST_HALF";
+  const goals = { teamA: 0, teamB: 0 };
 
   return events
     .map(({ id, sequenceNumber, eventType, teamId, actorId, relatedActorId, meta }): EventRowType => {
       if (meta.segmentType) period = meta.segmentType;
       const { matchTime } = meta;
+      const side: EventRowType["side"] =
+        teamId === null ? null : teamId === teamA?.id ? "teamA" : teamId === teamB?.id ? "teamB" : null;
+      if (eventType === "FOOTBALL.GOAL" && side) goals[side] += 1;
       const row = {
         id,
         sequenceNumber,
+        eventType,
+        side,
+        goals: `${goals.teamA} – ${goals.teamB}`,
         time: matchTime ? minuteText(matchTime.minute, matchTime.additionalMinute) : null,
         period: PERIOD_LABELS[matchTime?.period ?? period],
         player: nameOf(actorId),
@@ -227,7 +240,14 @@ export function eventRows(
         case "FOOTBALL.GOAL": {
           if (meta.scoringMethod === "OWN_GOAL") {
             const scorerTeam = [teamA, teamB].find((team) => team && team.id !== teamId)?.name ?? null;
-            return { ...row, label: "Own goal", tone: "badge-error", team: scorerTeam, details: `Goal for ${row.team}` };
+            return {
+              ...row,
+              label: "Own goal",
+              tone: "badge-error",
+              team: scorerTeam,
+              side: side && (side === "teamA" ? "teamB" : "teamA"),
+              details: `Goal for ${row.team}`,
+            };
           }
           const technique = GOAL_TECHNIQUES[meta.goalTechnique as keyof typeof GOAL_TECHNIQUES];
           const assist = nameOf(relatedActorId);

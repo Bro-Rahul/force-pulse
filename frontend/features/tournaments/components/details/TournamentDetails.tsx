@@ -10,7 +10,7 @@ import { TournamentContacts } from "./TournamentContacts";
 
 type TournamentDetailsProps = {
   tournament: PublicTournamentDetailsType;
-  /** Adds the button to the edit page. */
+  /** Adds the button to the edit page, until the tournament is marked as finished. */
   canEdit: boolean;
 };
 
@@ -39,7 +39,8 @@ export function TournamentDetails({ tournament, canEdit }: TournamentDetailsProp
         icon={Trophy}
         description="Format, organiser and additional details"
         action={
-          canEdit && (
+          canEdit &&
+          tournament.tournamentStatus !== "COMPLETED" && (
             <Link href={ROUTES.manageTournament(tournament.slug)} className={buttonVariants()}>
               <Pencil aria-hidden />
               Edit details
